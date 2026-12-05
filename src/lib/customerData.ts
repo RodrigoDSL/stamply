@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { programForRestaurant } from "./brand.ts";
 import type { Balance, MenuItem, Movement, Program, Redemption, Restaurant, Reward } from "./types";
 
 export interface StoreCard {
@@ -30,7 +31,7 @@ export async function loadStores(userId: string): Promise<StoreCard[]> {
   const rewards = (rw.data ?? []) as Reward[];
   const balances = (bs.data ?? []) as Balance[];
   return ((rs.data ?? []) as Restaurant[]).map((restaurant) => {
-    const program = programs.find((p) => p.restaurant_id === restaurant.id) ?? null;
+    const program = programForRestaurant(programs, restaurant);
     return {
       restaurant,
       program,
@@ -45,7 +46,7 @@ export async function loadStore(userId: string, slug: string): Promise<StoreCard
   if (error) throw error;
   if (!restaurant) return null;
   const { data: program } = await supabase
-    .from("loyalty_programs").select("*").eq("restaurant_id", restaurant.id).eq("is_default", true).maybeSingle();
+    .from("loyalty_programs").select("*").eq("brand_id", restaurant.brand_id).eq("is_default", true).maybeSingle();
   if (!program) return { restaurant: restaurant as Restaurant, program: null, rewards: [], balance: null };
   const [rw, b] = await Promise.all([
     supabase.from("rewards").select("*").eq("program_id", program.id).eq("is_active", true).order("sort_order").order("stamps_cost"),

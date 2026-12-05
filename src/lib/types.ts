@@ -14,6 +14,8 @@ export interface Profile {
 export interface Restaurant {
   id: string;
   owner_id: string;
+  /** marca da loja (Fase A): unidades da mesma marca compartilham o programa */
+  brand_id: string;
   name: string;
   slug: string;
   category: string;
@@ -38,6 +40,7 @@ export interface Restaurant {
 export interface Program {
   id: string;
   restaurant_id: string;
+  brand_id: string;
   name: string;
   description: string | null;
   stamps_required: number;

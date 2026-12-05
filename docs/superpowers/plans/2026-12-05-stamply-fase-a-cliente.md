@@ -340,3 +340,13 @@ Expected: sem erros de tipo nem de build.
 5. Notificação chega no Chrome, e a recusa de instalação não volta antes de 7 dias.
 
 - [ ] **Checkpoint:** roteiro manual feito e resultados anotados no próprio plano.
+
+---
+
+## Resultados da Tarefa 9 (2026-12-05, máquina sem PostgreSQL)
+
+- Step 1 (`npm run test:db` e concorrência): **não executado aqui** (sem `psql`). A Tarefa 2 foi verificada pelo usuário com o banco.
+- Step 2 (funções puras): `node --experimental-strip-types --test src/lib/*.test.mjs supabase/functions/_shared/webpush.test.mjs` → 56/56 PASS.
+- Step 3 (`npm run build`): sem erros.
+- Step 4 (roteiro manual com duas unidades): **pendente**, depende de Supabase com as migrações, `.env`, deploy de `send-push` e chaves VAPID.
+- Correção da revisão final: o app do cliente buscava o programa por `restaurant_id`; agora busca pela marca (`src/lib/brand.ts`), senão a unidade B não mostraria saldo (passo 2 do roteiro).
