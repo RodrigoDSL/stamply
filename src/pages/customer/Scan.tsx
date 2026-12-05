@@ -9,6 +9,9 @@ import { QRScanner } from "@/components/QRScanner";
 import { Button, Spinner } from "@/components/ui";
 import { StampGrid } from "@/components/StampGrid";
 import { Confetti, SuccessMark } from "@/components/Celebrate";
+import { PushPrompt } from "@/components/PushPrompt";
+import { useAuth } from "@/auth/AuthProvider";
+import { notifyRewardUnlocked } from "@/lib/push";
 
 interface ClaimOk {
   ok: true;
@@ -40,6 +43,7 @@ function claim(code: string) {
 type State = { s: "scan" } | { s: "busy" } | { s: "ok"; r: ClaimOk } | { s: "err"; code: string; usedByYou?: boolean; tech?: string };
 
 export default function Scan() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
   const [st, setSt] = useState<State>({ s: "scan" });
@@ -53,6 +57,10 @@ export default function Scan() {
       const r = await claim(text);
       if (r.ok) {
         if (navigator.vibrate) navigator.vibrate([40, 60, 120]);
+        // marca o primeiro selo: libera os convites de avisos e de instalação
+        localStorage.setItem("stamply.hasStamp", "1");
+        // prêmio liberado: aviso no celular (o servidor confere o saldo e o limite de 1 por dia)
+        if (r.reward_unlocked && user) notifyRewardUnlocked(user.id, r.restaurant.id);
         setSt({ s: "ok", r });
       } else setSt({ s: "err", code: r.error, usedByYou: r.used_by_you });
     } catch (e) {
@@ -154,6 +162,7 @@ export default function Scan() {
                   {st.r.reward_unlocked ? "Resgatar" : "Meus selos"}
                 </Link>
               </div>
+              {user && <PushPrompt customerId={user.id} />}
             </motion.div>
           )}
 

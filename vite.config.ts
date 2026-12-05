@@ -35,6 +35,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: "/index.html",
+        // handlers de push e de clique na notificação (public/sw-push.js)
+        importScripts: ["sw-push.js"],
         // nunca guardar em cache as chamadas ao Supabase: saldos e QRs precisam ser sempre atuais
         runtimeCaching: [
           { urlPattern: ({ url }) => url.hostname.endsWith("supabase.co"), handler: "NetworkOnly" },
