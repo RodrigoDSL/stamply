@@ -1,7 +1,7 @@
 # Stamply: contas de funcionário do caixa (desenho)
 
 Data: 2026-12-05
-Status: aguardando aprovação
+Status: aprovado e implementado em 2026-12-05
 
 ## Intenção
 Hoje quem gera o QR de venda usa a conta do dono, que dá acesso a tudo. O dono precisa dar ao funcionário só o que o caixa usa, saber quem deu cada selo e tirar o acesso de quem sai.

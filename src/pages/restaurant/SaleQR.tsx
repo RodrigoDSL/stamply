@@ -27,7 +27,8 @@ const STATUS: Record<SaleQr["status"], { t: string; tone: "ok" | "warn" | "neutr
 };
 
 export default function SaleQR() {
-  const { restaurant } = useAuth();
+  const { restaurant, role } = useAuth();
+  const isOwner = role === "restaurant";
   const [stamps, setStamps] = useState(1);
   const [ttl, setTtl] = useState(5);
   const [amount, setAmount] = useState("");
@@ -41,7 +42,7 @@ export default function SaleQR() {
     const { data, error } = await supabase.from("sale_qr_codes").select("*").eq("restaurant_id", restaurant!.id).order("created_at", { ascending: false }).limit(20);
     if (error) throw error;
     const rows = (data ?? []) as SaleQr[];
-    return { rows, names: await loadNames(rows.map((r) => r.used_by ?? "")) };
+    return { rows, names: await loadNames(rows.flatMap((r) => [r.used_by ?? "", r.created_by ?? ""])) };
   }, [restaurant?.id]);
 
   // o QR exibido muda de estado ao vivo quando o cliente lê
@@ -233,7 +234,7 @@ export default function SaleQR() {
         <div className="overflow-x-auto">
           <table className="mt-3 w-full min-w-[560px] text-sm">
             <thead className="text-left text-ink-400">
-              <tr><th className="px-5 py-2 font-semibold sm:px-6">Criado</th><th className="px-3 py-2 font-semibold">Código</th><th className="px-3 py-2 text-right font-semibold">Selos</th><th className="px-3 py-2 text-right font-semibold">Valor</th><th className="px-3 py-2 font-semibold">Status</th><th className="px-3 py-2 font-semibold">Cliente</th><th /></tr>
+              <tr><th className="px-5 py-2 font-semibold sm:px-6">Criado</th><th className="px-3 py-2 font-semibold">Código</th><th className="px-3 py-2 text-right font-semibold">Selos</th><th className="px-3 py-2 text-right font-semibold">Valor</th><th className="px-3 py-2 font-semibold">Status</th><th className="px-3 py-2 font-semibold">Cliente</th>{isOwner && <th className="px-3 py-2 font-semibold">Gerado por</th>}<th /></tr>
             </thead>
             <tbody>
               {(recent.data?.rows ?? []).map((r) => {
@@ -246,6 +247,7 @@ export default function SaleQR() {
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{r.amount ? brl(r.amount) : "—"}</td>
                     <td className="px-3 py-3"><Badge tone={STATUS[st].tone}>{STATUS[st].t}</Badge></td>
                     <td className="px-3 py-3">{r.used_by ? recent.data?.names[r.used_by] ?? "Cliente" : "—"}</td>
+                    {isOwner && <td className="px-3 py-3">{!r.created_by || r.created_by === restaurant?.owner_id ? "Você" : recent.data?.names[r.created_by] ?? "Funcionário"}</td>}
                     <td className="px-3 py-3 text-right">{st === "active" && <button className="font-semibold text-red-600" onClick={() => cancel(r.id)}>Cancelar</button>}</td>
                   </tr>
                 );

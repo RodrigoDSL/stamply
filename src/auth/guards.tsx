@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthProvider";
 import { FullScreenLoader } from "@/components/ui";
 import type { Role } from "@/lib/types";
+import { canOpen, homeForRole } from "@/lib/access";
 
 /** Protege uma área por papel. Restaurante nunca entra no app do cliente e vice-versa. */
 export function RequireRole({ role }: { role: Role }) {
@@ -15,13 +16,17 @@ export function RequireRole({ role }: { role: Role }) {
     const next = encodeURIComponent(loc.pathname + loc.search);
     return <Navigate to={`${loginPath}?next=${next}`} replace />;
   }
+  // funcionário entra na área do restaurante, mas só nas telas do caixa
+  if (role === "restaurant" && current === "staff") {
+    return canOpen("staff", loc.pathname) ? <Outlet /> : <Navigate to={homeForRole("staff")} replace />;
+  }
   if (current !== role) {
-    return <Navigate to={current === "restaurant" ? "/restaurant" : current === "customer" ? "/app" : loginPath} replace />;
+    return <Navigate to={current ? homeForRole(current) : loginPath} replace />;
   }
   return <Outlet />;
 }
 
 /** Leva quem já está logado direto para a sua área. */
 export function homeFor(role: Role | null) {
-  return role === "restaurant" ? "/restaurant" : "/app";
+  return homeForRole(role);
 }

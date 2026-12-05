@@ -49,11 +49,12 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
         const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         const r = await fetchRole(data.user.id);
-        // cada login só aceita o seu tipo de conta
-        if (r !== kind) {
+        // cada login só aceita o seu tipo de conta (funcionário entra pelo login de restaurantes)
+        const fits = r === kind || (kind === "restaurant" && r === "staff");
+        if (!fits) {
           await supabase.auth.signOut();
           setErr(
-            r === "restaurant"
+            r === "restaurant" || r === "staff"
               ? "Esta é uma conta de restaurante. Use o login de restaurantes."
               : "Esta é uma conta de cliente. Use o login de clientes."
           );

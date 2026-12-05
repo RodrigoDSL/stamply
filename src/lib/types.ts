@@ -1,6 +1,6 @@
 import type { OpeningSchedule } from "./openStatus.ts";
 
-export type Role = "customer" | "restaurant";
+export type Role = "customer" | "restaurant" | "staff";
 
 export interface Profile {
   id: string;
@@ -117,6 +117,8 @@ export type SaleQrStatus = "active" | "used" | "expired" | "cancelled";
 
 export interface SaleQr {
   id: string;
+  /** Quem gerou o QR: o dono ou um funcionário do caixa. */
+  created_by?: string | null;
   restaurant_id: string;
   token: string;
   short_code: string;

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { cn } from "@/lib/format";
+import { canOpen } from "@/lib/access";
 import { Spinner, StoreAvatar } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 
@@ -24,9 +25,12 @@ const items = [
 ];
 
 function NavItems({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+  const { role } = useAuth();
+  // funcionário vê só as telas do caixa
+  const visible = items.filter((it) => canOpen(role, it.to));
   return (
     <ul className="space-y-1.5">
-      {items.map((it) => (
+      {visible.map((it) => (
         <li key={it.to}>
           <NavLink
             to={it.to}

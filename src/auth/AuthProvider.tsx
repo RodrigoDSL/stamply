@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { Profile, Restaurant, Role } from "@/lib/types";
+import { pickRole } from "@/lib/access";
 
 interface AuthState {
   session: Session | null;
@@ -17,14 +18,13 @@ interface AuthState {
 
 const Ctx = createContext<AuthState | null>(null);
 
-/** Busca o papel na tabela de permissões. Restaurante tem prioridade. */
+/** Busca o papel na tabela de permissões. Dono > funcionário > cliente. */
 export async function fetchRole(userId: string): Promise<Role | null> {
+  // liga convites de funcionário pendentes ao e-mail confirmado (idempotente; ignora falhas)
+  await supabase.rpc("accept_staff_invite").then(() => undefined, () => undefined);
   const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
   if (error) throw error;
-  const roles = (data ?? []).map((r) => r.role as string);
-  if (roles.includes("restaurant")) return "restaurant";
-  if (roles.includes("customer")) return "customer";
-  return null;
+  return pickRole((data ?? []).map((r) => r.role as string));
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -54,6 +54,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile((p as Profile) ?? null);
       if (r === "restaurant") {
         const { data: rest } = await supabase.from("restaurants").select("*").eq("owner_id", s.user.id).maybeSingle();
+        setRestaurant((rest as Restaurant) ?? null);
+      } else if (r === "staff") {
+        const { data: rid } = await supabase.rpc("my_staff_restaurant_id");
+        const { data: rest } = rid ? await supabase.from("restaurants").select("*").eq("id", rid).maybeSingle() : { data: null };
         setRestaurant((rest as Restaurant) ?? null);
       } else {
         setRestaurant(null);

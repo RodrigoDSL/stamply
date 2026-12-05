@@ -12,6 +12,7 @@ import { formatCep, geocodeAddress, lookupCep, onlyDigits } from "@/lib/geo";
 import { DAY_LONG, scheduleLabel, WEEK_DISPLAY, type OpeningSchedule, type Weekday } from "@/lib/openStatus";
 import { Photo } from "@/components/Photo";
 import { Button, Field, Page, PageHeader, Sheet, StoreAvatar, Switch } from "@/components/ui";
+import { StaffSection } from "@/components/StaffSection";
 
 const BUCKET = "restaurant-media";
 type MediaKind = "logo" | "cover";
@@ -321,6 +322,8 @@ export default function Settings() {
               </p>
             </div>
           </section>
+
+          <StaffSection />
 
           <section className="card space-y-3 p-5 sm:p-6">
             <h2 className="text-lg font-bold">Conta</h2>
