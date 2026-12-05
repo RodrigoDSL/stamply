@@ -75,8 +75,8 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
           setSent(true);
           return;
         }
-        toast.success(isRest ? "Restaurante criado! Vamos configurar suas recompensas." : "Conta criada! Bem-vindo ao Stamply.");
-        nav(isRest ? "/restaurant/recompensas" : next ?? "/app", { replace: true });
+        toast.success(isRest ? "Restaurante criado! Vamos preparar sua loja." : "Conta criada! Bem-vindo ao Stamply.");
+        nav(isRest ? "/restaurant" : next ?? "/app", { replace: true });
       }
     } catch (e2) {
       setErr(techError(e2));

@@ -21,6 +21,7 @@ const ProfilePage = lazy(() => import("./pages/customer/ProfilePage"));
 const Notifications = lazy(() => import("./pages/customer/Notifications"));
 
 const Dashboard = lazy(() => import("./pages/restaurant/Dashboard"));
+const Welcome = lazy(() => import("./pages/restaurant/Welcome"));
 const SaleQR = lazy(() => import("./pages/restaurant/SaleQR"));
 const ValidateRedemption = lazy(() => import("./pages/restaurant/ValidateRedemption"));
 const Redemptions = lazy(() => import("./pages/restaurant/Redemptions"));
@@ -81,6 +82,7 @@ export default function App() {
         </Route>
 
         <Route element={<RequireRole role="restaurant" />}>
+          <Route path="/restaurant/boas-vindas" element={<Welcome />} />
           <Route element={<RestaurantLayout />}>
             <Route path="/restaurant" element={<Dashboard />} />
             <Route path="/restaurant/qr-venda" element={<SaleQR />} />
