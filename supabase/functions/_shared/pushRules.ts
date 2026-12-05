@@ -23,3 +23,11 @@ export function alreadySentToday(sentAt: readonly string[], now: Date, timeZone:
     return !Number.isNaN(d.getTime()) && dayIn(d, timeZone) === today;
   });
 }
+
+/**
+ * Mensagem escrita pelo restaurante é marketing: só vai para cliente que aceitou
+ * receber (marketing_opt_in) e que participa do programa da marca.
+ */
+export function canRestaurantMessage(c: { optIn: boolean | null | undefined; hasBalance: boolean }): boolean {
+  return c.optIn === true && c.hasBalance;
+}

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   b64urlDecode, b64urlEncode, deliverAll, encryptPayload, generateVapidKeys, vapidAuthorization
 } from "./webpush.ts";
-import { alreadySentToday, isGoneStatus } from "./pushRules.ts";
+import { alreadySentToday, canRestaurantMessage, isGoneStatus } from "./pushRules.ts";
 
 const subtle = globalThis.crypto.subtle;
 const enc = new TextEncoder();
@@ -120,4 +120,11 @@ test("limite diário: aviso de hoje bloqueia, de ontem não (no fuso da loja)", 
 
 test("limite diário: datas inválidas são ignoradas", () => {
   assert.equal(alreadySentToday(["não é data", ""], new Date("2026-12-07T13:00:00Z"), "America/Sao_Paulo"), false);
+});
+
+test("restaurante só manda aviso a quem aceitou receber e tem saldo na marca", () => {
+  assert.equal(canRestaurantMessage({ optIn: true, hasBalance: true }), true);
+  assert.equal(canRestaurantMessage({ optIn: false, hasBalance: true }), false);
+  assert.equal(canRestaurantMessage({ optIn: null, hasBalance: true }), false);
+  assert.equal(canRestaurantMessage({ optIn: true, hasBalance: false }), false);
 });

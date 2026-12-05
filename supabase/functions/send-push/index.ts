@@ -12,7 +12,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { deliverAll, sendPush, type VapidKeys } from "../_shared/webpush.ts";
-import { alreadySentToday } from "../_shared/pushRules.ts";
+import { alreadySentToday, canRestaurantMessage } from "../_shared/pushRules.ts";
 
 type Body = { customer_id?: string; restaurant_id?: string; title?: string; body?: string; url?: string };
 
@@ -69,6 +69,10 @@ Deno.serve(async (req) => {
       const { data: mine } = await admin.from("restaurants").select("brand_id").eq("id", myRid).maybeSingle();
       if (!mine || mine.brand_id !== rest.brand_id) return json({ ok: false, message: "Sem permissão." }, 403);
       if (!bal) return json({ ok: false, message: "Este cliente não participa do seu programa." }, 403);
+      const { data: prof } = await admin.from("profiles").select("marketing_opt_in").eq("id", customerId).maybeSingle();
+      if (!canRestaurantMessage({ optIn: prof?.marketing_opt_in, hasBalance: true })) {
+        return json({ ok: false, message: "Este cliente não aceitou receber mensagens." }, 403);
+      }
       title = clean(b.title, 80);
       text = clean(b.body, 240);
       if (title.length < 2 || text.length < 2) return json({ ok: false, message: "Informe título e mensagem." }, 400);
