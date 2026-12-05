@@ -186,3 +186,36 @@ select pg_temp.ok('restaurante sem marca', (select count(*) from restaurants whe
 select pg_temp.ok('cada marca tem no máximo um programa', not exists (select 1 from loyalty_programs group by brand_id having count(*) > 1));
 select pg_temp.ok('endpoint de push é único', exists (select 1 from pg_indexes where tablename = 'push_subscriptions' and indexdef ilike '%unique%endpoint%'));
 select 'TODOS OS TESTES DE ESTRUTURA DA FASE A PASSARAM';
+
+-- ---------- Fase A, tarefa 2: unidades da mesma marca ----------
+\set F1 '00000000-0000-0000-0000-0000000000f1'
+\set D1 '00000000-0000-0000-0000-0000000000d1'
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'F1', 'filial@x.com', '{"account_type":"restaurant","restaurant_name":"Café Filial"}'),
+ (:'D1', 'dan@x.com', '{"full_name":"Dan Reis"}');
+select id as filial_id from restaurants where owner_id = :'F1' \gset
+select id as cafe_id from restaurants where owner_id = :'R1' \gset
+select id as cafe_prog from loyalty_programs where restaurant_id = :'cafe_id' and is_default \gset
+-- a filial entra na marca do café e deixa de ter programa próprio
+delete from loyalty_programs where restaurant_id = :'filial_id';
+update restaurants set brand_id = (select brand_id from restaurants where id = :'cafe_id') where id = :'filial_id';
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'F1', false);
+select coalesce(public.create_sale_qr(3, 5) ->> 'token', 'sem-token') as qf \gset
+reset role;
+select pg_temp.ok('venda na filial usa o programa da marca', (select program_id from sale_qr_codes where token = :'qf') = :'cafe_prog');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'D1', false);
+select pg_temp.ok('selo da filial credita saldo do cliente', public.claim_sale_qr(:'qf') ->> 'balance' = '3');
+reset role;
+
+insert into redemptions (customer_id, restaurant_id, program_id, reward_name, stamps_cost, code, expires_at, status)
+values (:'D1', :'cafe_id', :'cafe_prog', 'Teste filial', 2, 'XFIL0001', now() + interval '1 hour', 'pending');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'F1', false);
+select pg_temp.ok('caixa da filial confirma resgate da outra unidade', public.confirm_redemption('XFIL0001') ->> 'ok' = 'true');
+reset role;
+select pg_temp.ok('saldo único da marca: 3 - 2 = 1', (select balance from stamp_balances where customer_id = :'D1' and program_id = :'cafe_prog') = 1);
+select 'TODOS OS TESTES DA TAREFA 2 PASSARAM';
