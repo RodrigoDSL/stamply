@@ -1,3 +1,5 @@
+import type { OpeningSchedule } from "./openStatus.ts";
+
 export type Role = "customer" | "restaurant";
 
 export interface Profile {
@@ -27,6 +29,7 @@ export interface Restaurant {
   cover_url?: string | null;
   logo_url?: string | null;
   opening_hours: string | null;
+  opening_schedule?: OpeningSchedule | null;
   timezone: string;
   is_active: boolean;
   created_at: string;

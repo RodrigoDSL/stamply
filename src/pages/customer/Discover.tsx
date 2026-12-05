@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Bell, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Store, Ticket as TicketIcon } from "lucide-react";
+import { Bell, Clock, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Store, Ticket as TicketIcon } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { loadStores, nextReward } from "@/lib/customerData";
 import { useLoad } from "@/lib/useLoad";
@@ -9,6 +9,7 @@ import { cn, faltam, plural } from "@/lib/format";
 import { Badge, Button, EmptyState, Page, Segmented, Skeleton } from "@/components/ui";
 import { browserPosition, distanceLabel, formatCep, geocodeCep, haversineKm, onlyDigits, type LatLng } from "@/lib/geo";
 import { techError } from "@/lib/errors";
+import { filterAndSort, type DiscoverFilters } from "@/lib/discoverFilters";
 import { Photo } from "@/components/Photo";
 import type { CustomerOutlet } from "@/layouts/CustomerLayout";
 
@@ -46,6 +47,14 @@ export default function Discover() {
   const [cepBusy, setCepBusy] = useState(false);
   const [cepError, setCepError] = useState<string | null>(null);
   const [showCep, setShowCep] = useState(false);
+  const [openNow, setOpenNow] = useState(false);
+  const [withReward, setWithReward] = useState(false);
+  // "agora" atualizado a cada minuto, para o filtro "Aberto agora" não ficar velho
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, []);
 
   const askBrowser = () => {
     setGeo("asking");
@@ -87,35 +96,42 @@ export default function Discover() {
     [data]
   );
 
-  // filtros de busca e categoria, com a distância de cada loja (quando há origem e a loja tem coordenada)
-  const filtered = useMemo(() => {
+  // busca por texto + dados que a função de filtros precisa (distância e prêmios já liberados para o cliente)
+  const searched = useMemo(() => {
     const term = q.trim().toLowerCase();
     return (data ?? [])
-      .filter((s) => cat === ALL || s.restaurant.category === cat)
       .filter((s) => !term || [s.restaurant.name, s.restaurant.category, s.restaurant.city ?? ""].some((v) => v.toLowerCase().includes(term)))
       .map((s) => {
-        const { latitude, longitude } = s.restaurant;
-        const km = origin && latitude != null && longitude != null ? haversineKm(origin.point, { lat: latitude, lng: longitude }) : null;
-        return { ...s, km };
+        const r = s.restaurant;
+        const km = origin && r.latitude != null && r.longitude != null ? haversineKm(origin.point, { lat: r.latitude, lng: r.longitude }) : null;
+        const bal = s.balance?.balance ?? 0;
+        return {
+          ...s,
+          km,
+          id: r.id,
+          name: r.name,
+          category: r.category,
+          schedule: r.opening_schedule ?? null,
+          timeZone: r.timezone || "America/Sao_Paulo",
+          distanceKm: km,
+          availableRewards: s.rewards.filter((rw) => rw.stamps_cost <= bal && (rw.stock === null || rw.stock > 0)).length
+        };
       });
-  }, [data, q, cat, origin]);
+  }, [data, q, origin]);
 
-  const list = useMemo(() => {
-    if (!origin) {
-      return [...filtered].sort((a, b) => (b.balance?.last_visit_at ?? "").localeCompare(a.balance?.last_visit_at ?? "") || a.restaurant.name.localeCompare(b.restaurant.name));
-    }
-    const max = Number(radius);
-    return filtered.filter((s) => s.km !== null && s.km <= max).sort((a, b) => a.km! - b.km!);
-  }, [filtered, origin, radius]);
+  const filters: DiscoverFilters = { openNow, category: cat === ALL ? null : cat, withReward, maxKm: origin ? Number(radius) : null };
+  const list = useMemo(() => filterAndSort(searched, filters, now),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searched, openNow, cat, withReward, origin, radius, now]);
 
-  // para a mensagem de "nenhuma loja no raio": a mais próxima fora dele
-  const nearestOutside = useMemo(() => {
-    if (!origin) return null;
-    const max = Number(radius);
-    const out = filtered.filter((s) => s.km !== null && s.km > max).sort((a, b) => a.km! - b.km!);
-    return out[0] ?? null;
-  }, [filtered, origin, radius]);
-  const noCoords = origin ? filtered.filter((s) => s.km === null).length : 0;
+  // sem o raio: para saber se foi o raio que esvaziou a lista e qual a loja mais próxima fora dele
+  const withoutRadius = useMemo(() => filterAndSort(searched, { ...filters, maxKm: null }, now),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searched, openNow, cat, withReward, now]);
+  const nearestOutside = origin ? withoutRadius.find((s) => s.km !== null && s.km > Number(radius)) ?? null : null;
+  const noCoords = origin ? withoutRadius.filter((s) => s.km === null).length : 0;
+  const anyFilter = openNow || withReward || cat !== ALL || !!q;
+  const clearFilters = () => { setOpenNow(false); setWithReward(false); setCat(ALL); setQ(""); };
 
   const first = (profile?.full_name ?? "").split(" ")[0];
 
@@ -228,7 +244,17 @@ export default function Discover() {
         )}
 
         <div className="px-5">
-          <div className="mb-3 mt-6 flex items-baseline justify-between">
+          <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filtros">
+            <button type="button" aria-pressed={openNow} onClick={() => setOpenNow((v) => !v)}
+              className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", openNow ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-600 ring-ink-100")}>
+              <Clock className="h-4 w-4" /> Aberto agora
+            </button>
+            <button type="button" aria-pressed={withReward} onClick={() => setWithReward((v) => !v)}
+              className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", withReward ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-600 ring-ink-100")}>
+              <Gift className="h-4 w-4" /> Com prêmio
+            </button>
+          </div>
+          <div className="mb-3 mt-5 flex items-baseline justify-between">
             <h2 className="text-lg font-bold">{cat === ALL ? (origin ? "Perto de você" : "Restaurantes parceiros") : cat}</h2>
             {data && <span className="text-sm text-ink-400">{list.length} {list.length === 1 ? "lugar" : "lugares"}</span>}
           </div>
@@ -237,12 +263,12 @@ export default function Discover() {
             <div className="space-y-5">{[0, 1].map((i) => <Skeleton key={i} className="h-[230px]" />)}</div>
           ) : error ? (
             <EmptyState icon={<Store />} title="Não foi possível carregar" text="Verifique a internet." action={<button className="font-semibold text-brand-600" onClick={() => reload()}>Tentar de novo</button>} />
-          ) : origin && list.length === 0 && filtered.length > 0 ? (
+          ) : origin && list.length === 0 && withoutRadius.length > 0 ? (
             <EmptyState icon={<MapPin />} title={`Nenhuma loja a até ${radius} km`}
               text={
                 nearestOutside
-                  ? `A mais próxima${q || cat !== ALL ? " com esse filtro" : ""} é ${nearestOutside.restaurant.name}, ${distanceLabel(nearestOutside.km!)} de ${origin.label}.`
-                  : `Nenhuma loja${q || cat !== ALL ? " com esse filtro" : ""} cadastrou o endereço no mapa ainda.`
+                  ? `A mais próxima${anyFilter ? " com esses filtros" : ""} é ${nearestOutside.restaurant.name}, ${distanceLabel(nearestOutside.km!)} de ${origin.label}.`
+                  : `Nenhuma loja${anyFilter ? " com esses filtros" : ""} cadastrou o endereço no mapa ainda.`
               }
               action={
                 <div className="flex flex-wrap justify-center gap-3">
@@ -251,7 +277,18 @@ export default function Discover() {
                 </div>
               } />
           ) : list.length === 0 ? (
-            <EmptyState icon={<Store />} title={q || cat !== ALL ? "Nada encontrado" : "Nenhuma loja ainda"} text={q || cat !== ALL ? "Tente outra busca ou categoria." : "Assim que restaurantes entrarem no Stamply, eles aparecem aqui."} />
+            anyFilter ? (
+              <EmptyState icon={<Store />} title="Nenhuma loja com esses filtros"
+                text={[
+                  openNow && "aberta agora",
+                  withReward && "com prêmio que você já pode resgatar",
+                  cat !== ALL && `na categoria ${cat}`,
+                  q && `com "${q.trim()}" no nome`
+                ].filter(Boolean).join(", ").replace(/^/, "Não achamos loja ") + "."}
+                action={<Button variant="soft" onClick={clearFilters}>Limpar filtros</Button>} />
+            ) : (
+              <EmptyState icon={<Store />} title="Nenhuma loja ainda" text="Assim que restaurantes entrarem no Stamply, eles aparecem aqui." />
+            )
           ) : (
             <>
             <ul className="space-y-5 pb-4">
