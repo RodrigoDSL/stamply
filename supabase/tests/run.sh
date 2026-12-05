@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Uso: PGHOST=/tmp/pg PGPORT=5433 ./run.sh   (precisa de um PostgreSQL 15+ local)
 set -euo pipefail
+# os .sql são UTF-8; sem isto o psql do Windows lê como WIN1252 e quebra acentos
+export PGCLIENTENCODING=UTF8
 cd "$(dirname "$0")/.."
 P="psql -U ${PGUSER:-postgres} -v ON_ERROR_STOP=1 -q"
 $P -c "drop database if exists stamply_test" >/dev/null
