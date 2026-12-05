@@ -9,6 +9,7 @@ import { techError } from "@/lib/errors";
 import type { Restaurant } from "@/lib/types";
 import { resizeImage } from "@/lib/image";
 import { formatCep, geocodeAddress, lookupCep, onlyDigits } from "@/lib/geo";
+import { DAY_LONG, scheduleLabel, WEEK_DISPLAY, type OpeningSchedule, type Weekday } from "@/lib/openStatus";
 import { Photo } from "@/components/Photo";
 import { Button, Field, Page, PageHeader, Sheet, StoreAvatar, Switch } from "@/components/ui";
 
@@ -21,6 +22,21 @@ function storagePath(url?: string | null) {
   const marker = `/object/public/${BUCKET}/`;
   const i = url?.indexOf(marker) ?? -1;
   return url && i >= 0 ? decodeURIComponent(url.slice(i + marker.length).split("?")[0]) : null;
+}
+
+const EMPTY_WEEK: OpeningSchedule = { sun: null, mon: null, tue: null, wed: null, thu: null, fri: null, sat: null };
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Primeiro dia com horário incompleto ou igual na abertura e no fechamento; null se tudo certo. */
+function scheduleProblem(s: OpeningSchedule | null | undefined): string | null {
+  if (!s) return null;
+  for (const d of WEEK_DISPLAY) {
+    const h = s[d];
+    if (!h) continue;
+    if (!TIME_RE.test(h.open) || !TIME_RE.test(h.close)) return `${DAY_LONG[d]}: preencha abertura e fechamento.`;
+    if (h.open === h.close) return `${DAY_LONG[d]}: abertura e fechamento não podem ser iguais.`;
+  }
+  return null;
 }
 
 const COLORS = ["#FF7A00", "#E4572E", "#C2185B", "#7B3FA0", "#1F6FB2", "#0E8C7F", "#2E7D32", "#8A5A2B", "#1F2A44"];
@@ -92,9 +108,15 @@ export default function Settings() {
     }
   };
 
+  // Horário estruturado: o primeiro toque cria a semana inteira (todos os dias fechados)
+  const setDay = (day: Weekday, v: { open: string; close: string } | null) =>
+    set("opening_schedule", { ...EMPTY_WEEK, ...(r.opening_schedule ?? {}), [day]: v });
+
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (r.name.trim().length < 2) return toast.error("Informe o nome da loja.");
+    const problem = scheduleProblem(r.opening_schedule);
+    if (problem) return toast.error(problem);
     const cepDigits = onlyDigits(r.cep ?? "");
     if (cepDigits && cepDigits.length !== 8) return toast.error("O CEP precisa ter 8 dígitos.");
     setBusy(true);
@@ -103,7 +125,10 @@ export default function Settings() {
       cep: loc.cep, latitude: loc.latitude, longitude: loc.longitude,
       name: r.name.trim(), category: r.category, description: r.description?.trim() || null, address: r.address?.trim() || null,
       city: r.city?.trim() || null, phone: r.phone?.trim() || null, instagram: r.instagram?.trim().replace(/^@/, "") || null,
-      brand_color: r.brand_color, opening_hours: r.opening_hours?.trim() || null, timezone: r.timezone, is_active: r.is_active
+      brand_color: r.brand_color, opening_schedule: r.opening_schedule ?? null,
+      // o texto livre vira rótulo gerado a partir da estrutura; sem estrutura, mantém o texto antigo
+      opening_hours: r.opening_schedule ? scheduleLabel(r.opening_schedule) || null : r.opening_hours?.trim() || null,
+      timezone: r.timezone, is_active: r.is_active
     }).eq("id", r.id);
     setBusy(false);
     if (error) return toast.error(techError(error));
@@ -193,13 +218,41 @@ export default function Settings() {
             <Field label="Cidade" htmlFor="sct"><input id="sct" className="input" value={r.city ?? ""} onChange={(e) => set("city", e.target.value)} /></Field>
             <Field label="Telefone / WhatsApp" htmlFor="sp"><input id="sp" className="input" type="tel" value={r.phone ?? ""} onChange={(e) => set("phone", e.target.value)} /></Field>
             <Field label="Instagram" htmlFor="si"><input id="si" className="input" placeholder="@sualoja" value={r.instagram ?? ""} onChange={(e) => set("instagram", e.target.value)} /></Field>
-            <Field label="Horário de funcionamento" htmlFor="sh"><input id="sh" className="input" placeholder="Seg a sáb, 8h às 20h" value={r.opening_hours ?? ""} onChange={(e) => set("opening_hours", e.target.value)} /></Field>
             <Field label="Fuso horário (relatórios)" htmlFor="stz">
               <select id="stz" className="input" value={r.timezone} onChange={(e) => set("timezone", e.target.value)}>
                 {[...new Set([r.timezone, ...TIMEZONES])].map((t) => <option key={t} value={t}>{t.replace("America/", "").replace("_", " ")}</option>)}
               </select>
             </Field>
           </div>
+          <fieldset className="space-y-2">
+            <legend className="label">Horário de funcionamento</legend>
+            <p className="-mt-1 text-sm text-ink-400">Para turno que passa da meia-noite, use o fechamento do dia seguinte (ex.: 18:00 às 02:00).</p>
+            <ul className="divide-y divide-dashed divide-ink-100 rounded-2xl ring-1 ring-ink-100">
+              {WEEK_DISPLAY.map((d) => {
+                const h = r.opening_schedule?.[d] ?? null;
+                return (
+                  <li key={d} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+                    <span className="w-20 text-sm font-semibold">{DAY_LONG[d]}</span>
+                    <label className="flex items-center gap-2 text-sm text-ink-500">
+                      <input type="checkbox" className="h-5 w-5 accent-brand-500" checked={!!h}
+                        onChange={(e) => setDay(d, e.target.checked ? { open: "08:00", close: "18:00" } : null)} />
+                      {h ? "Aberto" : "Fechado"}
+                    </label>
+                    {h && (
+                      <div className="ml-auto flex items-center gap-2">
+                        <input type="time" className="input h-11 w-[7.5rem]" aria-label={`${DAY_LONG[d]}: abre`} value={h.open} onChange={(e) => setDay(d, { ...h, open: e.target.value })} />
+                        <span className="text-sm text-ink-400">às</span>
+                        <input type="time" className="input h-11 w-[7.5rem]" aria-label={`${DAY_LONG[d]}: fecha`} value={h.close} onChange={(e) => setDay(d, { ...h, close: e.target.value })} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="text-sm text-ink-500" aria-live="polite">
+              {r.opening_schedule ? <>No app: <b>{scheduleLabel(r.opening_schedule)}</b></> : r.opening_hours ? <>Texto atual: <b>{r.opening_hours}</b>. Marque os dias acima para o app mostrar "aberto agora".</> : "Horário não informado."}
+            </p>
+          </fieldset>
           <div>
             <p className="label">Cor da loja no app</p>
             <div className="flex flex-wrap items-center gap-2">

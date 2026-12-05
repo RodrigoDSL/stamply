@@ -68,3 +68,47 @@ export function openStatus(schedule: OpeningSchedule | null, now: Date, timeZone
   if (minutes < today.open) return { open: false, label: `Abre às ${today.openLabel}` };
   return { open: false, label: "Fechado agora" };
 }
+
+/** Semana na ordem de exibição (começa na segunda) e nomes curtos/longos em português. */
+export const WEEK_DISPLAY: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+export const DAY_SHORT: Record<Weekday, string> = { sun: "dom", mon: "seg", tue: "ter", wed: "qua", thu: "qui", fri: "sex", sat: "sáb" };
+export const DAY_LONG: Record<Weekday, string> = {
+  sun: "Domingo", mon: "Segunda", tue: "Terça", wed: "Quarta", thu: "Quinta", fri: "Sexta", sat: "Sábado"
+};
+
+/** Texto do turno de um dia: "08:00–18:00" ou "fechado" (horário inválido conta como fechado). */
+export function dayHoursText(schedule: OpeningSchedule, day: Weekday): string {
+  const s = shift(schedule, day);
+  return s ? `${s.openLabel}–${s.closeLabel}` : "fechado";
+}
+
+/**
+ * Resumo para o campo de texto livre (opening_hours), agrupando dias seguidos:
+ * "Seg a sex, 08:00–18:00 · Sáb, 09:00–13:00 · Dom, fechado".
+ */
+export function scheduleLabel(schedule: OpeningSchedule | null): string {
+  if (!schedule) return "";
+  const texts = WEEK_DISPLAY.map((d) => dayHoursText(schedule, d));
+  if (texts.every((t) => t === "fechado")) return "Fechado";
+  if (texts.every((t) => t === texts[0])) return `Todos os dias, ${texts[0]}`;
+
+  const groups: { from: number; to: number; text: string }[] = [];
+  texts.forEach((text, i) => {
+    const last = groups[groups.length - 1];
+    if (last && last.text === text) last.to = i;
+    else groups.push({ from: i, to: i, text });
+  });
+
+  const out = groups.map((g) => {
+    const a = DAY_SHORT[WEEK_DISPLAY[g.from]];
+    const b = DAY_SHORT[WEEK_DISPLAY[g.to]];
+    const days = g.from === g.to ? a : g.to === g.from + 1 ? `${a} e ${b}` : `${a} a ${b}`;
+    return `${days.charAt(0).toUpperCase()}${days.slice(1)}, ${g.text}`;
+  });
+  return out.join(" · ");
+}
+
+/** Dia da semana agora no fuso da loja (para destacar "hoje" na lista da semana). */
+export function weekdayIn(now: Date, timeZone: string): Weekday {
+  return localTime(now, timeZone).day;
+}

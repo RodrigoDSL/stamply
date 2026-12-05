@@ -14,6 +14,7 @@ import { Photo } from "@/components/Photo";
 import { Progress, StampGrid } from "@/components/StampGrid";
 import { TicketCard } from "@/components/Ticket";
 import type { Reward } from "@/lib/types";
+import { DAY_LONG, dayHoursText, openStatus, WEEK_DISPLAY, weekdayIn } from "@/lib/openStatus";
 
 export default function StorePage() {
   const { slug = "" } = useParams();
@@ -44,6 +45,12 @@ export default function StorePage() {
   const need = program?.stamps_required ?? 10;
   const nx = nextReward(rewards, bal);
   const color = r.brand_color;
+  // horário no fuso da LOJA; sem horário estruturado, não mostra selo de aberto/fechado
+  const tz = r.timezone || "America/Sao_Paulo";
+  const schedule = r.opening_schedule ?? null;
+  const now = new Date();
+  const status = schedule ? openStatus(schedule, now, tz) : null;
+  const today = weekdayIn(now, tz);
 
   const redeem = async () => {
     if (!pick) return;
@@ -78,6 +85,12 @@ export default function StorePage() {
                 fallback={<span className="font-display text-lg font-bold">{r.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</span>} />
             </div>
             <h1 className="truncate text-2xl font-bold">{r.name}</h1>
+            {status && (
+              <span className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${status.open ? "bg-emerald-50 text-emerald-700" : "bg-ink-100 text-ink-500"}`}>
+                <span className={`h-2 w-2 rounded-full ${status.open ? "bg-emerald-500" : "bg-ink-300"}`} aria-hidden />
+                {status.label}
+              </span>
+            )}
             <p className="text-ink-400">{r.category}{r.city ? ` · ${r.city}` : ""}</p>
           </div>
         </div>
@@ -166,10 +179,24 @@ export default function StorePage() {
           </section>
         )}
 
-        {(r.address || r.opening_hours || r.phone || r.instagram) && (
+        {(r.address || r.opening_hours || schedule || r.phone || r.instagram) && (
           <section className="card space-y-3 p-5 text-sm">
             {r.address && <p className="flex gap-3"><MapPin className="h-5 w-5 shrink-0 text-brand-500" /> {r.address}</p>}
-            {r.opening_hours && <p className="flex gap-3"><Clock className="h-5 w-5 shrink-0 text-brand-500" /> {r.opening_hours}</p>}
+            {schedule ? (
+              <div className="flex gap-3">
+                <Clock className="h-5 w-5 shrink-0 text-brand-500" />
+                <ul className="flex-1 space-y-1" aria-label="Horário da semana">
+                  {WEEK_DISPLAY.map((d) => (
+                    <li key={d} className={`flex justify-between gap-3 ${d === today ? "font-semibold text-ink-800" : "text-ink-500"}`}>
+                      <span>{DAY_LONG[d]}{d === today ? " (hoje)" : ""}</span>
+                      <span className="tabular-nums">{dayHoursText(schedule, d)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              r.opening_hours && <p className="flex gap-3"><Clock className="h-5 w-5 shrink-0 text-brand-500" /> {r.opening_hours}</p>
+            )}
             {r.phone && <p className="flex gap-3"><Phone className="h-5 w-5 shrink-0 text-brand-500" /> {r.phone}</p>}
             {r.instagram && (
               <a className="flex gap-3 font-semibold text-brand-600" href={`https://instagram.com/${r.instagram.replace(/^@/, "")}`} target="_blank" rel="noreferrer">
