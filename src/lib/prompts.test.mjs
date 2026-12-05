@@ -52,3 +52,31 @@ test("recusa com data no futuro (relógio adiantado) não bloqueia para sempre",
   const now = new Date("2026-12-10T12:00:00Z");
   assert.equal(dismissedRecently("2027-06-01T00:00:00Z", now), false);
 });
+
+// ---------- Tarefa 8: convite de instalação ----------
+import { shouldShowInstallInvite } from "./prompts.ts";
+
+const base = { installed: false, hasStamp: true, dismissedAt: null, now: new Date("2026-12-10T12:00:00Z"), canPrompt: true, ios: false, pushWanted: false };
+
+test("convite de instalação: só depois do primeiro selo", () => {
+  assert.equal(shouldShowInstallInvite({ ...base, hasStamp: false }), false);
+  assert.equal(shouldShowInstallInvite(base), true);
+});
+
+test("convite de instalação: nunca com o app já instalado", () => {
+  assert.equal(shouldShowInstallInvite({ ...base, installed: true }), false);
+});
+
+test("convite de instalação: recusado volta só depois de 7 dias", () => {
+  assert.equal(shouldShowInstallInvite({ ...base, dismissedAt: "2026-12-05T12:00:00Z" }), false);
+  assert.equal(shouldShowInstallInvite({ ...base, dismissedAt: "2026-12-03T12:00:00Z" }), true);
+});
+
+test("convite de instalação: um convite por vez, o de avisos tem a vez", () => {
+  assert.equal(shouldShowInstallInvite({ ...base, pushWanted: true }), false);
+});
+
+test("convite de instalação: sem o evento do navegador só aparece no iPhone (passo a passo)", () => {
+  assert.equal(shouldShowInstallInvite({ ...base, canPrompt: false }), false);
+  assert.equal(shouldShowInstallInvite({ ...base, canPrompt: false, ios: true }), true);
+});

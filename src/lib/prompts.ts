@@ -40,3 +40,22 @@ export function dismissedRecently(dismissedAt: string | null, now: Date, ms = WE
   const age = now.getTime() - t;
   return age >= 0 && age < ms;
 }
+
+export type InstallInviteState = {
+  installed: boolean;
+  hasStamp: boolean;
+  dismissedAt: string | null;
+  now: Date;
+  /** o navegador ofereceu beforeinstallprompt (Chrome/Android) */
+  canPrompt: boolean;
+  ios: boolean;
+  /** o convite de avisos vai aparecer: ele tem a vez, um convite por vez */
+  pushWanted: boolean;
+};
+
+/** Convite de instalação: depois do primeiro selo, no máximo uma vez por semana se recusado. */
+export function shouldShowInstallInvite(s: InstallInviteState): boolean {
+  if (s.installed || !s.hasStamp || s.pushWanted) return false;
+  if (dismissedRecently(s.dismissedAt, s.now)) return false;
+  return s.canPrompt || s.ios;
+}

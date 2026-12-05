@@ -10,6 +10,7 @@ import { Button, Spinner } from "@/components/ui";
 import { StampGrid } from "@/components/StampGrid";
 import { Confetti, SuccessMark } from "@/components/Celebrate";
 import { PushPrompt } from "@/components/PushPrompt";
+import { InstallInvite } from "@/components/InstallApp";
 import { useAuth } from "@/auth/AuthProvider";
 import { notifyRewardUnlocked } from "@/lib/push";
 
@@ -163,6 +164,7 @@ export default function Scan() {
                 </Link>
               </div>
               {user && <PushPrompt customerId={user.id} />}
+              <InstallInvite />
             </motion.div>
           )}
 
