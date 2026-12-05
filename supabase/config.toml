@@ -1,0 +1,8 @@
+# Substitua pelo ID do seu projeto Supabase
+project_id = "SEU_PROJECT_ID"
+
+[functions.campaign-recommendations]
+verify_jwt = true
+
+[functions.send-campaign]
+verify_jwt = true

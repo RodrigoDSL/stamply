@@ -1,0 +1,93 @@
+# Stamply · fidelidade digital para restaurantes e cafés
+
+PWA em português que troca o cartão de papel por selos digitais ganhos via QR Code.
+Stack: React 18 + TypeScript + Vite + Tailwind + Framer Motion, com Supabase (Postgres, Auth, Realtime e Edge Functions). É o mesmo stack dos projetos Lovable.
+
+## O que tem
+
+**Contas**
+- Login e cadastro separados: `/login` (cliente) e `/restaurant/login` (restaurante), com "Esqueci minha senha" e redefinição.
+- O papel fica em `user_roles`, uma tabela que nenhum usuário consegue escrever. O tipo de conta escolhido no cadastro é lido uma única vez, quando a conta nasce; editar os metadados depois não muda nada.
+- Conta de restaurante nunca entra no app do cliente (e vice-versa): as rotas, o login e as funções do banco conferem o papel.
+
+**App do cliente** (`/app`)
+- Descobrir lojas, página da loja com progresso ("Faltam 3 selos") e recompensas.
+- Meus selos ("7 de 10 selos"), histórico com data e hora, perfil, avisos das lojas.
+- Botão Escanear no centro do menu, com câmera dentro do app e opção de digitar o código.
+- Resgate: QR de uso único válido por 15 minutos. A confirmação aparece na hora em que o caixa valida, por tempo real.
+
+**Painel do restaurante** (`/restaurant`)
+- Início: clientes ativos, selos emitidos, resgates, taxa de retorno, selos por dia, horários de movimento e atividade ao vivo.
+- QR de venda: de 1 a 50 selos, validade de 2 a 15 minutos e uso único. A tela avisa quando o cliente leu.
+- Validar resgate por câmera ou código, com a lista de pedidos abertos.
+- Resgates com as movimentações ligadas a cada um.
+- Clientes com histórico e exportação em CSV (abre direto no Excel).
+- Recompensas (X selos = prêmio Y) e configuração do programa.
+- Campanhas por push (aviso no app), WhatsApp e e-mail.
+- **Recomendações com IA**: o restaurante informa os objetivos, e a IA usa os números reais dos últimos 30 dias para sugerir 3 campanhas. Cada número citado é conferido contra os dados da loja; se aparecer um número inventado, a IA é corrigida e, se insistir, a frase é removida.
+- Configurações da loja e endereço publicado dos QR.
+
+## Regras garantidas no banco (testadas)
+
+Todas ficam em `supabase/migrations/…_stamply_init.sql`, em funções `SECURITY DEFINER` com bloqueio de linha:
+
+| Regra | Onde |
+|---|---|
+| Leitura do QR de venda atômica: confere existência, validade e uso, marca como usado, credita selos e devolve o saldo e as recompensas liberadas | `claim_sale_qr` |
+| Mensagens distintas para QR expirado, já usado, inativo ou inexistente | códigos `expired`, `already_used`, `inactive`, `not_found` |
+| Resgate desconta selos uma única vez, mesmo com cliques repetidos ou simultâneos, e é bloqueado sem saldo | `confirm_redemption` |
+| Cada selo ganho ou gasto registrado com data e hora | `stamp_movements` |
+| Cada restaurante vê só os próprios dados, e cada cliente só os seus | políticas RLS |
+
+Para rodar os testes num PostgreSQL 15+ local, use `npm run test:db` (com `PGHOST`/`PGPORT` apontando para o servidor). São 49 verificações em sequência e 2 de concorrência: dois caixas confirmando o mesmo resgate e duas leituras simultâneas do mesmo QR.
+
+## Como colocar no ar
+
+### 1. Supabase
+1. Crie um projeto no Supabase (ou use o que o Lovable conectou).
+2. Rode a migration: cole `supabase/migrations/20261202120000_stamply_init.sql` no SQL Editor, ou use `supabase db push`.
+3. Em **Authentication → URL Configuration**:
+   - *Site URL*: o endereço publicado (ex.: `https://stamply.seudominio.com.br`).
+   - *Redirect URLs*: `…/login`, `…/restaurant/login` e `…/redefinir-senha`.
+4. Publique as funções e configure os segredos:
+   ```bash
+   supabase functions deploy campaign-recommendations
+   supabase functions deploy send-campaign
+   supabase secrets set LOVABLE_API_KEY=...        # ou OPENAI_API_KEY=...  (IA)
+   supabase secrets set RESEND_API_KEY=... RESEND_FROM="Stamply <ofertas@seudominio.com.br>"   # e-mail
+   supabase secrets set PUBLIC_APP_URL=https://stamply.seudominio.com.br
+   ```
+   Sem chave de IA, a tela de recomendações mostra um aviso. Sem Resend, só o envio de e-mail fica indisponível; push e WhatsApp continuam funcionando.
+
+### 2. App
+```bash
+cp .env.example .env    # preencha URL, chave pública do Supabase e VITE_PUBLIC_APP_URL
+npm install
+npm run dev             # http://localhost:8080
+npm run build           # gera dist/ com o PWA (manifest + service worker)
+```
+`VITE_PUBLIC_APP_URL` é o endereço publicado. Todo QR aponta para ele, nunca para a pré-visualização. O painel avisa quando a variável está faltando ou parece ser de preview.
+
+### 3. No Lovable
+Se o seu projeto Lovable está ligado ao GitHub, envie este código para o repositório conectado: o Lovable sincroniza nos dois sentidos. Depois, rode a migration no Supabase do projeto e defina `VITE_PUBLIC_APP_URL` com o domínio publicado.
+
+## Observações
+- **Push** é o aviso dentro do app (aba Avisos, com toast em tempo real). Notificação nativa do sistema, com o app fechado, precisa de Web Push (chaves VAPID e um provedor); isso não está incluído.
+- **WhatsApp** abre a conversa de cada cliente com a mensagem pronta (wa.me). Envio automático em massa exige a API oficial do WhatsApp Business.
+- E-mail e celular só aparecem para o restaurante quando o cliente aceitou receber ofertas (LGPD).
+- A câmera exige HTTPS (ou `localhost`).
+
+## Estrutura
+```
+src/
+  auth/          sessão, papel e proteção de rotas
+  components/    tíquete, cartela de selos, leitor de QR, gráficos, animações
+  layouts/       menu inferior (cliente) e lateral (restaurante)
+  pages/auth     login, cadastro, esqueci/redefinir senha
+  pages/customer descobrir, loja, selos, escanear, resgate, histórico, perfil, avisos
+  pages/restaurant início, QR de venda, validar, resgates, clientes, recompensas, campanhas, configurações
+supabase/
+  migrations/    esquema, RLS e funções de regra
+  functions/     IA de campanhas e envio de e-mail
+  tests/         testes das regras e de concorrência
+```

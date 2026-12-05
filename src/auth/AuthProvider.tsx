@@ -1,0 +1,105 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
+import type { Profile, Restaurant, Role } from "@/lib/types";
+
+interface AuthState {
+  session: Session | null;
+  user: User | null;
+  /** Papel lido da tabela protegida user_roles (nunca dos metadados). */
+  role: Role | null;
+  profile: Profile | null;
+  restaurant: Restaurant | null;
+  loading: boolean;
+  refresh: () => Promise<void>;
+  signOut: () => Promise<void>;
+}
+
+const Ctx = createContext<AuthState | null>(null);
+
+/** Busca o papel na tabela de permissões. Restaurante tem prioridade. */
+export async function fetchRole(userId: string): Promise<Role | null> {
+  const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+  if (error) throw error;
+  const roles = (data ?? []).map((r) => r.role as string);
+  if (roles.includes("restaurant")) return "restaurant";
+  if (roles.includes("customer")) return "customer";
+  return null;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [role, setRole] = useState<Role | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async (s: Session | null) => {
+    if (!s) {
+      setRole(null);
+      setProfile(null);
+      setRestaurant(null);
+      setLoading(false);
+      return;
+    }
+    try {
+      // logo após o cadastro o gatilho do banco pode levar um instante: tenta algumas vezes
+      let r: Role | null = null;
+      for (let i = 0; i < 4 && !r; i++) {
+        r = await fetchRole(s.user.id);
+        if (!r) await new Promise((res) => setTimeout(res, 400 * (i + 1)));
+      }
+      setRole(r);
+      const { data: p } = await supabase.from("profiles").select("*").eq("id", s.user.id).maybeSingle();
+      setProfile((p as Profile) ?? null);
+      if (r === "restaurant") {
+        const { data: rest } = await supabase.from("restaurants").select("*").eq("owner_id", s.user.id).maybeSingle();
+        setRestaurant((rest as Restaurant) ?? null);
+      } else {
+        setRestaurant(null);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      load(data.session);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        setLoading(true);
+        // fora do callback para não travar o cliente de auth
+        setTimeout(() => load(s), 0);
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [load]);
+
+  const value = useMemo<AuthState>(
+    () => ({
+      session,
+      user: session?.user ?? null,
+      role,
+      profile,
+      restaurant,
+      loading,
+      refresh: () => load(session),
+      signOut: async () => {
+        await supabase.auth.signOut();
+      }
+    }),
+    [session, role, profile, restaurant, loading, load]
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useAuth() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useAuth precisa estar dentro de <AuthProvider>");
+  return v;
+}

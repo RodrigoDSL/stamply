@@ -1,0 +1,200 @@
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { motion } from "framer-motion";
+import { ArrowLeft, Clock, Gift, Instagram, Lock, MapPin, Phone, Sparkles, Ticket as TicketIcon, UtensilsCrossed } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/auth/AuthProvider";
+import { loadStore, loadStoreMenu, nextReward } from "@/lib/customerData";
+import { rpc } from "@/lib/supabase";
+import { errorText, techError } from "@/lib/errors";
+import { useLoad } from "@/lib/useLoad";
+import { brl, faltam, plural } from "@/lib/format";
+import { Button, EmptyState, Page, Sheet, Skeleton } from "@/components/ui";
+import { Photo } from "@/components/Photo";
+import { Progress, StampGrid } from "@/components/StampGrid";
+import { TicketCard } from "@/components/Ticket";
+import type { Reward } from "@/lib/types";
+
+export default function StorePage() {
+  const { slug = "" } = useParams();
+  const { user } = useAuth();
+  const nav = useNavigate();
+  const { data, loading } = useLoad(() => loadStore(user!.id, slug), [user?.id, slug]);
+  const menu = useLoad(() => (data ? loadStoreMenu(data.restaurant.id) : Promise.resolve([])), [data?.restaurant.id]);
+  const [pick, setPick] = useState<Reward | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (loading && !data)
+    return (
+      <div className="space-y-4 p-5">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-56" />
+        <Skeleton className="h-40" />
+      </div>
+    );
+  if (!data)
+    return (
+      <div className="p-5">
+        <EmptyState icon={<TicketIcon />} title="Loja não encontrada" action={<Link className="font-semibold text-brand-600" to="/app">Voltar</Link>} />
+      </div>
+    );
+
+  const { restaurant: r, program, rewards, balance } = data;
+  const bal = balance?.balance ?? 0;
+  const need = program?.stamps_required ?? 10;
+  const nx = nextReward(rewards, bal);
+  const color = r.brand_color;
+
+  const redeem = async () => {
+    if (!pick) return;
+    setBusy(true);
+    try {
+      const res = await rpc<{ ok: boolean; id?: string; error?: string }>("create_redemption", { p_reward_id: pick.id });
+      if (!res.ok) return toast.error(errorText(res.error ?? ""));
+      nav(`/app/resgate/${res.id}`);
+    } catch (e) {
+      toast.error(techError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Page>
+      <div className="sticky top-0 z-20 flex h-14 items-center bg-ink-50/90 px-2 backdrop-blur safe-t">
+        <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 font-medium text-ink-500"><ArrowLeft className="h-5 w-5" /> Voltar</button>
+      </div>
+
+      <div className="space-y-6 px-5 pb-6">
+        {/* Capa da loja com logo sobreposta */}
+        <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-100">
+          <div className="relative h-44">
+            <Photo src={r.cover_url} alt={r.name} color={color}
+              fallback={<span className="font-display text-5xl font-bold">{r.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</span>} />
+          </div>
+          <div className="relative px-5 pb-5 pt-10">
+            <div className="absolute -top-8 left-5 grid h-16 w-16 place-items-center overflow-hidden rounded-2xl bg-white shadow ring-1 ring-ink-100">
+              <Photo src={r.logo_url} alt={`Logo ${r.name}`} color={color} className="p-1 object-contain"
+                fallback={<span className="font-display text-lg font-bold">{r.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</span>} />
+            </div>
+            <h1 className="truncate text-2xl font-bold">{r.name}</h1>
+            <p className="text-ink-400">{r.category}{r.city ? ` · ${r.city}` : ""}</p>
+          </div>
+        </div>
+
+        {r.description && <p className="text-ink-600">{r.description}</p>}
+
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Sparkles className="h-5 w-5 text-brand-500" /> {program?.name ?? "Programa de fidelidade"}</h2>
+          {program ? (
+            <TicketCard
+              tone="ink"
+              notchAt={92}
+              header={
+                <div className="flex w-full items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm text-white/70">Seus selos</p>
+                    <p className="font-display text-3xl font-extrabold text-white">{bal}<span className="text-lg text-white/60"> / {need}</span></p>
+                  </div>
+                  <div className="text-right text-sm text-white/80">
+                    {nx ? <>{nx.stamps_cost - bal === 1 ? "Falta" : "Faltam"} <b className="text-brand-300">{plural(nx.stamps_cost - bal, "selo", "selos")}</b><br />para {nx.name}</> : rewards.length ? <b className="text-brand-300">Tudo liberado!</b> : null}
+                  </div>
+                </div>
+              }
+            >
+              <StampGrid total={need} filled={bal} color={color} dark />
+              {program.description && <p className="mt-4 text-sm text-white/70">{program.description}</p>}
+            </TicketCard>
+          ) : (
+            <EmptyState icon={<Gift />} title="Programa em preparação" />
+          )}
+        </section>
+
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><TicketIcon className="h-5 w-5 text-brand-500" /> Recompensas</h2>
+          {rewards.length === 0 ? (
+            <EmptyState icon={<Gift />} title="Sem recompensas ativas no momento" />
+          ) : (
+            <ul className="space-y-3">
+              {rewards.map((rw, i) => {
+                const ok = bal >= rw.stamps_cost && (rw.stock === null || rw.stock > 0);
+                return (
+                  <motion.li key={rw.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
+                    <div className="ticket-wrap">
+                      <div className="ticket flex items-center gap-4 bg-white p-4" style={{ ["--notch" as string]: "10px" }}>
+                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl">
+                          <Photo src={rw.image_url} alt={rw.name} color={ok ? color : "#9AA3B2"}
+                            fallback={ok ? <Gift className="h-6 w-6" /> : <Lock className="h-5 w-5" />} />
+                        </div>
+                        <div className="min-w-0 flex-1 border-l-2 border-dashed border-ink-100 pl-4">
+                          <p className="font-semibold">{rw.name}</p>
+                          <p className="text-sm text-ink-400">{plural(rw.stamps_cost, "selo", "selos")}{rw.stock !== null ? ` · ${rw.stock} restantes` : ""}</p>
+                          {!ok && <Progress className="mt-2" value={Math.min(bal, rw.stamps_cost)} max={rw.stamps_cost} color={color} />}
+                        </div>
+                        {ok ? (
+                          <Button size="sm" onClick={() => setPick(rw)}>Resgatar</Button>
+                        ) : (
+                          <span className="shrink-0 text-xs font-semibold text-ink-400">{faltam(rw.stamps_cost - bal)}</span>
+                        )}
+                      </div>
+                    </div>
+                  </motion.li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {(menu.data ?? []).length > 0 && (
+          <section>
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><UtensilsCrossed className="h-5 w-5 text-brand-500" /> Cardápio</h2>
+            <ul className="grid grid-cols-2 gap-3">
+              {menu.data!.map((m, i) => (
+                <motion.li key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.04 }}
+                  className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-ink-100">
+                  <div className="aspect-[4/3]">
+                    <Photo src={m.image_url} alt={m.name} color={color} className="h-full w-full object-cover" fallback={<UtensilsCrossed className="h-7 w-7" />} />
+                  </div>
+                  <div className="p-3">
+                    <p className="line-clamp-2 text-sm font-semibold leading-snug">{m.name}</p>
+                    {m.description && <p className="mt-0.5 line-clamp-2 text-xs text-ink-400">{m.description}</p>}
+                    <p className="mt-1.5 font-display font-bold" style={{ color }}>{brl(m.price)}</p>
+                  </div>
+                </motion.li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {(r.address || r.opening_hours || r.phone || r.instagram) && (
+          <section className="card space-y-3 p-5 text-sm">
+            {r.address && <p className="flex gap-3"><MapPin className="h-5 w-5 shrink-0 text-brand-500" /> {r.address}</p>}
+            {r.opening_hours && <p className="flex gap-3"><Clock className="h-5 w-5 shrink-0 text-brand-500" /> {r.opening_hours}</p>}
+            {r.phone && <p className="flex gap-3"><Phone className="h-5 w-5 shrink-0 text-brand-500" /> {r.phone}</p>}
+            {r.instagram && (
+              <a className="flex gap-3 font-semibold text-brand-600" href={`https://instagram.com/${r.instagram.replace(/^@/, "")}`} target="_blank" rel="noreferrer">
+                <Instagram className="h-5 w-5 shrink-0" /> @{r.instagram.replace(/^@/, "")}
+              </a>
+            )}
+          </section>
+        )}
+      </div>
+
+      <Sheet open={!!pick} onClose={() => setPick(null)} title="Resgatar recompensa">
+        {pick && (
+          <div>
+            <div className="coupon-edge bg-brand-50 px-5 py-6 text-center">
+              <Gift className="mx-auto h-10 w-10 text-brand-500" />
+              <p className="mt-2 font-display text-xl font-bold">{pick.name}</p>
+              <p className="text-ink-500">{plural(pick.stamps_cost, "selo", "selos")} · você tem {bal}</p>
+            </div>
+            <p className="mt-4 text-sm text-ink-500">
+              Vamos gerar um QR de uso único que vale <b>15 minutos</b>. Os selos só são descontados quando o atendente confirmar no caixa.
+            </p>
+            <Button className="mt-5 w-full" size="lg" loading={busy} onClick={redeem}>Gerar QR de resgate</Button>
+          </div>
+        )}
+      </Sheet>
+    </Page>
+  );
+}

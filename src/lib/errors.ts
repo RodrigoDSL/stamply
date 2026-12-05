@@ -1,0 +1,55 @@
+/** Mensagens para os códigos de erro devolvidos pelas funções do banco. */
+
+export type ErrorView = { title: string; text: string; tone: "warn" | "error" };
+
+const SALE: Record<string, ErrorView> = {
+  not_found: { title: "QR Code não encontrado", text: "Este código não existe no Stamply. Confira se é o QR de venda do caixa.", tone: "error" },
+  expired: { title: "QR Code expirado", text: "Este QR passou do prazo. Peça ao atendente para gerar um novo.", tone: "warn" },
+  already_used: { title: "QR Code já utilizado", text: "Os selos deste QR já foram entregues. Cada QR vale uma única vez.", tone: "warn" },
+  inactive: { title: "QR Code inativo", text: "Este QR foi cancelado pela loja ou o programa está pausado.", tone: "error" },
+  not_customer: { title: "Conta de restaurante", text: "Contas de restaurante não acumulam selos. Entre com uma conta de cliente.", tone: "error" },
+  not_authenticated: { title: "Entre na sua conta", text: "Faça login para receber os selos.", tone: "warn" }
+};
+
+const REDEEM: Record<string, ErrorView> = {
+  not_found: { title: "Resgate não encontrado", text: "Nenhum resgate desta loja com esse código. Confira as letras ou peça para o cliente gerar de novo.", tone: "error" },
+  expired: { title: "Resgate expirado", text: "O QR de resgate vale 15 minutos. Peça ao cliente para gerar um novo.", tone: "warn" },
+  already_used: { title: "Resgate já confirmado", text: "Esta recompensa já foi entregue. Nenhum selo foi descontado de novo.", tone: "warn" },
+  inactive: { title: "Resgate cancelado", text: "O cliente cancelou este pedido.", tone: "error" },
+  insufficient_stamps: { title: "Selos insuficientes", text: "O cliente não tem selos suficientes para esta recompensa. Nada foi descontado.", tone: "error" },
+  out_of_stock: { title: "Recompensa esgotada", text: "O estoque desta recompensa acabou. Ajuste em Recompensas.", tone: "error" },
+  not_restaurant: { title: "Sem permissão", text: "Só a conta do restaurante pode validar resgates.", tone: "error" }
+};
+
+const GENERIC: Record<string, string> = {
+  invalid_stamps: "Escolha entre 1 e 50 selos.",
+  invalid_ttl: "A validade deve ficar entre 1 e 30 minutos.",
+  no_program: "Ative o programa de fidelidade em Recompensas antes de gerar QR.",
+  not_restaurant: "Só contas de restaurante podem fazer isso.",
+  not_customer: "Só contas de cliente podem fazer isso.",
+  insufficient_stamps: "Você ainda não tem selos suficientes.",
+  inactive: "Esta recompensa não está disponível agora.",
+  not_found: "Não encontrado.",
+  already_used: "Já foi feito antes."
+};
+
+export const saleError = (code: string): ErrorView =>
+  SALE[code] ?? { title: "Não deu certo", text: "Tente de novo em instantes.", tone: "error" };
+
+export const redeemError = (code: string): ErrorView =>
+  REDEEM[code] ?? { title: "Não deu certo", text: "Tente de novo em instantes.", tone: "error" };
+
+export const errorText = (code: string) => GENERIC[code] ?? "Algo deu errado. Tente de novo.";
+
+/** Erros técnicos (rede, Supabase) em linguagem simples. */
+export function techError(e: unknown): string {
+  const m = (e as { message?: string })?.message ?? "";
+  if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
+  if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
+  if (/User already registered/i.test(m)) return "Já existe uma conta com este e-mail.";
+  if (/Password should be/i.test(m)) return "A senha precisa ter pelo menos 8 caracteres.";
+  if (/rate limit/i.test(m)) return "Muitas tentativas. Aguarde um minuto e tente de novo.";
+  if (/Failed to fetch|NetworkError/i.test(m)) return "Sem conexão. Verifique a internet.";
+  if (/permission denied|row-level security/i.test(m)) return "Você não tem permissão para isso.";
+  return m || "Algo deu errado. Tente de novo.";
+}
