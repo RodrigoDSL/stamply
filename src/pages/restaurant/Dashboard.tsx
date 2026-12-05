@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Activity, CheckCircle2, Circle, Clock, Gift, QrCode, Repeat, ScanLine, Stamp, Star, Users, Zap } from "lucide-react";
+import { Activity, Clock, Gift, QrCode, Repeat, ScanLine, Stamp, Star, Users, Zap } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { loadNames, loadProgram, loadRewards, loadStats, WEEKDAYS } from "@/lib/restaurantData";
@@ -10,24 +10,38 @@ import { ago, change, dayLabel, num, pct } from "@/lib/format";
 import type { Movement } from "@/lib/types";
 import { Button, EmptyState, Page, PageHeader, Segmented, Skeleton } from "@/components/ui";
 import { StatCard } from "@/components/StatCard";
+import { FirstSteps } from "@/components/FirstSteps";
+import { hasAddressOf, onboardingSteps, shouldShowWizard, WIZARD_SKIP_KEY, type OnboardingInput } from "@/lib/onboarding";
 import { Bars, HBars } from "@/components/Charts";
 
 export default function Dashboard() {
   const { restaurant } = useAuth();
+  const nav = useNavigate();
   const [days, setDays] = useState<"7" | "30" | "90">("30");
   const stats = useLoad(() => loadStats(Number(days)), [days]);
   const setup = useLoad(async () => {
-    const [p, qr] = await Promise.all([
+    const [p, earned] = await Promise.all([
       loadProgram(restaurant!.id),
-      supabase.from("sale_qr_codes").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurant!.id)
+      supabase.from("stamp_movements").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurant!.id).eq("kind", "earn")
     ]);
-    if (qr.error) throw qr.error;
+    if (earned.error) throw earned.error;
     const rw = p ? await loadRewards(p.id) : [];
-    // o programa nasce no cadastro; conta como configurado depois de salvo ao menos uma vez
-    const prog = p as (typeof p & { created_at?: string; updated_at?: string }) | null;
-    const programSaved = !!prog && !!prog.updated_at && !!prog.created_at && prog.updated_at !== prog.created_at;
-    return { programSaved, rewards: rw.filter((r) => r.is_active).length, qrs: qr.count ?? 0 };
-  }, [restaurant?.id]);
+    const input: OnboardingInput = {
+      activeRewards: rw.filter((r) => r.is_active).length,
+      hasCover: !!restaurant!.cover_url,
+      hasSchedule: !!restaurant!.opening_schedule,
+      hasAddress: hasAddressOf(restaurant!),
+      stampsGiven: earned.count ?? 0
+    };
+    return input;
+  }, [restaurant?.id, restaurant?.cover_url, restaurant?.opening_schedule, restaurant?.address, restaurant?.latitude]);
+
+  // sem recompensa e sem ter pulado: o assistente de boas-vindas vem primeiro
+  useEffect(() => {
+    if (restaurant && setup.data && shouldShowWizard(setup.data, localStorage.getItem(WIZARD_SKIP_KEY(restaurant.id)) === "1")) {
+      nav("/restaurant/boas-vindas", { replace: true });
+    }
+  }, [setup.data, restaurant?.id]);
   const feed = useLoad(async () => {
     const { data, error } = await supabase.from("stamp_movements").select("*").eq("restaurant_id", restaurant!.id).order("created_at", { ascending: false }).limit(12);
     if (error) throw error;
@@ -42,6 +56,7 @@ export default function Dashboard() {
       .channel("dash-" + restaurant.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "stamp_movements", filter: `restaurant_id=eq.${restaurant.id}` }, () => {
         feed.reload(true);
+        setup.reload(true);
         stats.reload(true);
       })
       .subscribe();
@@ -52,17 +67,6 @@ export default function Dashboard() {
   }, [restaurant?.id]);
 
   const s = stats.data;
-  const steps = setup.data
-    ? [
-        { done: !!restaurant?.logo_url, t: "Envie a logo", to: "/restaurant/configuracoes" },
-        { done: !!restaurant?.cover_url, t: "Envie a capa", to: "/restaurant/configuracoes" },
-        { done: setup.data.programSaved, t: "Configure seu programa de selos", to: "/restaurant/recompensas" },
-        { done: setup.data.rewards > 0, t: "Crie seu primeiro prêmio", to: "/restaurant/recompensas" },
-        { done: setup.data.qrs > 0, t: "Gere seu QR de venda", to: "/restaurant/qr-venda" }
-      ]
-    : [];
-  const doneCount = steps.filter((x) => x.done).length;
-  const showSteps = steps.length > 0 && doneCount < steps.length;
 
   return (
     <Page>
@@ -77,31 +81,7 @@ export default function Dashboard() {
         }
       />
 
-      {showSteps && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6 rounded-3xl bg-ink-800 p-6 text-white">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="text-xl font-bold text-white">Primeiros passos</h2>
-              <p className="mt-1 text-white/70">Complete estes itens para deixar sua loja pronta para fidelizar.</p>
-            </div>
-            <p className="font-display text-lg font-bold text-brand-300">{doneCount} de {steps.length}</p>
-          </div>
-          <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Progresso da configuração"
-            aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount}>
-            <motion.div className="h-full rounded-full bg-brand-400" initial={{ width: 0 }} animate={{ width: `${(doneCount / steps.length) * 100}%` }} transition={{ duration: 0.6, ease: "easeOut" }} />
-          </div>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-            {steps.map((x) => (
-              <li key={x.t}>
-                <Link to={x.to} className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-white/10 px-4 font-medium hover:bg-white/15">
-                  {x.done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-brand-400" /> : <Circle className="h-5 w-5 shrink-0 text-white/40" />}
-                  <span className={x.done ? "text-white/60 line-through" : ""}>{x.t}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </motion.div>
-      )}
+      {setup.data && <FirstSteps steps={onboardingSteps(setup.data)} />}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {!s ? (
