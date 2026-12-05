@@ -5,25 +5,19 @@ import { ChevronRight, Gift, History as HistoryIcon, Star } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useAuth } from "@/auth/AuthProvider";
-import { supabase } from "@/lib/supabase";
+import { loadHistory } from "@/lib/customerData";
 import { useLoad } from "@/lib/useLoad";
 import { cn, plural } from "@/lib/format";
-import type { Movement, Redemption } from "@/lib/types";
+import type { Movement } from "@/lib/types";
 import { EmptyState, Page, Segmented, Skeleton } from "@/components/ui";
+import { Photo } from "@/components/Photo";
 
 type Filter = "all" | "earn" | "redeem";
 
 export default function History() {
   const { user } = useAuth();
   const [f, setF] = useState<Filter>("all");
-  const { data, loading } = useLoad(async () => {
-    const [m, r] = await Promise.all([
-      supabase.from("stamp_movements").select("*, restaurants(name, brand_color, slug)").eq("customer_id", user!.id).order("created_at", { ascending: false }).limit(300),
-      supabase.from("redemptions").select("*, restaurants(name, brand_color, slug)").eq("customer_id", user!.id).eq("status", "pending").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false })
-    ]);
-    if (m.error) throw m.error;
-    return { moves: (m.data ?? []) as Movement[], open: (r.data ?? []) as Redemption[] };
-  }, [user?.id]);
+  const { data, loading } = useLoad(() => loadHistory(user!.id), [user?.id]);
 
   const groups = useMemo(() => {
     const list = (data?.moves ?? []).filter((m) => f === "all" || m.kind === f);
@@ -91,12 +85,28 @@ export default function History() {
               <ul className="card divide-y divide-dashed divide-ink-100 overflow-hidden">
                 {g.items.map((m, i) => (
                   <motion.li key={m.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 10) * 0.03 }} className="flex items-center gap-3 px-4 py-3.5">
-                    <div className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl", m.kind === "earn" ? "bg-brand-50 text-brand-600" : "bg-ink-800 text-white")}>
-                      {m.kind === "earn" ? <Star className="h-5 w-5" fill="currentColor" /> : <Gift className="h-5 w-5" />}
+                    {/* resgate: foto da recompensa; selo: capa da loja. Sem foto, o ícone de antes sobre a cor da marca */}
+                    <div className="relative h-11 w-11 shrink-0">
+                      <div className="h-11 w-11 overflow-hidden rounded-2xl">
+                        {m.kind === "redeem" ? (
+                          <Photo src={m.redemptions?.rewards?.image_url} alt={m.redemptions?.reward_name ?? "Recompensa"} color="#1F2A44"
+                            className="h-full w-full object-cover" fallback={<Gift className="h-5 w-5" />} />
+                        ) : (
+                          <Photo src={m.restaurants?.cover_url} alt={m.restaurants?.name ?? "Loja"} color={m.restaurants?.brand_color ?? undefined}
+                            className="h-full w-full object-cover" fallback={<Star className="h-5 w-5" fill="currentColor" />} />
+                        )}
+                      </div>
+                      {m.kind === "redeem" && (
+                        <div className="absolute -bottom-1 -right-1 h-5 w-5 overflow-hidden rounded-md ring-2 ring-white" title={m.restaurants?.name ?? "Loja"}>
+                          <Photo src={m.restaurants?.cover_url} alt="" color={m.restaurants?.brand_color ?? undefined} className="h-full w-full object-cover" />
+                        </div>
+                      )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{m.restaurants?.name ?? "Loja"}</p>
-                      <p className="text-sm text-ink-400">{m.kind === "earn" ? "Selos ganhos" : "Recompensa resgatada"} · {format(new Date(m.created_at), "HH:mm")}</p>
+                      <p className="truncate font-semibold">{m.kind === "redeem" && m.redemptions?.reward_name ? m.redemptions.reward_name : m.restaurants?.name ?? "Loja"}</p>
+                      <p className="truncate text-sm text-ink-400">
+                        {m.kind === "earn" ? "Selos ganhos" : `Resgatado em ${m.restaurants?.name ?? "loja"}`} · {format(new Date(m.created_at), "HH:mm")}
+                      </p>
                     </div>
                     <span className={cn("font-display text-lg font-bold tabular-nums", m.delta > 0 ? "text-brand-600" : "text-ink-500")}>
                       {m.delta > 0 ? `+${m.delta}` : m.delta}

@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { Balance, MenuItem, Program, Restaurant, Reward } from "./types";
+import type { Balance, MenuItem, Movement, Program, Redemption, Restaurant, Reward } from "./types";
 
 export interface StoreCard {
   restaurant: Restaurant;
@@ -65,4 +65,21 @@ export async function loadStoreMenu(restaurantId: string) {
   const { data, error } = await supabase.from("menu_items").select("*").eq("restaurant_id", restaurantId).eq("active", true).order("name");
   if (error) throw error;
   return (data ?? []).map((m) => ({ ...m, price: Number(m.price) })) as MenuItem[];
+}
+
+/**
+ * Histórico do cliente: movimentações com a capa da loja e, nos resgates, a foto da
+ * recompensa (rewards.image_url). Não há foto por selo (desenho, seção 5 A4).
+ * Recompensa apagada ou pausada volta sem foto e a tela usa o fallback.
+ */
+export async function loadHistory(userId: string) {
+  const [m, r] = await Promise.all([
+    supabase.from("stamp_movements")
+      .select("*, restaurants(name, brand_color, slug, cover_url), redemptions(reward_name, rewards(image_url))")
+      .eq("customer_id", userId).order("created_at", { ascending: false }).limit(300),
+    supabase.from("redemptions").select("*, restaurants(name, brand_color, slug)")
+      .eq("customer_id", userId).eq("status", "pending").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false })
+  ]);
+  if (m.error) throw m.error;
+  return { moves: (m.data ?? []) as unknown as Movement[], open: (r.data ?? []) as Redemption[] };
 }

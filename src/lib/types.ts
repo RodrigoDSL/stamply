@@ -86,7 +86,9 @@ export interface Movement {
   redemption_id: string | null;
   note: string | null;
   created_at: string;
-  restaurants?: Pick<Restaurant, "name" | "brand_color" | "slug"> | null;
+  restaurants?: Pick<Restaurant, "name" | "brand_color" | "slug" | "cover_url"> | null;
+  /** Só nos resgates: recompensa ligada, para mostrar a foto no histórico. */
+  redemptions?: { reward_name: string; rewards: { image_url: string | null } | null } | null;
 }
 
 export type RedemptionStatus = "pending" | "confirmed" | "expired" | "cancelled";
