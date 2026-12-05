@@ -18,12 +18,15 @@ export type DiscoverItem = {
   timeZone: string;
   distanceKm: number | null;
   availableRewards: number;
+  /** Recompensas ativas do programa, independente do saldo. Loja com 0 não aparece na descoberta. */
+  activeRewards: number;
 };
 
 const byName = new Intl.Collator("pt-BR", { sensitivity: "base" });
 
 export function filterAndSort<T extends DiscoverItem>(stores: readonly T[], f: DiscoverFilters, now: Date): T[] {
   return stores
+    .filter((s) => s.activeRewards > 0)
     .filter((s) => f.category === null || s.category === f.category)
     .filter((s) => !f.withReward || s.availableRewards > 0)
     .filter((s) => f.maxKm === null || (s.distanceKm !== null && s.distanceKm <= f.maxKm))

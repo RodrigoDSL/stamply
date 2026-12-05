@@ -8,7 +8,7 @@ const MON_NOON = new Date("2026-12-07T15:00:00Z"); // segunda 12:00 em SP
 const allDay = { mon: { open: "08:00", close: "22:00" } };
 const evening = { mon: { open: "18:00", close: "23:00" } };
 
-const item = (o) => ({ id: o.name, category: "Café", schedule: allDay, timeZone: SP, distanceKm: null, availableRewards: 0, ...o });
+const item = (o) => ({ id: o.name, category: "Café", schedule: allDay, timeZone: SP, distanceKm: null, availableRewards: 0, activeRewards: 1, ...o });
 const NONE = { openNow: false, category: null, withReward: false, maxKm: null };
 const names = (list) => list.map((s) => s.name);
 
@@ -90,4 +90,10 @@ test("não altera a lista recebida", () => {
   const list = [item({ name: "B", distanceKm: 2 }), item({ name: "A", distanceKm: 1 })];
   filterAndSort(list, NONE, MON_NOON);
   assert.deepEqual(names(list), ["B", "A"]);
+});
+
+test("loja sem recompensa ativa nunca aparece", () => {
+  const list = [item({ name: "Vazia", activeRewards: 0 }), item({ name: "Pronta" })];
+  assert.deepEqual(names(filterAndSort(list, NONE, MON_NOON)), ["Pronta"]);
+  assert.deepEqual(names(filterAndSort(list, { ...NONE, openNow: true }, MON_NOON)), ["Pronta"]);
 });

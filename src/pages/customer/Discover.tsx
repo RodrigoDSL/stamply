@@ -114,7 +114,8 @@ export default function Discover() {
           schedule: r.opening_schedule ?? null,
           timeZone: r.timezone || "America/Sao_Paulo",
           distanceKm: km,
-          availableRewards: s.rewards.filter((rw) => rw.stamps_cost <= bal && (rw.stock === null || rw.stock > 0)).length
+          availableRewards: s.rewards.filter((rw) => rw.stamps_cost <= bal && (rw.stock === null || rw.stock > 0)).length,
+          activeRewards: s.rewards.length
         };
       });
   }, [data, q, origin]);
