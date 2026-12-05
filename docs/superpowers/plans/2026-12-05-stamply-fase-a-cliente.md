@@ -257,9 +257,9 @@ Manual: resgatar um prêmio com foto e conferir que o histórico mostra a foto; 
 **Files:**
 - Create: `src/lib/push.ts` (pedido de permissão, assinatura, salvar em `push_subscriptions`)
 - Create: `src/components/PushPrompt.tsx` (convite contextual, mostrado após o primeiro selo)
-- Create: `src/sw-push.ts` (handler de `push` e `notificationclick`, injetado no service worker do vite-plugin-pwa)
+- Create: `public/sw-push.js` (handler de `push` e `notificationclick`, carregado no service worker do vite-plugin-pwa via `importScripts`; aceito no lugar de `src/sw-push.ts` + `injectManifest`)
 - Create: `supabase/functions/send-push/index.ts`
-- Modify: `vite.config.ts` (estratégia `injectManifest` com `src/sw-push.ts`)
+- Modify: `vite.config.ts` (`workbox.importScripts: ["sw-push.js"]`, mantendo `generateSW`)
 - Modify: `src/pages/customer/Scan.tsx` (chamar `send-push` quando o resgate fica disponível)
 
 **Interfaces:**
