@@ -22,6 +22,7 @@ const Notifications = lazy(() => import("./pages/customer/Notifications"));
 
 const Dashboard = lazy(() => import("./pages/restaurant/Dashboard"));
 const Welcome = lazy(() => import("./pages/restaurant/Welcome"));
+const CounterKit = lazy(() => import("./pages/restaurant/CounterKit"));
 const SaleQR = lazy(() => import("./pages/restaurant/SaleQR"));
 const ValidateRedemption = lazy(() => import("./pages/restaurant/ValidateRedemption"));
 const Redemptions = lazy(() => import("./pages/restaurant/Redemptions"));
@@ -92,6 +93,7 @@ export default function App() {
             <Route path="/restaurant/recompensas" element={<Rewards />} />
             <Route path="/restaurant/cardapio" element={<Menu />} />
             <Route path="/restaurant/campanhas" element={<Campaigns />} />
+            <Route path="/restaurant/kit" element={<CounterKit />} />
             <Route path="/restaurant/configuracoes" element={<Settings />} />
           </Route>
         </Route>
