@@ -5,6 +5,6 @@ cd "$(dirname "$0")/.."
 P="psql -U ${PGUSER:-postgres} -v ON_ERROR_STOP=1 -q"
 $P -c "drop database if exists stamply_test" >/dev/null
 $P -c "create database stamply_test" >/dev/null
-$P -d stamply_test -f tests/00_supabase_mock.sql -f migrations/20261202120000_stamply_init.sql >/dev/null 2>/tmp/stamply_migration.log || { cat /tmp/stamply_migration.log; exit 1; }
+$P -d stamply_test -f tests/00_supabase_mock.sql -f migrations/20261202120000_stamply_init.sql -f migrations/20261205160000_stamply_fase_a.sql >/dev/null 2>/tmp/stamply_migration.log || { cat /tmp/stamply_migration.log; exit 1; }
 $P -d stamply_test -f tests/01_business_rules.sql | grep -E '^(ok|TODOS)'
 bash tests/02_concurrency.sh

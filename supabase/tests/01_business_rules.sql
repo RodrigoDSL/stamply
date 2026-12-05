@@ -180,3 +180,9 @@ reset role;
 select :'code10';
 \o
 select 'TODOS OS TESTES SEQUENCIAIS PASSARAM';
+
+-- ---------- Fase A: marca, horário e push (estrutura) ----------
+select pg_temp.ok('restaurante sem marca', (select count(*) from restaurants where brand_id is null) = 0);
+select pg_temp.ok('cada marca tem no máximo um programa', not exists (select 1 from loyalty_programs group by brand_id having count(*) > 1));
+select pg_temp.ok('endpoint de push é único', exists (select 1 from pg_indexes where tablename = 'push_subscriptions' and indexdef ilike '%unique%endpoint%'));
+select 'TODOS OS TESTES DE ESTRUTURA DA FASE A PASSARAM';
