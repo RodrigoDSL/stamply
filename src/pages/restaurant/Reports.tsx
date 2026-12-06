@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { CalendarRange, Download, Gift, Printer, Receipt, Stamp, Users } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useLoad } from "@/lib/useLoad";
+import { rpc } from "@/lib/supabase";
 import { brl, num } from "@/lib/format";
 import { CHANNELS } from "@/lib/config";
 import { downloadCsv } from "@/lib/csv";
@@ -24,6 +25,12 @@ export default function Reports() {
 
   const data = useLoad(
     () => (validRange ? loadReportInput(restaurant!.id, range.from, range.to) : Promise.resolve(null)),
+    [restaurant?.id, range.from, range.to]
+  );
+  const referred = useLoad(
+    () => validRange
+      ? rpc<number>("referral_stats", { p_from: `${range.from}T00:00:00`, p_to: new Date(new Date(`${range.to}T00:00:00`).getTime() + 86_400_000).toISOString() }).catch(() => 0)
+      : Promise.resolve(0),
     [restaurant?.id, range.from, range.to]
   );
   const report = useMemo(() => (data.data ? buildReport(data.data, range.from, range.to, tz) : null), [data.data, range.from, range.to, tz]);
@@ -80,7 +87,7 @@ export default function Reports() {
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard index={0} tone="brand" icon={<Users className="h-5 w-5" />} label="Clientes ativos" value={num(t.activeCustomers)} hint={`${num(t.newCustomers)} novos · ${num(t.returningCustomers)} voltaram`} />
+              <StatCard index={0} tone="brand" icon={<Users className="h-5 w-5" />} label="Clientes ativos" value={num(t.activeCustomers)} hint={`${num(t.newCustomers)} novos · ${num(t.returningCustomers)} voltaram${referred.data ? ` · ${num(referred.data)} por indicação` : ""}`} />
               <StatCard index={1} icon={<Stamp className="h-5 w-5" />} label="Selos emitidos" value={num(t.stampsEarned + t.birthdayStamps)} hint={`${num(t.visits)} visitas${t.birthdayStamps ? ` · ${num(t.birthdayStamps)} de aniversário` : ""}`} />
               <StatCard index={2} icon={<Receipt className="h-5 w-5" />} label="Vendas com QR" value={brl(t.salesAmount)} hint={`${num(t.salesCount)} vendas (valor informado no QR)`} />
               <StatCard index={3} tone="ink" icon={<Gift className="h-5 w-5" />} label="Resgates" value={num(t.redemptions)} hint={`${num(t.stampsRedeemed)} selos usados`} />

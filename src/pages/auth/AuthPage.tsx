@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { readReferral } from "@/lib/referral";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Store, UserRound } from "lucide-react";
@@ -19,6 +20,8 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
   const [mode, setMode] = useState<Mode>(initialMode);
   const [params] = useSearchParams();
   const next = params.get("next");
+  // indicação: ?ref=CODIGO&loja=slug (só no cadastro de cliente)
+  const referral = isRest ? null : readReferral(params.toString());
   const nav = useNavigate();
   const { user, role, loading } = useAuth();
 
@@ -65,7 +68,8 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
         if (password.length < 8) throw new Error("Password should be at least 8 characters");
         const meta: Record<string, unknown> = isRest
           ? { account_type: "restaurant", full_name: name.trim(), restaurant_name: restName.trim(), category, city: city.trim(), phone: phone.trim() }
-          : { account_type: "customer", full_name: name.trim(), phone: phone.trim(), marketing_opt_in: optIn };
+          : { account_type: "customer", full_name: name.trim(), phone: phone.trim(), marketing_opt_in: optIn,
+              ...(referral ? { ref_code: referral.ref, ref_store: referral.loja } : {}) };
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -155,6 +159,11 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
                                 <input id="ct" className="input" value={city} onChange={(e) => setCity(e.target.value)} />
                               </Field>
                             </div>
+                          )}
+                          {referral && (
+                            <p role="status" className="rounded-2xl bg-brand-50 px-4 py-3 text-sm font-medium text-brand-800">
+                              Você foi indicado por um amigo: ganhe selos extras na primeira compra nesta loja.
+                            </p>
                           )}
                           <Field label="Celular (WhatsApp)" htmlFor="ph" hint={isRest ? undefined : "Opcional"}>
                             <input id="ph" className="input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(11) 99999-0000" />

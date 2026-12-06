@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { automationProblem, birthDateProblem, birthdayLabel } from "./automations.ts";
 
-const base = { reactivation_enabled: true, reactivation_days: 30, reactivation_title: "Sentimos sua falta", reactivation_message: "Volte!", reactivation_email: false, birthday_enabled: true, birthday_stamps: 1 };
+const base = { reactivation_enabled: true, reactivation_days: 30, reactivation_title: "Sentimos sua falta", reactivation_message: "Volte!", reactivation_email: false, birthday_enabled: true, birthday_stamps: 1, referral_enabled: true, referral_referrer_stamps: 2, referral_friend_stamps: 1 };
 
 test("configuração válida passa", () => assert.equal(automationProblem(base), null));
 
@@ -36,4 +36,10 @@ test("rótulo do aniversário sem o ano", () => {
   assert.equal(birthdayLabel("1990-06-15"), "15 de junho");
   assert.equal(birthdayLabel("2000-01-01"), "1 de janeiro");
   assert.equal(birthdayLabel(null), null);
+});
+
+test("indicação: selos de 1 a 10 para cada lado", () => {
+  assert.match(automationProblem({ ...base, referral_referrer_stamps: 0 }), /indicação/);
+  assert.match(automationProblem({ ...base, referral_friend_stamps: 11 }), /indicação/);
+  assert.equal(automationProblem({ ...base, referral_referrer_stamps: 10, referral_friend_stamps: 10 }), null);
 });

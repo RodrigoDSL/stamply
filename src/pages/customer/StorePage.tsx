@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ReferFriend } from "@/components/ReferFriend";
 import { motion } from "framer-motion";
 import { ArrowLeft, Clock, Gift, Instagram, Lock, MapPin, Phone, Sparkles, Ticket as TicketIcon, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
@@ -122,6 +123,10 @@ export default function StorePage() {
             <EmptyState icon={<Gift />} title="Programa em preparação" />
           )}
         </section>
+
+        {r.referral_enabled && (
+          <ReferFriend slug={r.slug} storeName={r.name} referrerStamps={r.referral_referrer_stamps ?? 2} friendStamps={r.referral_friend_stamps ?? 1} />
+        )}
 
         <section>
           <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><TicketIcon className="h-5 w-5 text-brand-500" /> Recompensas</h2>

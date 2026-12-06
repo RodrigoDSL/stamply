@@ -8,6 +8,9 @@ export type AutomationSettings = {
   reactivation_email: boolean;
   birthday_enabled: boolean;
   birthday_stamps: number;
+  referral_enabled: boolean;
+  referral_referrer_stamps: number;
+  referral_friend_stamps: number;
 };
 
 export const REACTIVATION_DAYS = [14, 21, 30, 45, 60, 90] as const;
@@ -22,6 +25,9 @@ export function automationProblem(s: AutomationSettings): string | null {
   if (m.length < 2 || m.length > 240) return "A mensagem da reativação precisa ter de 2 a 240 caracteres.";
   if (!Number.isInteger(s.birthday_stamps) || s.birthday_stamps < 1 || s.birthday_stamps > 10)
     return "O presente de aniversário vai de 1 a 10 selos.";
+  for (const n of [s.referral_referrer_stamps, s.referral_friend_stamps]) {
+    if (!Number.isInteger(n) || n < 1 || n > 10) return "O bônus de indicação vai de 1 a 10 selos para cada um.";
+  }
   return null;
 }
 

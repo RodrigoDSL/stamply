@@ -47,6 +47,10 @@ export interface Restaurant {
   reactivation_email?: boolean;
   birthday_enabled?: boolean;
   birthday_stamps?: number;
+  /** Indique um amigo. */
+  referral_enabled?: boolean;
+  referral_referrer_stamps?: number;
+  referral_friend_stamps?: number;
   created_at: string;
 }
 

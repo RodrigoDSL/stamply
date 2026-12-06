@@ -5,6 +5,8 @@ Stack: React 18 + TypeScript + Vite + Tailwind + Framer Motion, com Supabase (Po
 
 ## O que tem
 
+**Indique um amigo** (ligar em Configurações → Automações): o cliente compartilha um link `/cadastro?ref=CODIGO&loja=slug`; quando o amigo ganha o primeiro selo no caixa, os dois ganham selos bônus (padrão 2 e 1). Funcionários e donos não contam, e cada cliente ganha no máximo 10 bônus por mês em cada loja.
+
 **Contas**
 - Login e cadastro separados: `/login` (cliente) e `/restaurant/login` (restaurante), com "Esqueci minha senha" e redefinição.
 - O papel fica em `user_roles`, uma tabela que nenhum usuário consegue escrever. O tipo de conta escolhido no cadastro é lido uma única vez, quando a conta nasce; editar os metadados depois não muda nada.
