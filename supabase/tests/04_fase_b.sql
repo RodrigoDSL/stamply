@@ -116,8 +116,14 @@ select pg_temp.ok('segunda rodada no mesmo dia não faz nada', :'res2'::jsonb = 
 select pg_temp.ok('selo de aniversário dado uma única vez', (select balance from stamp_balances where customer_id = :'CA' and program_id = :'pa') = 5);
 select public.run_daily_automations(date '2026-06-25') as res3 \gset
 select pg_temp.ok('reativação não repete em menos de 30 dias', :'res3'::jsonb = '[]'::jsonb);
-select pg_temp.ok('reativação volta depois de 30 dias',
-  jsonb_array_length(public.run_daily_automations(date '2026-07-16')) = 2);
+-- 16/07: Bruno e Carla de novo (30 dias depois) e Ana e Leo pela 1ª vez (sem visita desde 14/06)
+select public.run_daily_automations(date '2026-07-16') as res4 \gset
+select pg_temp.ok('reativação volta depois de 30 dias para quem já recebeu',
+  (select count(*) from reactivation_sends where customer_id = :'CB') = 2
+  and (select count(*) from reactivation_sends where customer_id = :'CC') = 2);
+select pg_temp.ok('quem ficou inativo depois também passa a receber',
+  (select array_agg(x->>'customer_id' order by x->>'customer_id') from jsonb_array_elements(:'res4'::jsonb) x)
+    = array[:'CA', :'CB', :'CC', :'CL']::text[]);
 
 -- ---------- status do e-mail: dono vê só os da própria campanha ----------
 insert into campaigns (id, restaurant_id, title, message, channel) values

@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     const { data: rest } = await supabase.from("restaurants").select("name").eq("id", c.restaurant_id).single();
     const { data: audience, error } = await supabase.rpc("campaign_audience", { p_audience: c.audience });
     if (error) throw error;
-    const to = emailRecipients(audience as { email: string | null; marketing_opt_in: boolean | null }[]);
+    const to = emailRecipients(audience as { customer_id: string; email: string | null; marketing_opt_in: boolean | null }[]);
     const appUrl = Deno.env.get("PUBLIC_APP_URL") ?? "https://stamply.app";
     const body = campaignHtml(rest?.name ?? "Stamply", c.title, c.message, appUrl);
 
