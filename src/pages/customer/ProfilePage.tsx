@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, ChevronRight, KeyRound, LogOut, Mail } from "lucide-react";
+import { Bell, Cake, ChevronRight, KeyRound, LogOut, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { techError } from "@/lib/errors";
 import { initials, shortDate } from "@/lib/format";
+import { birthDateProblem, birthdayLabel } from "@/lib/automations";
 import { Button, Field, Page, Sheet, Switch } from "@/components/ui";
 import { InstallApp } from "@/components/InstallApp";
 
@@ -19,12 +20,42 @@ export default function ProfilePage() {
   const [pwOpen, setPwOpen] = useState(false);
   const [pw, setPw] = useState("");
   const [pwBusy, setPwBusy] = useState(false);
+  const [birth, setBirth] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [birthBusy, setBirthBusy] = useState(false);
 
   useEffect(() => {
     setName(profile?.full_name ?? "");
     setPhone(profile?.phone ?? "");
     setOptIn(profile?.marketing_opt_in ?? false);
+    setBirth(profile?.birth_date ?? "");
+    setConsent(!!profile?.birth_date_consent_at);
   }, [profile]);
+
+  const saveBirth = async (e: FormEvent) => {
+    e.preventDefault();
+    const problem = birthDateProblem(birth);
+    if (problem) return toast.error(problem);
+    if (!consent) return toast.error("Marque a autorização para guardarmos a data.");
+    setBirthBusy(true);
+    const { error } = await supabase.from("profiles")
+      .update({ birth_date: birth, birth_date_consent_at: profile?.birth_date_consent_at ?? new Date().toISOString() }).eq("id", user!.id);
+    setBirthBusy(false);
+    if (error) return toast.error(techError(error));
+    toast.success("Aniversário salvo.");
+    refresh();
+  };
+
+  const removeBirth = async () => {
+    setBirthBusy(true);
+    const { error } = await supabase.from("profiles").update({ birth_date: null, birth_date_consent_at: null }).eq("id", user!.id);
+    setBirthBusy(false);
+    if (error) return toast.error(techError(error));
+    setBirth("");
+    setConsent(false);
+    toast.success("Data de nascimento apagada.");
+    refresh();
+  };
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -76,6 +107,27 @@ export default function ProfilePage() {
         </Field>
         <Switch id="opt" checked={optIn} onChange={setOptIn} label="Receber ofertas das lojas por WhatsApp e e-mail" />
         <Button type="submit" loading={saving} className="w-full">Salvar</Button>
+      </form>
+
+      <form onSubmit={saveBirth} className="card mt-4 space-y-4 p-5" aria-labelledby="bday-title">
+        <div className="flex items-center gap-2">
+          <Cake className="h-5 w-5 text-brand-500" />
+          <h2 id="bday-title" className="text-lg font-bold">Aniversário</h2>
+        </div>
+        <p className="text-sm text-ink-500">
+          {profile?.birth_date
+            ? `Seu aniversário: ${birthdayLabel(profile.birth_date)}. As lojas que oferecem presente vão te dar selos nesse dia.`
+            : "Opcional. Nas lojas que oferecem, você ganha selos de presente no dia do seu aniversário."}
+        </p>
+        <Field label="Data de nascimento" htmlFor="pb"><input id="pb" type="date" className="input" value={birth} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setBirth(e.target.value)} /></Field>
+        <label htmlFor="pbc" className="flex cursor-pointer items-start gap-3 text-sm text-ink-600">
+          <input id="pbc" type="checkbox" className="mt-1 h-4 w-4 accent-brand-500" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>Autorizo o Stamply a guardar minha data de nascimento para eu receber presentes de aniversário. Posso apagar quando quiser.</span>
+        </label>
+        <div className="flex gap-3">
+          <Button type="submit" loading={birthBusy} className="flex-1">Salvar aniversário</Button>
+          {profile?.birth_date && <Button type="button" variant="ghost" onClick={removeBirth} disabled={birthBusy}>Apagar</Button>}
+        </div>
       </form>
 
       <div className="card mt-4 divide-y divide-ink-100 overflow-hidden">

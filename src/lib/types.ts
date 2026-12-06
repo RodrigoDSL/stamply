@@ -8,6 +8,9 @@ export interface Profile {
   phone: string | null;
   avatar_url: string | null;
   marketing_opt_in: boolean;
+  /** Fase B: só preenchida com consentimento (birth_date_consent_at). */
+  birth_date?: string | null;
+  birth_date_consent_at?: string | null;
   created_at: string;
 }
 
@@ -34,6 +37,14 @@ export interface Restaurant {
   opening_schedule?: OpeningSchedule | null;
   timezone: string;
   is_active: boolean;
+  /** Fase B: automações (reativação e aniversário). */
+  reactivation_enabled?: boolean;
+  reactivation_days?: number;
+  reactivation_title?: string;
+  reactivation_message?: string;
+  reactivation_email?: boolean;
+  birthday_enabled?: boolean;
+  birthday_stamps?: number;
   created_at: string;
 }
 
@@ -75,7 +86,7 @@ export interface Balance {
   last_visit_at: string | null;
 }
 
-export type MovementKind = "earn" | "redeem" | "adjust";
+export type MovementKind = "earn" | "redeem" | "adjust" | "birthday";
 
 export interface Movement {
   id: string;
@@ -150,6 +161,9 @@ export interface Campaign {
   scheduled_at: string | null;
   sent_at: string | null;
   recipients_count: number;
+  /** Fase B: e-mails aceitos e recusados pelo provedor. */
+  email_sent?: number;
+  email_failed?: number;
   source: "manual" | "ai";
   created_at: string;
 }

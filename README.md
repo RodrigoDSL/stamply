@@ -68,6 +68,23 @@ npm run build           # gera dist/ com o PWA (manifest + service worker)
 ```
 `VITE_PUBLIC_APP_URL` é o endereço publicado. Todo QR aponta para ele, nunca para a pré-visualização. O painel avisa quando a variável está faltando ou parece ser de preview.
 
+### 2.1 Automações diárias (aniversário e reativação)
+A rodada diária roda na Edge Function `daily-jobs`, chamada uma vez por dia pelo pg_cron.
+1. Crie um segredo longo e aleatório e guarde nas funções: `supabase secrets set CRON_SECRET=<segredo>`.
+2. Publique a função: `supabase functions deploy daily-jobs` (ela usa `verify_jwt = false` e confere o cabeçalho `x-cron-secret`).
+3. No SQL Editor, ative as extensões `pg_cron` e `pg_net` (Database → Extensions) e agende às 9h de Brasília (12h UTC):
+   ```sql
+   select vault.create_secret('<segredo>', 'cron_secret');
+   select cron.schedule('stamply-daily', '0 12 * * *', $$
+     select net.http_post(
+       url := 'https://SEU-PROJETO.supabase.co/functions/v1/daily-jobs',
+       headers := jsonb_build_object('Content-Type', 'application/json',
+         'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+       body := '{}'::jsonb)
+   $$);
+   ```
+O banco aplica as regras (um presente por cliente e marca por ano; reativação no máximo a cada 30 dias) e grava o aviso no app. A função só manda push e e-mail para quem aceitou receber ofertas.
+
 ### 3. No Lovable
 Se o seu projeto Lovable está ligado ao GitHub, envie este código para o repositório conectado: o Lovable sincroniza nos dois sentidos. Depois, rode a migration no Supabase do projeto e defina `VITE_PUBLIC_APP_URL` com o domínio publicado.
 

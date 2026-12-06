@@ -36,3 +36,19 @@ test("texto do restaurante é escapado no HTML (sem injeção)", () => {
 test("e-mail traz o caminho para sair da lista", () => {
   assert.match(campaignHtml("Loja", "t", "m", "https://s.app"), /desative em Perfil/);
 });
+
+import { deliveryRows } from "./campaignRules.ts";
+
+test("status por destinatário: lote aceito guarda o id do provedor na ordem", () => {
+  const rows = deliveryRows("camp", [{ customer_id: "a" }, { customer_id: "b" }], true, { data: [{ id: "em_1" }, { id: "em_2" }] }, null);
+  assert.deepEqual(rows.map((r) => [r.customer_id, r.status, r.provider_id]), [["a", "sent", "em_1"], ["b", "sent", "em_2"]]);
+});
+
+test("status por destinatário: lote recusado marca todos como falha com o motivo", () => {
+  const rows = deliveryRows("camp", [{ customer_id: "a" }], false, { message: "bad" }, "HTTP 422");
+  assert.deepEqual(rows[0], { campaign_id: "camp", customer_id: "a", channel: "email", status: "failed", provider_id: null, error: "HTTP 422" });
+});
+
+test("status por destinatário: resposta sem ids ainda conta como enviado", () => {
+  assert.equal(deliveryRows("c", [{ customer_id: "a" }], true, null, null)[0].provider_id, null);
+});

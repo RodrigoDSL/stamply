@@ -126,7 +126,7 @@ function Detail({ r, name }: { r: Redemption; name: string }) {
     for (const m of all) {
       if (m.redemption_id === r.id) continue;
       if (m.kind === "redeem") break;
-      if (m.kind === "earn") cycle.push(m);
+      if (m.kind === "earn" || m.kind === "birthday") cycle.push(m);
     }
     return { own, cycle };
   }, [r.id]);

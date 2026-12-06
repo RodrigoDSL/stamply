@@ -141,10 +141,19 @@ Cada fase termina com `npm run build` passando e os testes de banco passando.
 ## 10. Perguntas em aberto (só você responde)
 
 1. WhatsApp (RESPONDIDA: número único do Stamply, com o nome da loja nas mensagens): um número único do Stamply, com o nome da loja nas mensagens, ou cada restaurante conecta o próprio número? O número único é mais simples e mais barato de verificar. O número próprio é melhor para a marca do restaurante, mas cada um precisa passar pela verificação da Meta.
-3. Aniversário: o benefício é um selo bônus fixo, ou o restaurante escolhe a recompensa (ex.: um prêmio específico)?
+3. Aniversário (RESPONDIDA em 2026-12-06: selos bônus, de 1 a 10, escolhidos pelo restaurante; padrão 1): o benefício é um selo bônus fixo, ou o restaurante escolhe a recompensa (ex.: um prêmio específico)?
 
 ## 11. O que fica para quem constrói
 
 - Escolha de bibliotecas de UI além do que já existe no projeto.
 - Nomes exatos das colunas, índices e funções SQL, seguindo as migrações atuais.
 - Detalhes de layout das telas novas, seguindo a identidade visual do projeto.
+
+## 12. Fase B: o que foi feito em 2026-12-06
+
+Decidido pelo usuário: aniversário com selos bônus; WhatsApp (B1) fica para quando a conta Meta estiver verificada.
+
+- B2 e-mail: `campaign_deliveries` guarda enviado/falhou e o id do Resend por destinatário; `campaigns.email_sent/email_failed` mostram o resumo no card. Status de entrega (entregue, aberto, devolvido) depende do webhook do Resend: não incluído.
+- B3 reativação e B4 aniversário: configurados na tela Campanhas (seção Automações), executados por `run_daily_automations(p_today)` no banco e pela Edge Function `daily-jobs` (pg_cron, cabeçalho `x-cron-secret`).
+- Aniversário: um presente por cliente, programa (marca) e ano (`birthday_grants`); 29/02 comemora em 28/02 nos anos comuns; movimento `birthday` no histórico. Data de nascimento só com consentimento (constraint no banco), com botão para apagar.
+- Reativação: inatividade medida pela última visita no programa da marca; no máximo 1 a cada 30 dias por cliente e loja (`reactivation_sends.sent_on`). Aviso no app para todos, como nas campanhas (decisão de 2026-12-05); push e e-mail só com `marketing_opt_in`.

@@ -30,3 +30,36 @@ export function campaignHtml(store: string, title: string, message: string, appU
       <p style="font-size:12px;color:#6A7792;margin:16px 0 0">Você recebe este e-mail porque aceitou ofertas das lojas onde junta selos. Para parar, desative em Perfil no app.</p></td></tr>
   </table></td></tr></table></body></html>`;
 }
+
+export type DeliveryRow = {
+  campaign_id: string;
+  customer_id: string;
+  channel: "email";
+  status: "sent" | "failed";
+  provider_id: string | null;
+  error: string | null;
+};
+
+/**
+ * Linhas de status de um lote enviado ao Resend. A resposta do batch traz
+ * `data: [{ id }]` na mesma ordem dos e-mails; lote recusado marca todos como falha.
+ */
+export function deliveryRows(
+  campaignId: string,
+  group: readonly { customer_id: string }[],
+  ok: boolean,
+  payload: unknown,
+  error: string | null
+): DeliveryRow[] {
+  const ids = ok && payload && Array.isArray((payload as { data?: unknown }).data)
+    ? ((payload as { data: { id?: string }[] }).data)
+    : [];
+  return group.map((g, i) => ({
+    campaign_id: campaignId,
+    customer_id: g.customer_id,
+    channel: "email",
+    status: ok ? "sent" : "failed",
+    provider_id: ok ? (ids[i]?.id ?? null) : null,
+    error: ok ? null : (error ?? "falha no envio")
+  }));
+}

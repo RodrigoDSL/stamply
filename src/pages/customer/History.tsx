@@ -20,7 +20,8 @@ export default function History() {
   const { data, loading } = useLoad(() => loadHistory(user!.id), [user?.id]);
 
   const groups = useMemo(() => {
-    const list = (data?.moves ?? []).filter((m) => f === "all" || m.kind === f);
+    // aniversário conta como selo ganho no filtro
+    const list = (data?.moves ?? []).filter((m) => f === "all" || m.kind === f || (f === "earn" && m.kind === "birthday"));
     const out: { day: string; items: Movement[] }[] = [];
     for (const m of list) {
       const day = format(new Date(m.created_at), "EEEE, d 'de' MMMM", { locale: ptBR });
@@ -31,7 +32,7 @@ export default function History() {
     return out;
   }, [data, f]);
 
-  const earned = (data?.moves ?? []).filter((m) => m.kind === "earn").reduce((a, m) => a + m.delta, 0);
+  const earned = (data?.moves ?? []).filter((m) => m.kind === "earn" || m.kind === "birthday").reduce((a, m) => a + m.delta, 0);
   const spent = (data?.moves ?? []).filter((m) => m.kind === "redeem").length;
 
   return (
@@ -105,7 +106,7 @@ export default function History() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{m.kind === "redeem" && m.redemptions?.reward_name ? m.redemptions.reward_name : m.restaurants?.name ?? "Loja"}</p>
                       <p className="truncate text-sm text-ink-400">
-                        {m.kind === "earn" ? "Selos ganhos" : `Resgatado em ${m.restaurants?.name ?? "loja"}`} · {format(new Date(m.created_at), "HH:mm")}
+                        {m.kind === "earn" ? "Selos ganhos" : m.kind === "birthday" ? "Presente de aniversário 🎂" : `Resgatado em ${m.restaurants?.name ?? "loja"}`} · {format(new Date(m.created_at), "HH:mm")}
                       </p>
                     </div>
                     <span className={cn("font-display text-lg font-bold tabular-nums", m.delta > 0 ? "text-brand-600" : "text-ink-500")}>

@@ -145,3 +145,43 @@ test("send-campaign: outra loja não acha a campanha (RLS)", async () => {
   const r = await call("send-campaign", { campaign_id: c.id }, outroDono.token);
   assert.equal(r.status, 404);
 });
+
+// ---------- daily-jobs (rodada diária) ----------
+
+const CRON = process.env.CRON_SECRET;
+
+async function cron(body, secret = CRON) {
+  const r = await fetch(`${API}/functions/v1/daily-jobs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(secret ? { "x-cron-secret": secret } : {}) },
+    body: JSON.stringify(body)
+  });
+  return { status: r.status, body: await r.json().catch(() => ({})) };
+}
+
+test("daily-jobs: sem o segredo do cron é recusado", async () => {
+  assert.equal((await cron({}, "errado")).status, 401);
+  assert.equal((await cron({}, null)).status, 401);
+});
+
+test("daily-jobs: aniversário dá os selos uma vez e só para quem informou a data", { skip: !CRON && "sem CRON_SECRET" }, async () => {
+  // a loja liga o benefício pela própria conta (RLS + grant por coluna)
+  const { error: e1 } = await dono.client.from("restaurants").update({ birthday_enabled: true, birthday_stamps: 3 }).eq("id", restId);
+  if (e1) throw e1;
+  const { error: e2 } = await cliOptIn.client.from("profiles")
+    .update({ birth_date: "1990-03-10", birth_date_consent_at: new Date().toISOString() }).eq("id", cliOptIn.id);
+  if (e2) throw e2;
+  const saldo = async (id) => (await admin.from("stamp_balances").select("balance").eq("customer_id", id).single()).data.balance;
+  const antes = await saldo(cliOptIn.id);
+  const outro = await saldo(cliSemOptIn.id);
+
+  const a = await cron({ date: "2027-03-10" });
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  assert.equal(a.body.birthdays, 1);
+  assert.equal(await saldo(cliOptIn.id), antes + 3);
+  assert.equal(await saldo(cliSemOptIn.id), outro);
+
+  const b = await cron({ date: "2027-03-10" });
+  assert.equal(b.body.birthdays, 0);
+  assert.equal(await saldo(cliOptIn.id), antes + 3);
+});

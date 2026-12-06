@@ -152,12 +152,12 @@ export default function Dashboard() {
                 <ul className="divide-y divide-dashed divide-ink-100">
                   {feed.data.moves.map((m, i) => (
                     <motion.li key={m.id} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} className="flex items-center gap-3 py-3">
-                      <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${m.kind === "earn" ? "bg-brand-50 text-brand-600" : "bg-ink-800 text-white"}`}>
-                        {m.kind === "earn" ? <Star className="h-4 w-4" fill="currentColor" /> : <Gift className="h-4 w-4" />}
+                      <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${m.kind !== "redeem" ? "bg-brand-50 text-brand-600" : "bg-ink-800 text-white"}`}>
+                        {m.kind !== "redeem" ? <Star className="h-4 w-4" fill="currentColor" /> : <Gift className="h-4 w-4" />}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{feed.data!.names[m.customer_id] ?? "Cliente"}</p>
-                        <p className="text-xs text-ink-400">{m.kind === "earn" ? `ganhou ${m.delta} selo${m.delta > 1 ? "s" : ""}` : `resgatou (${m.delta} selos)`} · {ago(m.created_at)}</p>
+                        <p className="text-xs text-ink-400">{m.kind === "birthday" ? `ganhou ${m.delta} selo${m.delta > 1 ? "s" : ""} de aniversário` : m.kind !== "redeem" ? `ganhou ${m.delta} selo${m.delta > 1 ? "s" : ""}` : `resgatou (${m.delta} selos)`} · {ago(m.created_at)}</p>
                       </div>
                       <span className={`font-display font-bold ${m.delta > 0 ? "text-brand-600" : "text-ink-500"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
                     </motion.li>

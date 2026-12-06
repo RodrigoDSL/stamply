@@ -162,10 +162,10 @@ function CustomerDetail({ c, restaurantId }: { c: CustomerRow; restaurantId: str
         <ul className="mt-2 divide-y divide-dashed divide-ink-100">
           {(data ?? []).map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <span className={`grid h-9 w-9 place-items-center rounded-xl ${m.kind === "earn" ? "bg-brand-50 text-brand-600" : "bg-ink-800 text-white"}`}>
-                {m.kind === "earn" ? <Star className="h-4 w-4" fill="currentColor" /> : <Gift className="h-4 w-4" />}
+              <span className={`grid h-9 w-9 place-items-center rounded-xl ${m.kind !== "redeem" ? "bg-brand-50 text-brand-600" : "bg-ink-800 text-white"}`}>
+                {m.kind !== "redeem" ? <Star className="h-4 w-4" fill="currentColor" /> : <Gift className="h-4 w-4" />}
               </span>
-              <span className="flex-1 text-sm">{m.kind === "earn" ? "Selos ganhos" : "Resgate"} · {when(m.created_at)}</span>
+              <span className="flex-1 text-sm">{m.kind === "birthday" ? "Aniversário" : m.kind === "redeem" ? "Resgate" : "Selos ganhos"} · {when(m.created_at)}</span>
               <span className={`font-display font-bold ${m.delta > 0 ? "text-brand-600" : "text-ink-500"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
               <span className="w-16 text-right text-xs text-ink-400">saldo {m.balance_after}</span>
             </li>

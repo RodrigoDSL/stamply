@@ -10,6 +10,7 @@ import { errorText, techError } from "@/lib/errors";
 import { brl, num, pct, when } from "@/lib/format";
 import type { AiSuggestion, Audience, Campaign, Channel, Goals } from "@/lib/types";
 import { Badge, Button, EmptyState, Field, Page, PageHeader, Sheet, Skeleton, Spinner } from "@/components/ui";
+import { AutomationsSection } from "@/components/AutomationsSection";
 
 type Draft = {
   id?: string;
@@ -64,6 +65,8 @@ export default function Campaigns() {
 
       <AiPanel onUse={useSuggestion} />
 
+      <AutomationsSection />
+
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-bold">Suas campanhas</h2>
         {list.loading && !list.data ? (
@@ -89,6 +92,9 @@ export default function Campaigns() {
                     {c.source === "ai" && <Badge tone="brand"><Sparkles className="h-3 w-3" /> Sugerida pela IA</Badge>}
                     {c.duration_days && <Badge><CalendarDays className="h-3 w-3" /> {c.duration_days} dias</Badge>}
                     {c.status === "sent" && <Badge tone="ink">{num(c.recipients_count)} destinatários · {when(c.sent_at)}</Badge>}
+                    {c.channel === "email" && (c.email_sent || c.email_failed) ? (
+                      <Badge tone={c.email_failed ? "warn" : "ok"}><Mail className="h-3 w-3" /> {num(c.email_sent ?? 0)} e-mails enviados{c.email_failed ? ` · ${num(c.email_failed)} falharam` : ""}</Badge>
+                    ) : null}
                   </div>
                   <div className="mt-auto flex gap-2 pt-4">
                     {c.status !== "sent" && (
@@ -372,7 +378,8 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
       const { data: r, error } = await supabase.functions.invoke("send-campaign", { body: { campaign_id: c.id } });
       if (error) throw error;
       if (!r?.ok) throw new Error(r?.message ?? "Falha no envio.");
-      toast.success(`E-mail enviado para ${num(r.sent)} clientes.`);
+      if (r.failed) toast.warning(`E-mail enviado para ${num(r.sent)} clientes; ${num(r.failed)} falharam.`);
+      else toast.success(`E-mail enviado para ${num(r.sent)} clientes.`);
       onDone();
     } catch (e) {
       toast.error(techError(e));

@@ -65,7 +65,8 @@ jobs:
         run: supabase start -x studio,imgproxy,vector,logflare,supavisor
       - name: Serve as Edge Functions
         run: |
-          supabase functions serve > functions.log 2>&1 &
+          echo "CRON_SECRET=segredo-de-teste-do-ci" > functions.env
+          supabase functions serve --env-file functions.env > functions.log 2>&1 &
           for i in $(seq 1 60); do
             curl -sf -o /dev/null http://127.0.0.1:54321/functions/v1/send-push -X OPTIONS && break
             sleep 2
@@ -74,6 +75,7 @@ jobs:
         run: |
           eval "$(supabase status -o env)"
           export API_URL ANON_KEY SERVICE_ROLE_KEY
+          export CRON_SECRET=segredo-de-teste-do-ci
           npm run test:integration
       - name: Log das funções (se falhar)
         if: failure()

@@ -2,7 +2,7 @@
 // receber ofertas e marca a campanha como enviada (avisos no app incluídos).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { campaignHtml, chunk, emailRecipients } from "../_shared/campaignRules.ts";
+import { campaignHtml, chunk, deliveryRows, emailRecipients, type DeliveryRow } from "../_shared/campaignRules.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -27,7 +27,9 @@ Deno.serve(async (req) => {
     const appUrl = Deno.env.get("PUBLIC_APP_URL") ?? "https://stamply.app";
     const body = campaignHtml(rest?.name ?? "Stamply", c.title, c.message, appUrl);
 
-    let sent = 0;
+    // status por destinatário (gravado com a chave de serviço: o dono só lê, não escreve)
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const rows: DeliveryRow[] = [];
     for (const group of chunk(to, 100)) {
       const batch = group.map((a) => ({ from, to: [a.email], subject: `${rest?.name}: ${c.title}`, html: body }));
       const r = await fetch("https://api.resend.com/emails/batch", {
@@ -35,12 +37,20 @@ Deno.serve(async (req) => {
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify(batch)
       });
-      if (!r.ok) throw new Error(`Falha no provedor de e-mail (${r.status}).`);
-      sent += batch.length;
+      const payload = await r.json().catch(() => null);
+      rows.push(...deliveryRows(c.id, group, r.ok, payload, r.ok ? null : `HTTP ${r.status}`));
     }
+    const sent = rows.filter((x) => x.status === "sent").length;
+    const failed = rows.length - sent;
+    if (rows.length) {
+      const { error: dErr } = await admin.from("campaign_deliveries").upsert(rows, { onConflict: "campaign_id,customer_id,channel" });
+      if (dErr) console.error("send-campaign deliveries", dErr);
+    }
+    await admin.from("campaigns").update({ email_sent: sent, email_failed: failed }).eq("id", c.id);
+    if (to.length && sent === 0) return json({ ok: false, message: "O provedor de e-mail recusou o envio. Nada foi marcado como enviado." });
 
     const { data: d } = await supabase.rpc("dispatch_campaign", { p_campaign_id: c.id });
-    return json({ ok: true, sent, in_app: d?.recipients ?? 0 });
+    return json({ ok: true, sent, failed, in_app: d?.recipients ?? 0 });
   } catch (e) {
     console.error("send-campaign", e);
     return json({ ok: false, message: (e as Error).message ?? "Erro inesperado." });
