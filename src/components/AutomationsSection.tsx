@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Cake, RotateCcw, UserPlus } from "lucide-react";
+import { Cake, Medal, RotateCcw, UserPlus } from "lucide-react";
+import { tierProblem, type TierSettings } from "@/lib/tiers";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { rpc, supabase } from "@/lib/supabase";
@@ -8,7 +9,9 @@ import { techError } from "@/lib/errors";
 import { automationProblem, REACTIVATION_DAYS, type AutomationSettings } from "@/lib/automations";
 import { Button, Field, Switch } from "@/components/ui";
 
-const DEFAULTS: AutomationSettings = {
+type Settings = AutomationSettings & TierSettings;
+
+const DEFAULTS: Settings = {
   reactivation_enabled: false,
   reactivation_days: 30,
   reactivation_title: "Sentimos sua falta!",
@@ -18,7 +21,12 @@ const DEFAULTS: AutomationSettings = {
   birthday_stamps: 1,
   referral_enabled: false,
   referral_referrer_stamps: 2,
-  referral_friend_stamps: 1
+  referral_friend_stamps: 1,
+  tiers_enabled: false,
+  tier_silver_visits: 5,
+  tier_gold_visits: 15,
+  tier_silver_bonus: 0,
+  tier_gold_bonus: 1
 };
 
 const STAMP_OPTIONS = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -26,7 +34,7 @@ const STAMP_OPTIONS = Array.from({ length: 10 }, (_, i) => i + 1);
 /** Reativação de inativos e presente de aniversário: rodam sozinhos uma vez por dia. */
 export function AutomationsSection() {
   const { restaurant, refresh } = useAuth();
-  const [s, setS] = useState<AutomationSettings>(DEFAULTS);
+  const [s, setS] = useState<Settings>(DEFAULTS);
   const [busy, setBusy] = useState(false);
   const referred = useLoad(
     () => rpc<number>("referral_stats", { p_from: new Date(Date.now() - 30 * 86_400_000).toISOString(), p_to: new Date().toISOString() }).catch(() => null),
@@ -45,15 +53,20 @@ export function AutomationsSection() {
       birthday_stamps: restaurant.birthday_stamps ?? DEFAULTS.birthday_stamps,
       referral_enabled: restaurant.referral_enabled ?? DEFAULTS.referral_enabled,
       referral_referrer_stamps: restaurant.referral_referrer_stamps ?? DEFAULTS.referral_referrer_stamps,
-      referral_friend_stamps: restaurant.referral_friend_stamps ?? DEFAULTS.referral_friend_stamps
+      referral_friend_stamps: restaurant.referral_friend_stamps ?? DEFAULTS.referral_friend_stamps,
+      tiers_enabled: restaurant.tiers_enabled ?? DEFAULTS.tiers_enabled,
+      tier_silver_visits: restaurant.tier_silver_visits ?? DEFAULTS.tier_silver_visits,
+      tier_gold_visits: restaurant.tier_gold_visits ?? DEFAULTS.tier_gold_visits,
+      tier_silver_bonus: restaurant.tier_silver_bonus ?? DEFAULTS.tier_silver_bonus,
+      tier_gold_bonus: restaurant.tier_gold_bonus ?? DEFAULTS.tier_gold_bonus
     });
   }, [restaurant]);
 
-  const set = <K extends keyof AutomationSettings>(k: K, v: AutomationSettings[K]) => setS((o) => ({ ...o, [k]: v }));
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((o) => ({ ...o, [k]: v }));
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    const problem = automationProblem(s);
+    const problem = automationProblem(s) ?? tierProblem(s);
     if (problem) return toast.error(problem);
     setBusy(true);
     const { error } = await supabase.from("restaurants").update({
@@ -116,6 +129,30 @@ export function AutomationsSection() {
         {typeof referred.data === "number" && (
           <p className="text-sm font-medium text-ink-700">{referred.data} {referred.data === 1 ? "cliente trazido" : "clientes trazidos"} por indicação nos últimos 30 dias.</p>
         )}
+      </fieldset>
+
+      <fieldset className="space-y-3 rounded-2xl border border-ink-100 p-4">
+        <legend className="flex items-center gap-2 px-1 font-semibold"><Medal className="h-4 w-4 text-brand-500" /> Níveis de cliente</legend>
+        <Switch id="tr-on" checked={s.tiers_enabled} onChange={(v) => set("tiers_enabled", v)} label="Ligar Bronze, Prata e Ouro" />
+        <p className="text-sm text-ink-500">O nível conta as visitas dos últimos 12 meses. Prata e Ouro ganham selos extras em cada compra.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Visitas para Prata" htmlFor="tr-sv">
+            <input id="tr-sv" type="number" min={1} max={199} className="input" value={s.tier_silver_visits} onChange={(e) => set("tier_silver_visits", Number(e.target.value))} />
+          </Field>
+          <Field label="Visitas para Ouro" htmlFor="tr-gv">
+            <input id="tr-gv" type="number" min={2} max={200} className="input" value={s.tier_gold_visits} onChange={(e) => set("tier_gold_visits", Number(e.target.value))} />
+          </Field>
+          <Field label="Selos extras Prata" htmlFor="tr-sb">
+            <select id="tr-sb" className="input" value={s.tier_silver_bonus} onChange={(e) => set("tier_silver_bonus", Number(e.target.value))}>
+              {[0, 1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n === 0 ? "Nenhum" : `+${n} por compra`}</option>)}
+            </select>
+          </Field>
+          <Field label="Selos extras Ouro" htmlFor="tr-gb">
+            <select id="tr-gb" className="input" value={s.tier_gold_bonus} onChange={(e) => set("tier_gold_bonus", Number(e.target.value))}>
+              {[0, 1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n === 0 ? "Nenhum" : `+${n} por compra`}</option>)}
+            </select>
+          </Field>
+        </div>
       </fieldset>
 
       <Button type="submit" loading={busy} className="w-full sm:w-auto">Salvar automações</Button>

@@ -42,7 +42,8 @@ export const AUDIENCES: Record<string, string> = {
   inactive_30: "Sumidos há 30+ dias",
   near_reward: "Perto de uma recompensa",
   new_30: "Novos (30 dias)",
-  frequent: "Frequentes (4+ visitas/30 dias)"
+  frequent: "Frequentes (4+ visitas/30 dias)",
+  tier_gold: "Clientes Ouro"
 };
 
 export const CHANNELS: Record<string, string> = {

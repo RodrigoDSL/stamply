@@ -51,6 +51,12 @@ export interface Restaurant {
   referral_enabled?: boolean;
   referral_referrer_stamps?: number;
   referral_friend_stamps?: number;
+  /** Níveis de cliente. */
+  tiers_enabled?: boolean;
+  tier_silver_visits?: number;
+  tier_gold_visits?: number;
+  tier_silver_bonus?: number;
+  tier_gold_bonus?: number;
   created_at: string;
 }
 
@@ -150,7 +156,7 @@ export interface SaleQr {
 }
 
 export type Channel = "push" | "whatsapp" | "email";
-export type Audience = "all" | "inactive_30" | "near_reward" | "new_30" | "frequent";
+export type Audience = "all" | "inactive_30" | "near_reward" | "new_30" | "frequent" | "tier_gold";
 
 export interface Campaign {
   id: string;
@@ -241,6 +247,8 @@ export interface CustomerRow {
   first_visit_at: string | null;
   last_visit_at: string | null;
   redemptions: number;
+  tier?: "bronze" | "silver" | "gold";
+  visits_12m?: number;
 }
 
 export interface Notification {

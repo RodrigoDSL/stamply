@@ -6,6 +6,8 @@ import { downloadCsv } from "@/lib/csv";
 import { ago, num, shortDate, when } from "@/lib/format";
 import type { CustomerRow, Movement } from "@/lib/types";
 import { useAuth } from "@/auth/AuthProvider";
+import { TierBadge } from "@/components/TierBadge";
+import { TIER_LABEL, type Tier } from "@/lib/tiers";
 import { Badge, Button, EmptyState, Page, PageHeader, Sheet, Skeleton } from "@/components/ui";
 
 type Sort = "recent" | "stamps" | "visits" | "name";
@@ -14,12 +16,15 @@ export default function Customers() {
   const { restaurant } = useAuth();
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
+  const [tier, setTier] = useState<Tier | "">("");
+  const tiersOn = Boolean(restaurant?.tiers_enabled);
   const [open, setOpen] = useState<CustomerRow | null>(null);
   const { data, loading } = useLoad(() => rpc<CustomerRow[]>("restaurant_customers"), []);
 
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const rows = (data ?? []).filter((c) => !t || [c.full_name, c.email ?? "", c.phone ?? ""].some((v) => v.toLowerCase().includes(t)));
+    const rows = (data ?? []).filter((c) => !t || [c.full_name, c.email ?? "", c.phone ?? ""].some((v) => v.toLowerCase().includes(t)))
+      .filter((c) => !tier || c.tier === tier);
     const by: Record<Sort, (a: CustomerRow, b: CustomerRow) => number> = {
       recent: (a, b) => (b.last_visit_at ?? "").localeCompare(a.last_visit_at ?? ""),
       stamps: (a, b) => b.balance - a.balance,
@@ -27,7 +32,7 @@ export default function Customers() {
       name: (a, b) => a.full_name.localeCompare(b.full_name)
     };
     return [...rows].sort(by[sort]);
-  }, [data, q, sort]);
+  }, [data, q, sort, tier]);
 
   const exportCsv = () =>
     downloadCsv(
@@ -56,6 +61,12 @@ export default function Customers() {
           <option value="visits">Mais visitas</option>
           <option value="name">Nome (A–Z)</option>
         </select>
+        {tiersOn && (
+          <select className="input w-auto" value={tier} onChange={(e) => setTier(e.target.value as Tier | "")} aria-label="Filtrar por nível">
+            <option value="">Todos os níveis</option>
+            {(["gold", "silver", "bronze"] as Tier[]).map((x) => <option key={x} value={x}>{TIER_LABEL[x]}</option>)}
+          </select>
+        )}
       </div>
 
       <div className="card overflow-hidden">
@@ -96,7 +107,7 @@ export default function Customers() {
               <tbody>
                 {list.map((c) => (
                   <tr key={c.customer_id} onClick={() => setOpen(c)} className="cursor-pointer border-t border-dashed border-ink-100 hover:bg-brand-50/40">
-                    <td className="px-5 py-3"><p className="font-semibold">{c.full_name}</p><p className="text-xs text-ink-400">desde {shortDate(c.first_visit_at)}</p></td>
+                    <td className="px-5 py-3"><p className="flex items-center gap-2 font-semibold">{c.full_name}{tiersOn && c.tier && <TierBadge tier={c.tier} />}</p><p className="text-xs text-ink-400">desde {shortDate(c.first_visit_at)}</p></td>
                     <td className="px-3 py-3 text-right font-display font-bold tabular-nums text-brand-600">{c.balance}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{c.visits}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{c.redemptions}</td>

@@ -1,4 +1,7 @@
 import { Link } from "react-router-dom";
+import { rpc } from "@/lib/supabase";
+import { TierBadge } from "@/components/TierBadge";
+import type { MyTier } from "@/lib/tiers";
 import { motion } from "framer-motion";
 import { Gift, ScanLine, Ticket } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -11,6 +14,7 @@ import { StampGrid } from "@/components/StampGrid";
 export default function MyStamps() {
   const { user } = useAuth();
   const { data, loading } = useLoad(() => loadStores(user!.id), [user?.id]);
+  const tiers = useLoad(() => rpc<MyTier[]>("my_tiers").catch(() => [] as MyTier[]), [user?.id]);
   const cards = (data ?? []).filter((s) => s.balance).sort((a, b) => (b.balance!.last_visit_at ?? "").localeCompare(a.balance!.last_visit_at ?? ""));
   const total = cards.reduce((a, s) => a + (s.balance?.balance ?? 0), 0);
   const ready = cards.reduce((a, s) => a + availableRewards(s.rewards, s.balance!.balance).length, 0);
@@ -55,6 +59,10 @@ export default function MyStamps() {
                         <StoreAvatar name={s.restaurant.name} color={s.restaurant.brand_color} size={52} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-display text-lg font-bold">{s.restaurant.name}</p>
+                          {(() => {
+                            const t = tiers.data?.find((x) => x.restaurant_id === s.restaurant.id && x.enabled);
+                            return t ? <TierBadge tier={t.tier} className="mt-1" /> : null;
+                          })()}
                           <p className="text-sm text-ink-400">Última visita {ago(s.balance!.last_visit_at)}</p>
                         </div>
                         <div className="text-right">

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { TierProgress } from "@/components/TierBadge";
+import type { MyTier } from "@/lib/tiers";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ReferFriend } from "@/components/ReferFriend";
 import { motion } from "framer-motion";
@@ -22,6 +24,7 @@ export default function StorePage() {
   const { user } = useAuth();
   const nav = useNavigate();
   const { data, loading } = useLoad(() => loadStore(user!.id, slug), [user?.id, slug]);
+  const tiers = useLoad(() => rpc<MyTier[]>("my_tiers").catch(() => [] as MyTier[]), [user?.id]);
   const menu = useLoad(() => (data ? loadStoreMenu(data.restaurant.id) : Promise.resolve([])), [data?.restaurant.id]);
   const [pick, setPick] = useState<Reward | null>(null);
   const [busy, setBusy] = useState(false);
@@ -93,6 +96,10 @@ export default function StorePage() {
               </span>
             )}
             <p className="text-ink-400">{r.category}{r.city ? ` · ${r.city}` : ""}</p>
+            {(() => {
+              const t = tiers.data?.find((x) => x.restaurant_id === r.id && x.enabled);
+              return t ? <div className="mt-3"><TierProgress t={t} /></div> : null;
+            })()}
           </div>
         </div>
 

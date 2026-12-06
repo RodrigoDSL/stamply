@@ -5,6 +5,8 @@ Stack: React 18 + TypeScript + Vite + Tailwind + Framer Motion, com Supabase (Po
 
 ## O que tem
 
+**Níveis de cliente** (ligar em Configurações → Automações): Bronze, Prata (padrão 5 visitas) e Ouro (padrão 15), contando as visitas dos últimos 12 meses na marca. Prata e Ouro ganham selos extras por compra (padrão +0 e +1). O cliente vê o nível na loja e em Meus selos; o dono filtra clientes por nível e pode mandar campanha só para "Clientes Ouro".
+
 **Indique um amigo** (ligar em Configurações → Automações): o cliente compartilha um link `/cadastro?ref=CODIGO&loja=slug`; quando o amigo ganha o primeiro selo no caixa, os dois ganham selos bônus (padrão 2 e 1). Funcionários e donos não contam, e cada cliente ganha no máximo 10 bônus por mês em cada loja.
 
 **Contas**
