@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { ChallengesSection } from "@/components/ChallengesSection";
 import { AnimatePresence, motion } from "framer-motion";
 import { BarChart3, CalendarDays, Mail, Megaphone, MessageCircle, Pencil, Plus, Send, Smartphone, Sparkles, Target, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
@@ -76,6 +77,8 @@ export default function Campaigns() {
       <AiPanel onUse={useSuggestion} />
 
       <AutomationsSection />
+
+      <ChallengesSection />
 
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-bold">Suas campanhas</h2>

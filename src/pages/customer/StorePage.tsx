@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StoreChallenges } from "@/components/StoreChallenges";
 import { TierProgress } from "@/components/TierBadge";
 import type { MyTier } from "@/lib/tiers";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -130,6 +131,8 @@ export default function StorePage() {
             <EmptyState icon={<Gift />} title="Programa em preparação" />
           )}
         </section>
+
+        <StoreChallenges restaurantId={r.id} />
 
         {r.referral_enabled && (
           <ReferFriend slug={r.slug} storeName={r.name} referrerStamps={r.referral_referrer_stamps ?? 2} friendStamps={r.referral_friend_stamps ?? 1} />
