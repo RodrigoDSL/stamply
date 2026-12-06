@@ -10,6 +10,7 @@
     "test": "npm run test:unit && npm run test:ui",
     "test:unit": "node --experimental-strip-types --test \"src/lib/**/*.test.mjs\" \"supabase/functions/**/*.test.mjs\"",
     "test:ui": "vitest run",
+    "test:integration": "node --test supabase/integration/functions.test.mjs",
     "test:db": "bash supabase/tests/run.sh"
   },
   "dependencies": {

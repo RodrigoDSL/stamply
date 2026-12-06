@@ -1,0 +1,147 @@
+// Testes de integração das Edge Functions contra um Supabase local de verdade.
+// Precisa de: supabase start && supabase functions serve (rodando em outro terminal).
+// Rodar: npm run test:integration   (lê API_URL, ANON_KEY e SERVICE_ROLE_KEY do ambiente;
+//        no CI vêm de `supabase status -o env`).
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { createClient } from "@supabase/supabase-js";
+
+const API = process.env.API_URL ?? "http://127.0.0.1:54321";
+const ANON = process.env.ANON_KEY;
+const SERVICE = process.env.SERVICE_ROLE_KEY;
+if (!ANON || !SERVICE) throw new Error("Defina ANON_KEY e SERVICE_ROLE_KEY (supabase status -o env).");
+
+const admin = createClient(API, SERVICE, { auth: { persistSession: false } });
+const run = Date.now().toString(36);
+const PASS = "senha-de-teste-123";
+
+/** Cria a conta (pelo gatilho handle_new_user, como no cadastro real) e devolve um cliente logado. */
+async function account(name, meta) {
+  const email = `${name}-${run}@teste.local`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password: PASS, email_confirm: true, user_metadata: meta });
+  if (error) throw error;
+  const c = createClient(API, ANON, { auth: { persistSession: false } });
+  const { data: s, error: e2 } = await c.auth.signInWithPassword({ email, password: PASS });
+  if (e2) throw e2;
+  return { id: data.user.id, email, client: c, token: s.session.access_token };
+}
+
+async function call(fn, body, token) {
+  const r = await fetch(`${API}/functions/v1/${fn}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: ANON, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body)
+  });
+  return { status: r.status, body: await r.json().catch(() => ({})) };
+}
+
+async function rpcOk(c, fn, args) {
+  const { data, error } = await c.rpc(fn, args);
+  if (error) throw error;
+  assert.equal(data.ok, true, `${fn}: ${JSON.stringify(data)}`);
+  return data;
+}
+
+let dono, outroDono, cliOptIn, cliSemOptIn, estranho, restId, outroRestId;
+
+before(async () => {
+  dono = await account("dono", { account_type: "restaurant", restaurant_name: "Café Teste" });
+  outroDono = await account("outro", { account_type: "restaurant", restaurant_name: "Outra Loja" });
+  cliOptIn = await account("bia", { full_name: "Bia", marketing_opt_in: true });
+  cliSemOptIn = await account("caio", { full_name: "Caio" });
+  estranho = await account("ze", { full_name: "Zé" });
+  restId = (await admin.from("restaurants").select("id").eq("owner_id", dono.id).single()).data.id;
+  outroRestId = (await admin.from("restaurants").select("id").eq("owner_id", outroDono.id).single()).data.id;
+
+  // os dois clientes ganham selos no Café Teste pelo caminho real (QR de venda)
+  for (const c of [cliOptIn, cliSemOptIn]) {
+    const qr = await rpcOk(dono.client, "create_sale_qr", { p_stamps: 2, p_ttl_minutes: 5, p_note: null, p_amount: null });
+    await rpcOk(c.client, "claim_sale_qr", { p_code: qr.token });
+  }
+});
+
+// ---------- send-push ----------
+
+test("send-push: sem login é recusado", async () => {
+  const r = await call("send-push", { customer_id: cliOptIn.id, restaurant_id: restId });
+  assert.equal(r.status, 401);
+});
+
+test("send-push: loja de outra marca não manda aviso para cliente que não é dela", async () => {
+  const r = await call("send-push", { customer_id: cliOptIn.id, restaurant_id: restId, title: "Oi", body: "Promo" }, outroDono.token);
+  assert.equal(r.status, 403);
+});
+
+test("send-push: cliente sem opt-in não recebe mensagem do restaurante", async () => {
+  const r = await call("send-push", { customer_id: cliSemOptIn.id, restaurant_id: restId, title: "Oi", body: "Promo" }, dono.token);
+  assert.equal(r.status, 403);
+  const { count } = await admin.from("notifications").select("id", { count: "exact", head: true }).eq("customer_id", cliSemOptIn.id);
+  assert.equal(count, 0);
+});
+
+test("send-push: cliente fora do programa é recusado", async () => {
+  const r = await call("send-push", { customer_id: estranho.id, restaurant_id: restId, title: "Oi", body: "Promo" }, dono.token);
+  assert.equal(r.status, 403);
+});
+
+test("send-push: cliente não pede prêmio que ainda não tem", async () => {
+  const r = await call("send-push", { customer_id: cliOptIn.id, restaurant_id: restId }, cliOptIn.token);
+  assert.equal(r.status, 403);
+});
+
+test("send-push: cliente com opt-in recebe 1 aviso por dia; o 2º é barrado", async () => {
+  const a = await call("send-push", { customer_id: cliOptIn.id, restaurant_id: restId, title: "Oi", body: "Promo", url: "https://mal.com" }, dono.token);
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  assert.equal(a.body.ok, true);
+  const b = await call("send-push", { customer_id: cliOptIn.id, restaurant_id: restId, title: "De novo", body: "Promo" }, dono.token);
+  assert.equal(b.body.skipped, "daily_limit");
+  const { data } = await admin.from("notifications").select("title").eq("customer_id", cliOptIn.id);
+  assert.deepEqual(data.map((n) => n.title), ["Oi"]);
+});
+
+// ---------- invite-staff ----------
+
+test("invite-staff: cliente não convida", async () => {
+  const r = await call("invite-staff", { email: `x-${run}@teste.local` }, cliOptIn.token);
+  assert.equal(r.status, 403);
+});
+
+test("invite-staff: e-mail inválido e o próprio e-mail são recusados", async () => {
+  assert.equal((await call("invite-staff", { email: "nao-e-email" }, dono.token)).status, 400);
+  assert.equal((await call("invite-staff", { email: dono.email.toUpperCase() }, dono.token)).status, 400);
+});
+
+test("invite-staff: convite novo cria vínculo; repetir dá 409", async () => {
+  const email = `caixa-${run}@teste.local`;
+  const a = await call("invite-staff", { email: `  ${email.toUpperCase()} ` }, dono.token);
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  assert.equal(a.body.existing_account, false);
+  const { data } = await admin.from("restaurant_staff").select("email, restaurant_id").eq("email", email);
+  assert.deepEqual(data, [{ email, restaurant_id: restId }]);
+  assert.equal((await call("invite-staff", { email }, dono.token)).status, 409);
+});
+
+test("invite-staff: quem já tem conta entra como existing_account", async () => {
+  const r = await call("invite-staff", { email: estranho.email }, outroDono.token);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.existing_account, true);
+  const { data } = await admin.from("restaurant_staff").select("restaurant_id").eq("email", estranho.email);
+  assert.deepEqual(data, [{ restaurant_id: outroRestId }]);
+});
+
+// ---------- send-campaign ----------
+
+test("send-campaign: sem chaves do Resend avisa em vez de quebrar", async () => {
+  const { data: c, error } = await dono.client.from("campaigns")
+    .insert({ restaurant_id: restId, title: "Promo", message: "Venha", channel: "email", audience: "all" }).select("id").single();
+  if (error) throw error;
+  const r = await call("send-campaign", { campaign_id: c.id }, dono.token);
+  assert.equal(r.body.ok, false);
+  assert.match(r.body.message, /RESEND_API_KEY/);
+});
+
+test("send-campaign: outra loja não acha a campanha (RLS)", async () => {
+  const { data: c } = await admin.from("campaigns").select("id").eq("restaurant_id", restId).limit(1).single();
+  const r = await call("send-campaign", { campaign_id: c.id }, outroDono.token);
+  assert.equal(r.status, 404);
+});

@@ -48,3 +48,33 @@ jobs:
           deno-version: v2.x
       - name: Tipos das Edge Functions
         run: deno check supabase/functions/*/index.ts
+
+  integracao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Sobe o Supabase local (aplica as migrations)
+        run: supabase start -x studio,imgproxy,vector,logflare,supavisor
+      - name: Serve as Edge Functions
+        run: |
+          supabase functions serve > functions.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://127.0.0.1:54321/functions/v1/send-push -X OPTIONS && break
+            sleep 2
+          done
+      - name: Testes de integração
+        run: |
+          eval "$(supabase status -o env)"
+          export API_URL ANON_KEY SERVICE_ROLE_KEY
+          npm run test:integration
+      - name: Log das funções (se falhar)
+        if: failure()
+        run: cat functions.log
