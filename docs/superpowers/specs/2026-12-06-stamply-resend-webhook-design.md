@@ -1,7 +1,7 @@
 # Stamply: status de entrega do e-mail (webhook do Resend)
 
 Data: 2026-12-06
-Status: aguardando aprovação
+Status: aprovado e implementado (migration 20261206140000_stamply_email_status.sql)
 
 ## 1. Intenção
 

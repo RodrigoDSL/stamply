@@ -2,6 +2,7 @@
 // Chamada pelo pg_cron (ver README). Exige o cabeçalho x-cron-secret = CRON_SECRET.
 // O banco (run_daily_automations) aplica as regras e grava os avisos no app; aqui só
 // mandamos push e e-mail para quem aceitou receber (marketing_opt_in).
+import { withoutSuppressed } from "../_shared/webhookRules.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { deliverAll, sendPush, type VapidKeys } from "../_shared/webpush.ts";
@@ -49,7 +50,12 @@ Deno.serve(async (req) => {
         const { data: u } = await admin.auth.admin.getUserById(item.customer_id);
         if (u?.user?.email) withEmail.push({ to: u.user.email, item });
       }
-      for (const group of chunk(withEmail, 100)) {
+      // quem devolveu de vez ou marcou como spam não recebe mais e-mail
+      const { data: sup } = withEmail.length
+        ? await admin.from("email_suppressions").select("email").in("email", withEmail.map((w) => w.to.toLowerCase()))
+        : { data: [] };
+      const allowed = withoutSuppressed(withEmail.map((w) => ({ ...w, email: w.to })), (sup ?? []).map((s) => s.email as string));
+      for (const group of chunk(allowed, 100)) {
         const r = await fetch("https://api.resend.com/emails/batch", {
           method: "POST",
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

@@ -204,3 +204,52 @@ test("daily-jobs: aniversário dá os selos uma vez e só para quem informou a d
   assert.equal(b.body.birthdays, 0);
   assert.equal(await saldo(cliOptIn.id), antes + 3);
 });
+
+// ---------- resend-webhook ----------
+const WH = process.env.RESEND_WEBHOOK_SECRET;
+
+async function hook(payload, secret = WH) {
+  const { svixSign } = await import("../functions/_shared/webhookRules.ts");
+  const body = JSON.stringify(payload);
+  const id = `msg_${Math.random().toString(36).slice(2)}`;
+  const ts = String(Math.floor(Date.now() / 1000));
+  const r = await fetch(`${API}/functions/v1/resend-webhook`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "svix-id": id, "svix-timestamp": ts, "svix-signature": `v1,${await svixSign(secret, id, ts, body)}` },
+    body
+  });
+  return { status: r.status, body: await r.json().catch(() => ({})) };
+}
+
+test("resend-webhook: sem assinatura é recusado", async () => {
+  const r = await fetch(`${API}/functions/v1/resend-webhook`, { method: "POST", body: "{}" });
+  assert.equal(r.status, 401);
+  await r.text();
+});
+
+test("resend-webhook: assinatura de outro segredo é recusada", { skip: !WH && "sem RESEND_WEBHOOK_SECRET" }, async () => {
+  const other = "whsec_" + Buffer.from("outro").toString("base64");
+  assert.equal((await hook({ type: "email.delivered", data: { email_id: "x" } }, other)).status, 401);
+});
+
+test("resend-webhook: evento assinado atualiza a entrega e bloqueia quem devolveu", { skip: !WH && "sem RESEND_WEBHOOK_SECRET" }, async () => {
+  const { data: camp } = await admin.from("campaigns")
+    .insert({ restaurant_id: restId, title: "Webhook", message: "Teste", channel: "email" }).select("id").single();
+  const pid = `em_${run}`;
+  await admin.from("campaign_deliveries").insert({ campaign_id: camp.id, customer_id: cliOptIn.id, channel: "email", status: "sent", provider_id: pid });
+
+  const a = await hook({ type: "email.delivered", data: { email_id: pid, to: [cliOptIn.email] } });
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  const b = await hook({ type: "email.bounced", data: { email_id: pid, to: [cliOptIn.email], bounce: { type: "Permanent" } } });
+  assert.equal(b.status, 200, JSON.stringify(b.body));
+  assert.equal((await hook({ type: "email.clicked", data: { email_id: pid } })).body.ignored, true);
+
+  const { data: d } = await admin.from("campaign_deliveries").select("status, delivered_at").eq("provider_id", pid).single();
+  assert.equal(d.status, "bounced");
+  assert.ok(d.delivered_at);
+  const { data: c } = await admin.from("campaigns").select("email_delivered, email_bounced").eq("id", camp.id).single();
+  assert.deepEqual(c, { email_delivered: 1, email_bounced: 1 });
+  const { data: s } = await admin.from("email_suppressions").select("reason").eq("email", cliOptIn.email);
+  assert.deepEqual(s, [{ reason: "bounced" }]);
+  await admin.from("email_suppressions").delete().eq("email", cliOptIn.email);
+});

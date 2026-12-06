@@ -28,6 +28,16 @@ const blank: Draft = { title: "", channel: "push", audience: "all", message: "",
 const channelIcon = { push: Smartphone, whatsapp: MessageCircle, email: Mail } as const;
 type AudienceRow = { customer_id: string; full_name: string; phone: string | null; email: string | null; marketing_opt_in: boolean };
 
+/** "120 enviados · 112 entregues · 48 abertos · 3 devolvidos" (só mostra o que já tem número). */
+export function emailSummary(c: Pick<Campaign, "email_sent" | "email_failed" | "email_delivered" | "email_opened" | "email_bounced">): string {
+  const parts = [`${num(c.email_sent ?? 0)} enviados`];
+  if (c.email_delivered) parts.push(`${num(c.email_delivered)} entregues`);
+  if (c.email_opened) parts.push(`${num(c.email_opened)} abertos`);
+  if (c.email_bounced) parts.push(`${num(c.email_bounced)} devolvidos`);
+  if (c.email_failed) parts.push(`${num(c.email_failed)} falharam`);
+  return parts.join(" · ");
+}
+
 export default function Campaigns() {
   const { restaurant } = useAuth();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -93,7 +103,7 @@ export default function Campaigns() {
                     {c.duration_days && <Badge><CalendarDays className="h-3 w-3" /> {c.duration_days} dias</Badge>}
                     {c.status === "sent" && <Badge tone="ink">{num(c.recipients_count)} destinatários · {when(c.sent_at)}</Badge>}
                     {c.channel === "email" && (c.email_sent || c.email_failed) ? (
-                      <Badge tone={c.email_failed ? "warn" : "ok"}><Mail className="h-3 w-3" /> {num(c.email_sent ?? 0)} e-mails enviados{c.email_failed ? ` · ${num(c.email_failed)} falharam` : ""}</Badge>
+                      <Badge tone={c.email_failed || c.email_bounced ? "warn" : "ok"}><Mail className="h-3 w-3" /> {emailSummary(c)}</Badge>
                     ) : null}
                   </div>
                   <div className="mt-auto flex gap-2 pt-4">

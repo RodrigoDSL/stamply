@@ -16,3 +16,6 @@ verify_jwt = true
 # chamada pelo pg_cron com o cabeçalho x-cron-secret (sem JWT de usuário)
 [functions.daily-jobs]
 verify_jwt = false
+
+[functions.resend-webhook]
+verify_jwt = false

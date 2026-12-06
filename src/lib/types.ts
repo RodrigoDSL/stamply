@@ -164,6 +164,9 @@ export interface Campaign {
   /** Fase B: e-mails aceitos e recusados pelo provedor. */
   email_sent?: number;
   email_failed?: number;
+  email_delivered?: number;
+  email_opened?: number;
+  email_bounced?: number;
   source: "manual" | "ai";
   created_at: string;
 }

@@ -66,6 +66,7 @@ jobs:
       - name: Serve as Edge Functions
         run: |
           echo "CRON_SECRET=segredo-de-teste-do-ci" > functions.env
+          echo "RESEND_WEBHOOK_SECRET=whsec_c2VncmVkby1kby13ZWJob29rLWNp" >> functions.env
           supabase functions serve --env-file functions.env > functions.log 2>&1 &
           for i in $(seq 1 60); do
             curl -sf -o /dev/null http://127.0.0.1:54321/functions/v1/send-push -X OPTIONS && break
@@ -76,6 +77,7 @@ jobs:
           eval "$(supabase status -o env)"
           export API_URL ANON_KEY SERVICE_ROLE_KEY
           export CRON_SECRET=segredo-de-teste-do-ci
+          export RESEND_WEBHOOK_SECRET=whsec_c2VncmVkby1kby13ZWJob29rLWNp
           npm run test:integration
       - name: Log das funções (se falhar)
         if: failure()

@@ -2,6 +2,7 @@
 // receber ofertas e marca a campanha como enviada (avisos no app incluídos).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
+import { withoutSuppressed } from "../_shared/webhookRules.ts";
 import { campaignHtml, chunk, deliveryRows, emailRecipients, type DeliveryRow } from "../_shared/campaignRules.ts";
 
 Deno.serve(async (req) => {
@@ -23,12 +24,17 @@ Deno.serve(async (req) => {
     const { data: rest } = await supabase.from("restaurants").select("name").eq("id", c.restaurant_id).single();
     const { data: audience, error } = await supabase.rpc("campaign_audience", { p_audience: c.audience });
     if (error) throw error;
-    const to = emailRecipients(audience as { customer_id: string; email: string | null; marketing_opt_in: boolean | null }[]);
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const optIn = emailRecipients(audience as { customer_id: string; email: string | null; marketing_opt_in: boolean | null }[]);
+    // quem devolveu de vez ou marcou como spam não recebe mais e-mail (o aviso no app continua)
+    const { data: sup } = optIn.length
+      ? await admin.from("email_suppressions").select("email").in("email", optIn.map((a) => a.email.toLowerCase()))
+      : { data: [] };
+    const to = withoutSuppressed(optIn, (sup ?? []).map((s) => s.email as string));
     const appUrl = Deno.env.get("PUBLIC_APP_URL") ?? "https://stamply.app";
     const body = campaignHtml(rest?.name ?? "Stamply", c.title, c.message, appUrl);
 
     // status por destinatário (gravado com a chave de serviço: o dono só lê, não escreve)
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const rows: DeliveryRow[] = [];
     for (const group of chunk(to, 100)) {
       const batch = group.map((a) => ({ from, to: [a.email], subject: `${rest?.name}: ${c.title}`, html: body }));

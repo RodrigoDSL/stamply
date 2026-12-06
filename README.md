@@ -85,6 +85,16 @@ A rodada diária roda na Edge Function `daily-jobs`, chamada uma vez por dia pel
    ```
 O banco aplica as regras (um presente por cliente e marca por ano; reativação no máximo a cada 30 dias) e grava o aviso no app. A função só manda push e e-mail para quem aceitou receber ofertas.
 
+### 2.2 Status de entrega do e-mail (webhook do Resend)
+
+1. No painel do Resend, em **Webhooks → Add endpoint**, use o endereço `https://<seu-projeto>.supabase.co/functions/v1/resend-webhook` e marque `email.delivered`, `email.opened`, `email.bounced` e `email.complained`.
+2. Copie o **Signing secret** (começa com `whsec_`) e guarde nas funções:
+   ```bash
+   supabase secrets set RESEND_WEBHOOK_SECRET=whsec_...
+   supabase functions deploy resend-webhook
+   ```
+3. Pronto: as campanhas passam a mostrar entregues, abertos e devolvidos. Quem devolve de vez ou marca como spam entra em `email_suppressions` e não recebe mais e-mail (aviso no app e push continuam).
+
 ### 3. No Lovable
 Se o seu projeto Lovable está ligado ao GitHub, envie este código para o repositório conectado: o Lovable sincroniza nos dois sentidos. Depois, rode a migration no Supabase do projeto e defina `VITE_PUBLIC_APP_URL` com o domínio publicado.
 
