@@ -3,7 +3,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart3, ChevronsLeft, ChevronsRight, Gift, LogOut, Megaphone, Menu, ReceiptText, ScanLine, Settings, Users, UtensilsCrossed, X, Zap,
-  Printer
+  Printer,
+  FileBarChart
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { cn } from "@/lib/format";
@@ -20,6 +21,7 @@ const items = [
   { to: "/restaurant/recompensas", label: "Recompensas", icon: Gift },
   { to: "/restaurant/cardapio", label: "Cardápio", icon: UtensilsCrossed },
   { to: "/restaurant/campanhas", label: "Campanhas", icon: Megaphone },
+  { to: "/restaurant/relatorios", label: "Relatórios", icon: FileBarChart },
   { to: "/restaurant/kit", label: "Kit de balcão", icon: Printer },
   { to: "/restaurant/configuracoes", label: "Configurações", icon: Settings }
 ];

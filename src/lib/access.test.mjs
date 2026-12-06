@@ -6,7 +6,7 @@ import { canOpen, homeForRole, pickRole, STAFF_HOME } from "./access.ts";
 test("funcionário só abre QR de venda e validar resgate", () => {
   assert.equal(canOpen("staff", "/restaurant/qr-venda"), true);
   assert.equal(canOpen("staff", "/restaurant/validar"), true);
-  for (const p of ["/restaurant", "/restaurant/clientes", "/restaurant/campanhas", "/restaurant/configuracoes", "/restaurant/boas-vindas", "/restaurant/qr-vendas", "/app"]) {
+  for (const p of ["/restaurant", "/restaurant/clientes", "/restaurant/campanhas", "/restaurant/relatorios", "/restaurant/configuracoes", "/restaurant/boas-vindas", "/restaurant/qr-vendas", "/app"]) {
     assert.equal(canOpen("staff", p), false, p);
   }
 });

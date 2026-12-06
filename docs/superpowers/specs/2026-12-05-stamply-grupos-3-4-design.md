@@ -157,3 +157,10 @@ Decidido pelo usuário: aniversário com selos bônus; WhatsApp (B1) fica para q
 - B3 reativação e B4 aniversário: configurados na tela Campanhas (seção Automações), executados por `run_daily_automations(p_today)` no banco e pela Edge Function `daily-jobs` (pg_cron, cabeçalho `x-cron-secret`).
 - Aniversário: um presente por cliente, programa (marca) e ano (`birthday_grants`); 29/02 comemora em 28/02 nos anos comuns; movimento `birthday` no histórico. Data de nascimento só com consentimento (constraint no banco), com botão para apagar.
 - Reativação: inatividade medida pela última visita no programa da marca; no máximo 1 a cada 30 dias por cliente e loja (`reactivation_sends.sent_on`). Aviso no app para todos, como nas campanhas (decisão de 2026-12-05); push e e-mail só com `marketing_opt_in`.
+
+## 13. Fase C2: relatórios (2026-12-06)
+
+- Tela `/restaurant/relatorios` (só o dono; funcionário do caixa não abre): 7, 30, 90 dias ou período escolhido, contado no fuso da loja.
+- Indicadores: clientes ativos (novos e que voltaram), selos (inclui aniversário), visitas, vendas com o valor informado no QR, resgates, recompensas mais resgatadas e campanhas com alcance e status do e-mail.
+- Cálculo no navegador por `buildReport` (função pura, testada) sobre as linhas que o RLS já libera ao dono; até 20 mil linhas por tabela no período.
+- CSV diário (separador `;`, vírgula decimal) e PDF pela impressão do navegador, como no kit de balcão.

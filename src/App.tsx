@@ -30,6 +30,7 @@ const Customers = lazy(() => import("./pages/restaurant/Customers"));
 const Rewards = lazy(() => import("./pages/restaurant/Rewards"));
 const Menu = lazy(() => import("./pages/restaurant/Menu"));
 const Campaigns = lazy(() => import("./pages/restaurant/Campaigns"));
+const Reports = lazy(() => import("./pages/restaurant/Reports"));
 const Settings = lazy(() => import("./pages/restaurant/Settings"));
 
 /** /scan?c=TOKEN: link do QR de venda aberto pela câmera do celular. */
@@ -93,6 +94,7 @@ export default function App() {
             <Route path="/restaurant/recompensas" element={<Rewards />} />
             <Route path="/restaurant/cardapio" element={<Menu />} />
             <Route path="/restaurant/campanhas" element={<Campaigns />} />
+            <Route path="/restaurant/relatorios" element={<Reports />} />
             <Route path="/restaurant/kit" element={<CounterKit />} />
             <Route path="/restaurant/configuracoes" element={<Settings />} />
           </Route>
