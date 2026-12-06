@@ -14,6 +14,9 @@
 
 import { isGoneStatus } from "./pushRules.ts";
 
+/** Bytes com ArrayBuffer comum (o que o WebCrypto e o fetch aceitam no TS 5.7+). */
+export type Bytes = Uint8Array<ArrayBuffer>;
+
 const subtle = globalThis.crypto.subtle;
 const enc = new TextEncoder();
 
@@ -21,13 +24,13 @@ export type VapidKeys = { publicKey: string; privateKey: string };
 export type PushTarget = { endpoint: string; p256dh: string; auth: string };
 
 // ---------- base64url ---------------------------------------------------
-export function b64urlEncode(bytes: Uint8Array): string {
+export function b64urlEncode(bytes: Bytes): string {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export function b64urlDecode(s: string): Uint8Array {
+export function b64urlDecode(s: string): Bytes {
   const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
@@ -35,7 +38,7 @@ export function b64urlDecode(s: string): Uint8Array {
   return out;
 }
 
-const concat = (...parts: Uint8Array[]) => {
+const concat = (...parts: Bytes[]) => {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let o = 0;
   for (const p of parts) { out.set(p, o); o += p.length; }
@@ -71,7 +74,7 @@ export async function vapidAuthorization(endpoint: string, keys: VapidKeys, subj
 }
 
 // ---------- Criptografia do conteúdo (aes128gcm) --------------------------
-async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bits: number): Promise<Uint8Array> {
+async function hkdf(salt: Bytes, ikm: Bytes, info: Bytes, bits: number): Promise<Bytes> {
   const key = await subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
   return new Uint8Array(await subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, bits));
 }
@@ -80,7 +83,7 @@ async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bits: n
  * Corpo da requisição de push: salt(16) | rs(4) | idlen(1) | chave pública efêmera(65) | texto cifrado.
  * Um único registro (conteúdo de aviso é pequeno), terminado pelo delimitador 0x02.
  */
-export async function encryptPayload(p256dh: string, authSecret: string, payload: Uint8Array): Promise<Uint8Array> {
+export async function encryptPayload(p256dh: string, authSecret: string, payload: Bytes): Promise<Bytes> {
   const uaPublic = b64urlDecode(p256dh);
   const auth = b64urlDecode(authSecret);
   if (uaPublic.length !== 65 || auth.length !== 16) throw new Error("assinatura de push com chaves inválidas");
