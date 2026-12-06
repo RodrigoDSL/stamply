@@ -19,3 +19,10 @@ verify_jwt = false
 
 [functions.resend-webhook]
 verify_jwt = false
+
+# avisos de pagamento do Asaas (autenticados pelo cabeçalho asaas-access-token)
+[functions.asaas-webhook]
+verify_jwt = false
+
+[functions.billing-checkout]
+verify_jwt = true

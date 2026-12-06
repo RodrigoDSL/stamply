@@ -253,3 +253,15 @@ test("resend-webhook: evento assinado atualiza a entrega e bloqueia quem devolve
   assert.deepEqual(s, [{ reason: "bounced" }]);
   await admin.from("email_suppressions").delete().eq("email", cliOptIn.email);
 });
+
+// ---------- asaas-webhook ----------
+test("asaas-webhook: sem token ou com token errado é recusado", async () => {
+  for (const headers of [{}, { "asaas-access-token": "errado" }]) {
+    const r = await fetch(`${API}/functions/v1/asaas-webhook`, {
+      method: "POST", headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({ id: "evt_x", event: "PAYMENT_RECEIVED", payment: { subscription: "sub_x", dueDate: "2026-12-10" } })
+    });
+    assert.equal(r.status, 401);
+    await r.text();
+  }
+});
