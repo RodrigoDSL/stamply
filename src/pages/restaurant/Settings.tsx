@@ -13,6 +13,7 @@ import { DAY_LONG, scheduleLabel, WEEK_DISPLAY, type OpeningSchedule, type Weekd
 import { Photo } from "@/components/Photo";
 import { Button, Field, Page, PageHeader, Sheet, StoreAvatar, Switch } from "@/components/ui";
 import { StaffSection } from "@/components/StaffSection";
+import { UnitsSection } from "@/components/UnitsSection";
 
 const BUCKET = "restaurant-media";
 type MediaKind = "logo" | "cover";
@@ -330,6 +331,7 @@ export default function Settings() {
             </div>
           </section>
 
+          {isOwner && <UnitsSection />}
           {isOwner && <StaffSection />}
 
           <section className="card space-y-3 p-5 sm:p-6">

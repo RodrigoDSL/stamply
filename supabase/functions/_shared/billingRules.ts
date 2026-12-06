@@ -52,3 +52,11 @@ export function validDocument(doc: string): string | null {
   const d2 = checkDigits(n.slice(0, 13), [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
   return d1 === n[12] && d2 === n[13] ? s : null;
 }
+
+export const EXTRA_UNIT_CENTS = 4900;
+
+/** Valor mensal em reais: Pro soma R$ 49 por unidade além da primeira. */
+export function monthlyValue(plan: PlanId, priceCents: number, units: number): number {
+  const extra = plan === "pro" ? Math.max(0, units - 1) * EXTRA_UNIT_CENTS : 0;
+  return (priceCents + extra) / 100;
+}

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { UnitsReport } from "@/components/UnitsReport";
 import { CalendarRange, Download, Gift, Printer, Receipt, Stamp, Users } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useLoad } from "@/lib/useLoad";
@@ -75,6 +76,7 @@ export default function Reports() {
       </div>
 
       <div className="report-print space-y-6">
+        {validRange && <UnitsReport from={range.from} to={range.to} />}
         <div>
           <h2 className="text-xl font-bold">{restaurant?.name}</h2>
           <p className="flex items-center gap-2 text-sm text-ink-500"><CalendarRange className="h-4 w-4" /> {br(range.from)} a {br(range.to)}</p>

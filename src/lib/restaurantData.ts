@@ -1,8 +1,12 @@
 import { supabase, rpc } from "./supabase";
 import type { MenuItem, Program, Reward, Stats } from "./types";
 
+/** Programa padrão da MARCA da loja (unidades da mesma marca compartilham o programa). */
 export async function loadProgram(restaurantId: string) {
-  const { data, error } = await supabase.from("loyalty_programs").select("*").eq("restaurant_id", restaurantId).eq("is_default", true).maybeSingle();
+  const { data: r, error: re } = await supabase.from("restaurants").select("brand_id").eq("id", restaurantId).maybeSingle();
+  if (re) throw re;
+  const q = supabase.from("loyalty_programs").select("*").eq("is_default", true);
+  const { data, error } = await (r?.brand_id ? q.eq("brand_id", r.brand_id) : q.eq("restaurant_id", restaurantId)).maybeSingle();
   if (error) throw error;
   return data as Program | null;
 }

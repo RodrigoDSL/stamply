@@ -1,7 +1,7 @@
 // Rodar: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { asaasBase, parseAsaasEvent, sameToken, validDocument, PLAN_IDS } from "./billingRules.ts";
+import { asaasBase, monthlyValue, parseAsaasEvent, sameToken, validDocument, PLAN_IDS } from "./billingRules.ts";
 
 test("endereço do Asaas por ambiente (sandbox é o padrão)", () => {
   assert.equal(asaasBase("production"), "https://api.asaas.com/v3");
@@ -44,4 +44,11 @@ test("CPF e CNPJ", () => {
 
 test("planos", () => {
   assert.deepEqual([...PLAN_IDS], ["essencial", "pro"]);
+});
+
+test("valor mensal: Pro soma R$ 49 por unidade extra; Essencial não", () => {
+  assert.equal(monthlyValue("pro", 14900, 1), 149);
+  assert.equal(monthlyValue("pro", 14900, 3), 247);
+  assert.equal(monthlyValue("essencial", 7900, 3), 79);
+  assert.equal(monthlyValue("pro", 14900, 0), 149);
 });

@@ -113,6 +113,22 @@ export default function Rewards() {
     rewards.reload(true);
   };
 
+  // unidade extra: o programa é da marca e é editado na unidade principal
+  if (prog.data && prog.data.restaurant_id !== restaurant?.id) {
+    return (
+      <Page>
+        <PageHeader title="Recompensas" subtitle="Valem para todas as unidades da marca." />
+        <div className="card p-5 sm:p-6">
+          <p className="font-semibold">As recompensas e a cartela são as mesmas em todas as unidades.</p>
+          <p className="mt-1 text-sm text-ink-500">Para editar, troque para a unidade principal no seletor do topo.</p>
+          <ul className="mt-4 space-y-1 text-sm text-ink-600">
+            {(rewards.data ?? []).map((r) => <li key={r.id}>{r.stamps_cost} selos · {r.name}</li>)}
+          </ul>
+        </div>
+      </Page>
+    );
+  }
+
   return (
     <Page>
       <PageHeader title="Recompensas" subtitle="Configure a cartela e o que o cliente ganha: X selos = prêmio Y."

@@ -5,6 +5,8 @@ Stack: React 18 + TypeScript + Vite + Tailwind + Framer Motion, com Supabase (Po
 
 ## O que tem
 
+**Várias unidades** (Configurações → Unidades, plano Pro): o dono cria unidades na mesma marca e troca entre elas pelo seletor do painel. QR, equipe e relatórios são por unidade; programa e recompensas são da marca (editados na principal). A assinatura da principal vale para todas: Pro + R$ 49/mês por unidade extra. Relatórios mostram "Todas as unidades".
+
 **Desafios com prazo** (em Campanhas): "N visitas entre duas datas valem K selos". Até 3 ativos por loja, no máximo 90 dias cada; o cliente vê o progresso na página da loja e ganha o bônus ao completar (uma vez por desafio).
 
 **Níveis de cliente** (ligar em Configurações → Automações): Bronze, Prata (padrão 5 visitas) e Ouro (padrão 15), contando as visitas dos últimos 12 meses na marca. Prata e Ouro ganham selos extras por compra (padrão +0 e +1). O cliente vê o nível na loja e em Meus selos; o dono filtra clientes por nível e pode mandar campanha só para "Clientes Ouro".

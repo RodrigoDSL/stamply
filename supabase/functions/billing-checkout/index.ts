@@ -1,9 +1,10 @@
 // Assinatura do Stamply no Asaas. Só o DONO da loja chama (gerente não).
-// POST { action: "subscribe", plan, document } | { action: "change", plan } | { action: "cancel" }
+// POST { action: "subscribe", plan, document } | { action: "change", plan } | { action: "cancel" } | { action: "sync" }
+// A assinatura fica na unidade principal. Pro: preço do plano + R$ 49 por unidade extra.
 // Segredos: ASAAS_API_KEY, ASAAS_ENV (sandbox | production). Nunca vão para o app.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { asaasBase, PLAN_IDS, validDocument, type PlanId } from "../_shared/billingRules.ts";
+import { asaasBase, monthlyValue, PLAN_IDS, validDocument, type PlanId } from "../_shared/billingRules.ts";
 
 type Body = { action?: string; plan?: string; document?: string };
 
@@ -20,8 +21,11 @@ Deno.serve(async (req) => {
     const { data: auth } = await asUser.auth.getUser();
     const caller = auth?.user;
     if (!caller) return json({ ok: false, message: "Faça login." }, 401);
-    const { data: rid } = await asUser.rpc("my_owned_restaurant_id");
-    if (!rid) return json({ ok: false, message: "Só o dono da loja gerencia o plano." }, 403);
+    const { data: current } = await asUser.rpc("my_owned_restaurant_id");
+    if (!current) return json({ ok: false, message: "Só o dono da loja gerencia o plano." }, 403);
+    const { data: rid } = await admin.rpc("primary_restaurant_id", { p_rid: current });
+    const { data: units } = await admin.rpc("unit_count", { p_rid: rid });
+    const valueFor = (planId: PlanId, priceCents: number) => monthlyValue(planId, priceCents, Number(units ?? 1));
 
     const key = Deno.env.get("ASAAS_API_KEY");
     if (!key) return json({ ok: false, message: "Cobrança ainda não configurada." });
@@ -60,7 +64,7 @@ Deno.serve(async (req) => {
       const today = new Date().toISOString().slice(0, 10);
       const trialEnd = sub?.status === "trialing" && sub.trial_ends_at ? String(sub.trial_ends_at).slice(0, 10) : today;
       const created = await asaas("/subscriptions", "POST", {
-        customer: customerId, billingType: "UNDEFINED", value: p!.price_cents / 100,
+        customer: customerId, billingType: "UNDEFINED", value: valueFor(plan, p!.price_cents),
         nextDueDate: trialEnd > today ? trialEnd : today, cycle: "MONTHLY",
         description: `Stamply ${p!.name}`, externalReference: rid
       });
@@ -80,11 +84,22 @@ Deno.serve(async (req) => {
     if (b.action === "change") {
       if (!plan) return json({ ok: false, message: "Escolha um plano." }, 400);
       if (!active) return json({ ok: false, message: "A loja ainda não tem assinatura." }, 409);
+      if (plan === "essencial" && Number(units ?? 1) > 1) {
+        return json({ ok: false, message: "O Essencial é para uma unidade. Desative as unidades extras antes de trocar." }, 409);
+      }
       const { data: p } = await admin.from("plans").select("price_cents").eq("id", plan).single();
-      await asaas(`/subscriptions/${sub!.asaas_subscription_id}`, "POST", { value: p!.price_cents / 100, updatePendingPayments: true });
+      await asaas(`/subscriptions/${sub!.asaas_subscription_id}`, "POST", { value: valueFor(plan, p!.price_cents), updatePendingPayments: true });
       const { error } = await admin.from("subscriptions").update({ plan }).eq("restaurant_id", rid);
       if (error) throw error;
       return json({ ok: true });
+    }
+
+    if (b.action === "sync") {
+      // depois de criar unidade: atualiza o valor mensal (sem assinatura ainda, nada a fazer)
+      if (!active) return json({ ok: true, synced: false });
+      const { data: p } = await admin.from("plans").select("price_cents").eq("id", sub!.plan).single();
+      await asaas(`/subscriptions/${sub!.asaas_subscription_id}`, "POST", { value: valueFor(sub!.plan as PlanId, p!.price_cents), updatePendingPayments: true });
+      return json({ ok: true, synced: true });
     }
 
     if (b.action === "cancel") {

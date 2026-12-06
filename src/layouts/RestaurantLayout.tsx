@@ -13,6 +13,7 @@ import { canOpen } from "@/lib/access";
 import { Spinner, StoreAvatar } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 import { BillingBanner } from "@/components/BillingBanner";
+import { UnitSwitcher } from "@/components/UnitSwitcher";
 
 const items = [
   { to: "/restaurant", label: "Início", icon: BarChart3, end: true },
@@ -89,6 +90,7 @@ export function RestaurantLayout() {
             {collapsed ? <ChevronsRight className="h-5 w-5" /> : <ChevronsLeft className="h-5 w-5" />}
           </button>
         </div>
+        {!collapsed && <UnitSwitcher className="block border-b border-ink-100 p-4" />}
         <div className="flex-1 overflow-y-auto p-4"><NavItems collapsed={collapsed} /></div>
         <div className="border-t border-ink-100 p-4">
           <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
@@ -144,6 +146,7 @@ export function RestaurantLayout() {
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-10">
         <div className="mx-auto max-w-6xl">
+          <UnitSwitcher className="mb-4 block lg:hidden" />
           {role !== "staff" && pathname !== "/restaurant/plano" && <BillingBanner />}
           <Suspense fallback={<div className="grid h-[60svh] place-items-center"><Spinner /></div>}>
             <Outlet />

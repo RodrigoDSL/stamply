@@ -10,6 +10,7 @@ export type Sub = {
   paid_until: string | null;
   has_subscription: boolean;
   is_owner: boolean;
+  units?: number;
 };
 
 const DAY = 86_400_000;

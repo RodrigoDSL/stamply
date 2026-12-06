@@ -57,7 +57,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data: p } = await supabase.from("profiles").select("*").eq("id", s.user.id).maybeSingle();
       setProfile((p as Profile) ?? null);
       if (r === "restaurant") {
-        const { data: rest } = await supabase.from("restaurants").select("*").eq("owner_id", s.user.id).maybeSingle();
+        // o dono pode ter várias unidades: carrega a unidade atual
+        const { data: rid } = await supabase.rpc("my_owned_restaurant_id");
+        const { data: rest } = rid ? await supabase.from("restaurants").select("*").eq("id", rid).maybeSingle() : { data: null };
         setRestaurant((rest as Restaurant) ?? null);
       } else if (r === "staff" || r === "manager") {
         const { data: rid } = await supabase.rpc("my_staff_restaurant_id");

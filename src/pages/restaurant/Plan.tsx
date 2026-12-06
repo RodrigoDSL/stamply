@@ -5,6 +5,7 @@ import { rpc, supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { daysLeft, formatPrice, PLAN_FEATURES, type Sub } from "@/lib/billing";
 import { techError } from "@/lib/errors";
+import { extraUnitsText } from "@/lib/units";
 import { cn, shortDate } from "@/lib/format";
 import { Badge, Button, Field, Page, PageHeader, Spinner } from "@/components/ui";
 import { BillingBanner } from "@/components/BillingBanner";
@@ -70,6 +71,7 @@ export default function Plan() {
           {s.state !== "trialing" && s.paid_until && <>Pago até {shortDate(s.paid_until)}.</>}
           {" "}Seus clientes nunca perdem selos nem prêmios, aconteça o que acontecer com o plano.
         </p>
+        {extraUnitsText(s.units ?? 1) && <p className="mt-2 text-sm font-medium text-ink-700">{extraUnitsText(s.units ?? 1)}</p>}
         {!s.is_owner && <p className="mt-3 text-sm font-medium text-ink-600">Só o dono da loja gerencia o plano.</p>}
       </section>
 
