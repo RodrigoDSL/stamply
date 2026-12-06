@@ -4,13 +4,15 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart3, ChevronsLeft, ChevronsRight, Gift, LogOut, Megaphone, Menu, ReceiptText, ScanLine, Settings, Users, UtensilsCrossed, X, Zap,
   Printer,
-  FileBarChart
+  FileBarChart,
+  CreditCard
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { cn } from "@/lib/format";
 import { canOpen } from "@/lib/access";
 import { Spinner, StoreAvatar } from "@/components/ui";
 import { Logo } from "@/components/Logo";
+import { BillingBanner } from "@/components/BillingBanner";
 
 const items = [
   { to: "/restaurant", label: "Início", icon: BarChart3, end: true },
@@ -23,6 +25,7 @@ const items = [
   { to: "/restaurant/campanhas", label: "Campanhas", icon: Megaphone },
   { to: "/restaurant/relatorios", label: "Relatórios", icon: FileBarChart },
   { to: "/restaurant/kit", label: "Kit de balcão", icon: Printer },
+  { to: "/restaurant/plano", label: "Plano", icon: CreditCard },
   { to: "/restaurant/configuracoes", label: "Configurações", icon: Settings }
 ];
 
@@ -64,7 +67,7 @@ function NavItems({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?:
 }
 
 export function RestaurantLayout() {
-  const { restaurant, signOut } = useAuth();
+  const { restaurant, signOut, role } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
@@ -141,6 +144,7 @@ export function RestaurantLayout() {
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-10">
         <div className="mx-auto max-w-6xl">
+          {role !== "staff" && pathname !== "/restaurant/plano" && <BillingBanner />}
           <Suspense fallback={<div className="grid h-[60svh] place-items-center"><Spinner /></div>}>
             <Outlet />
           </Suspense>

@@ -32,6 +32,7 @@ const Menu = lazy(() => import("./pages/restaurant/Menu"));
 const Campaigns = lazy(() => import("./pages/restaurant/Campaigns"));
 const Reports = lazy(() => import("./pages/restaurant/Reports"));
 const Settings = lazy(() => import("./pages/restaurant/Settings"));
+const Plan = lazy(() => import("./pages/restaurant/Plan"));
 
 /** /scan?c=TOKEN: link do QR de venda aberto pela câmera do celular. */
 function ScanLink() {
@@ -97,6 +98,7 @@ export default function App() {
             <Route path="/restaurant/relatorios" element={<Reports />} />
             <Route path="/restaurant/kit" element={<CounterKit />} />
             <Route path="/restaurant/configuracoes" element={<Settings />} />
+            <Route path="/restaurant/plano" element={<Plan />} />
           </Route>
         </Route>
 

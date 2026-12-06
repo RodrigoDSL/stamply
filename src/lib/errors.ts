@@ -24,6 +24,7 @@ const REDEEM: Record<string, ErrorView> = {
 const GENERIC: Record<string, string> = {
   invalid_stamps: "Escolha entre 1 e 50 selos.",
   invalid_ttl: "A validade deve ficar entre 1 e 30 minutos.",
+  subscription_blocked: "Painel bloqueado: regularize o plano em Plano para voltar a gerar QR.",
   no_program: "Ative o programa de fidelidade em Recompensas antes de gerar QR.",
   not_restaurant: "Só contas de restaurante podem fazer isso.",
   not_customer: "Só contas de cliente podem fazer isso.",
@@ -44,6 +45,8 @@ export const errorText = (code: string) => GENERIC[code] ?? "Algo deu errado. Te
 /** Erros técnicos (rede, Supabase) em linguagem simples. */
 export function techError(e: unknown): string {
   const m = (e as { message?: string })?.message ?? "";
+  if (/subscription_blocked/.test(m)) return "Painel bloqueado: regularize o plano em Plano para voltar a usar este recurso.";
+  if (/staff_limit/.test(m)) return "O plano Essencial permite até 2 funcionários. Mude para o Pro em Plano.";
   if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
   if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
   if (/User already registered/i.test(m)) return "Já existe uma conta com este e-mail.";
