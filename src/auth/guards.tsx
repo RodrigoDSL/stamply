@@ -17,8 +17,8 @@ export function RequireRole({ role }: { role: Role }) {
     return <Navigate to={`${loginPath}?next=${next}`} replace />;
   }
   // funcionário entra na área do restaurante, mas só nas telas do caixa
-  if (role === "restaurant" && current === "staff") {
-    return canOpen("staff", loc.pathname) ? <Outlet /> : <Navigate to={homeForRole("staff")} replace />;
+  if (role === "restaurant" && (current === "staff" || current === "manager")) {
+    return canOpen(current, loc.pathname) ? <Outlet /> : <Navigate to={homeForRole(current)} replace />;
   }
   if (current !== role) {
     return <Navigate to={current ? homeForRole(current) : loginPath} replace />;

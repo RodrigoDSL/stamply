@@ -15,7 +15,7 @@ import { hasAddressOf, onboardingSteps, shouldShowWizard, WIZARD_SKIP_KEY, type 
 import { Bars, HBars } from "@/components/Charts";
 
 export default function Dashboard() {
-  const { restaurant } = useAuth();
+  const { restaurant, role } = useAuth();
   const nav = useNavigate();
   const [days, setDays] = useState<"7" | "30" | "90">("30");
   const stats = useLoad(() => loadStats(Number(days)), [days]);
@@ -38,10 +38,10 @@ export default function Dashboard() {
 
   // sem recompensa e sem ter pulado: o assistente de boas-vindas vem primeiro
   useEffect(() => {
-    if (restaurant && setup.data && shouldShowWizard(setup.data, localStorage.getItem(WIZARD_SKIP_KEY(restaurant.id)) === "1")) {
+    if (role === "restaurant" && restaurant && setup.data && shouldShowWizard(setup.data, localStorage.getItem(WIZARD_SKIP_KEY(restaurant.id)) === "1")) {
       nav("/restaurant/boas-vindas", { replace: true });
     }
-  }, [setup.data, restaurant?.id]);
+  }, [setup.data, restaurant?.id, role]);
   const feed = useLoad(async () => {
     const { data, error } = await supabase.from("stamp_movements").select("*").eq("restaurant_id", restaurant!.id).order("created_at", { ascending: false }).limit(12);
     if (error) throw error;

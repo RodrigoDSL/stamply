@@ -1,6 +1,6 @@
 import type { OpeningSchedule } from "./openStatus.ts";
 
-export type Role = "customer" | "restaurant" | "staff";
+export type Role = "customer" | "restaurant" | "manager" | "staff";
 
 export interface Profile {
   id: string;

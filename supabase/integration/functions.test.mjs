@@ -129,6 +129,25 @@ test("invite-staff: quem já tem conta entra como existing_account", async () =>
   assert.deepEqual(data, [{ restaurant_id: outroRestId }]);
 });
 
+test("invite-staff: convida gerente; papel inválido dá 400", async () => {
+  const email = `gerente-${run}@teste.local`;
+  assert.equal((await call("invite-staff", { email, role: "owner" }, dono.token)).status, 400);
+  const r = await call("invite-staff", { email, role: "manager" }, dono.token);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const { data } = await admin.from("restaurant_staff").select("role").eq("email", email);
+  assert.deepEqual(data, [{ role: "manager" }]);
+});
+
+test("invite-staff: gerente não convida ninguém (403)", async () => {
+  const ger = await account("ger", { account_type: "staff" });
+  await admin.from("restaurant_staff").insert({ restaurant_id: restId, email: ger.email, role: "manager", created_by: dono.id });
+  await ger.client.rpc("accept_staff_invite");
+  const { data: rid } = await ger.client.rpc("my_restaurant_id");
+  assert.equal(rid, restId, "gerente devia administrar a loja");
+  const r = await call("invite-staff", { email: `x2-${run}@teste.local` }, ger.token);
+  assert.equal(r.status, 403, JSON.stringify(r.body));
+});
+
 // ---------- send-campaign ----------
 
 test("send-campaign: sem chaves do Resend avisa em vez de quebrar", async () => {

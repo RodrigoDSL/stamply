@@ -1,7 +1,7 @@
 # Stamply: papel de gerente na equipe (Fase C1)
 
 Data: 2026-12-06
-Status: aguardando aprovação
+Status: aprovado e implementado (migration 20261206130000_stamply_gerente.sql)
 
 ## 1. Intenção
 

@@ -1,8 +1,8 @@
-// Convida um funcionário do caixa por e-mail. Só o dono da loja pode chamar.
+// Convida um funcionário (caixa ou gerente) por e-mail. Só o DONO da loja pode chamar (gerente não).
 // A chave de serviço (SUPABASE_SERVICE_ROLE_KEY) é fornecida pelo Supabase às funções; nunca vai para o app.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { isExistingAccountError, normalizeEmail } from "../_shared/staffRules.ts";
+import { isExistingAccountError, normalizeEmail, staffRole } from "../_shared/staffRules.ts";
 
 const MAX_ACTIVE_STAFF = 20;
 
@@ -20,11 +20,13 @@ Deno.serve(async (req) => {
     const caller = auth?.user;
     if (!caller) return json({ ok: false, message: "Faça login." }, 401);
 
-    const { data: rid } = await asUser.rpc("my_restaurant_id");
+    const { data: rid } = await asUser.rpc("my_owned_restaurant_id");
     if (!rid) return json({ ok: false, message: "Só o dono da loja pode convidar." }, 403);
 
     const body = await req.json().catch(() => ({}));
     const email = normalizeEmail((body as { email?: unknown }).email);
+    const role = staffRole((body as { role?: unknown }).role);
+    if (!role) return json({ ok: false, message: "Papel inválido." }, 400);
     if (!email) return json({ ok: false, message: "Informe um e-mail válido." }, 400);
     if (email === caller.email?.toLowerCase()) return json({ ok: false, message: "Este é o seu próprio e-mail." }, 400);
 
@@ -32,7 +34,7 @@ Deno.serve(async (req) => {
       .eq("restaurant_id", rid).is("revoked_at", null);
     if ((count ?? 0) >= MAX_ACTIVE_STAFF) return json({ ok: false, message: `Limite de ${MAX_ACTIVE_STAFF} funcionários.` }, 400);
 
-    const { error: insErr } = await admin.from("restaurant_staff").insert({ restaurant_id: rid, email, created_by: caller.id });
+    const { error: insErr } = await admin.from("restaurant_staff").insert({ restaurant_id: rid, email, role, created_by: caller.id });
     if (insErr) {
       if (insErr.code === "23505") return json({ ok: false, message: "Esta pessoa já está na equipe." }, 409);
       throw insErr;

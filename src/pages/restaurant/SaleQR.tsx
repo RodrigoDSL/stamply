@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { AlertTriangle, Ban, Expand, Minus, Plus, RefreshCw, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
+import { isAdmin } from "@/lib/access";
 import { supabase, rpc } from "@/lib/supabase";
 import { APP_URL, appUrlFromEnv, looksLikePreview, saleQrUrl } from "@/lib/config";
 import { errorText, techError } from "@/lib/errors";
@@ -28,7 +29,7 @@ const STATUS: Record<SaleQr["status"], { t: string; tone: "ok" | "warn" | "neutr
 
 export default function SaleQR() {
   const { restaurant, role } = useAuth();
-  const isOwner = role === "restaurant";
+  const isOwner = isAdmin(role);
   const [stamps, setStamps] = useState(1);
   const [ttl, setTtl] = useState(5);
   const [amount, setAmount] = useState("");

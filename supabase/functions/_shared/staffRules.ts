@@ -11,3 +11,9 @@ export function normalizeEmail(v: unknown): string | null {
 /** Erro do convite do Supabase que significa "essa pessoa já tem conta" (não é falha). */
 export const isExistingAccountError = (err: { message?: string } | null | undefined) =>
   !!err && /already|registered|exists/i.test(err.message ?? "");
+
+/** Papel do convite: ausente = caixa (compatível com o app antigo); valor desconhecido = null (recusa). */
+export function staffRole(v: unknown): "cashier" | "manager" | null {
+  if (v === undefined || v === null) return "cashier";
+  return v === "cashier" || v === "manager" ? v : null;
+}

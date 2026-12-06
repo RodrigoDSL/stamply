@@ -1,7 +1,7 @@
 // Rodar: node --experimental-strip-types --test src/lib/access.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canOpen, homeForRole, pickRole, STAFF_HOME } from "./access.ts";
+import { canOpen, homeForRole, isAdmin, pickRole, STAFF_HOME } from "./access.ts";
 
 test("funcionário só abre QR de venda e validar resgate", () => {
   assert.equal(canOpen("staff", "/restaurant/qr-venda"), true);
@@ -29,4 +29,16 @@ test("papel: dono > funcionário > cliente", () => {
   assert.equal(pickRole(["staff", "restaurant"]), "restaurant");
   assert.equal(pickRole(["customer"]), "customer");
   assert.equal(pickRole(["admin"]), null);
+});
+
+test("gerente abre todo o painel, menos as boas-vindas do dono", () => {
+  for (const p of ["/restaurant", "/restaurant/clientes", "/restaurant/campanhas", "/restaurant/relatorios", "/restaurant/configuracoes", "/restaurant/qr-venda", "/restaurant/validar"]) {
+    assert.equal(canOpen("manager", p), true, p);
+  }
+  assert.equal(canOpen("manager", "/restaurant/boas-vindas"), false);
+  assert.equal(canOpen("manager", "/app"), false);
+  assert.equal(homeForRole("manager"), "/restaurant");
+  assert.equal(isAdmin("manager"), true);
+  assert.equal(isAdmin("restaurant"), true);
+  assert.equal(isAdmin("staff"), false);
 });

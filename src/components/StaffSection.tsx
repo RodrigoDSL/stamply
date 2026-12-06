@@ -7,15 +7,18 @@ import { useLoad } from "@/lib/useLoad";
 import { techError } from "@/lib/errors";
 import { Badge, Button } from "@/components/ui";
 
-type StaffRow = { id: string; email: string; user_id: string | null; accepted_at: string | null; created_at: string };
+type StaffRole = "cashier" | "manager";
+type StaffRow = { id: string; email: string; role: StaffRole; user_id: string | null; accepted_at: string | null; created_at: string };
+const ROLE_LABEL: Record<StaffRole, string> = { cashier: "Caixa", manager: "Gerente" };
 
-/** Configurações → Equipe: o dono convida funcionários do caixa e remove o acesso. */
+/** Configurações → Equipe (só o dono): convida caixa ou gerente, troca o papel e remove o acesso. */
 export function StaffSection() {
   const { restaurant } = useAuth();
   const [email, setEmail] = useState("");
+  const [newRole, setNewRole] = useState<StaffRole>("cashier");
   const [busy, setBusy] = useState(false);
   const list = useLoad(async () => {
-    const { data, error } = await supabase.from("restaurant_staff").select("id, email, user_id, accepted_at, created_at")
+    const { data, error } = await supabase.from("restaurant_staff").select("id, email, role, user_id, accepted_at, created_at")
       .eq("restaurant_id", restaurant!.id).is("revoked_at", null).order("created_at");
     if (error) throw error;
     return (data ?? []) as StaffRow[];
@@ -26,7 +29,7 @@ export function StaffSection() {
     if (!email.trim()) return;
     setBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke("invite-staff", { body: { email: email.trim() } });
+      const { data, error } = await supabase.functions.invoke("invite-staff", { body: { email: email.trim(), role: newRole } });
       if (error) throw error;
       if (!data?.ok) return toast.error(data?.message ?? "Não foi possível convidar.");
       toast.success(data.existing_account
@@ -41,8 +44,15 @@ export function StaffSection() {
     }
   };
 
+  const changeRole = async (row: StaffRow, role: StaffRole) => {
+    const { error } = await supabase.from("restaurant_staff").update({ role }).eq("id", row.id);
+    if (error) return toast.error(techError(error));
+    toast.success(`${row.email} agora é ${ROLE_LABEL[role].toLowerCase()}.`);
+    list.reload(true);
+  };
+
   const remove = async (row: StaffRow) => {
-    if (!window.confirm(`Remover o acesso de ${row.email}? A pessoa deixa de gerar QR e validar resgates na hora.`)) return;
+    if (!window.confirm(`Remover o acesso de ${row.email}? A pessoa perde o acesso à loja na hora.`)) return;
     const { error } = await supabase.from("restaurant_staff").update({ revoked_at: new Date().toISOString() }).eq("id", row.id);
     if (error) return toast.error(techError(error));
     toast.success("Acesso removido.");
@@ -52,11 +62,15 @@ export function StaffSection() {
   return (
     <section className="card space-y-4 p-5 sm:p-6">
       <div>
-        <h2 className="text-lg font-bold">Equipe do caixa</h2>
-        <p className="mt-1 text-sm text-ink-400">Funcionários só geram QR de venda e validam resgates. Não veem clientes, campanhas, números nem configurações.</p>
+        <h2 className="text-lg font-bold">Equipe</h2>
+        <p className="mt-1 text-sm text-ink-400"><b>Caixa</b> só gera QR de venda e valida resgates. <b>Gerente</b> também cuida de clientes, recompensas, cardápio, campanhas, relatórios e dados da loja, mas não mexe na equipe nem desativa a loja.</p>
       </div>
       <form onSubmit={invite} className="flex flex-col gap-2 sm:flex-row">
         <input type="email" className="input flex-1" placeholder="email@dofuncionario.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="E-mail do funcionário" maxLength={254} />
+        <select className="input sm:w-36" value={newRole} onChange={(e) => setNewRole(e.target.value as StaffRole)} aria-label="Papel do convidado">
+          <option value="cashier">Caixa</option>
+          <option value="manager">Gerente</option>
+        </select>
         <Button type="submit" loading={busy} icon={<UserPlus className="h-5 w-5" />}>Convidar</Button>
       </form>
       {list.data && list.data.length > 0 ? (
@@ -64,6 +78,10 @@ export function StaffSection() {
           {list.data.map((s) => (
             <li key={s.id} className="flex items-center gap-3 py-3">
               <span className="min-w-0 flex-1 truncate">{s.email}</span>
+              <select className="input w-auto py-1 text-sm" value={s.role} onChange={(e) => changeRole(s, e.target.value as StaffRole)} aria-label={`Papel de ${s.email}`}>
+                <option value="cashier">Caixa</option>
+                <option value="manager">Gerente</option>
+              </select>
               {s.user_id ? <Badge tone="ok">Ativo</Badge> : <Badge tone="warn">Convite pendente</Badge>}
               <button type="button" onClick={() => remove(s)} className="grid h-10 w-10 place-items-center rounded-xl text-ink-400 hover:bg-red-50 hover:text-red-600" aria-label={`Remover ${s.email}`}>
                 <UserMinus className="h-5 w-5" />

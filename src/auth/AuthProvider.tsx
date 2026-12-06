@@ -24,7 +24,11 @@ export async function fetchRole(userId: string): Promise<Role | null> {
   await supabase.rpc("accept_staff_invite").then(() => undefined, () => undefined);
   const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
   if (error) throw error;
-  return pickRole((data ?? []).map((r) => r.role as string));
+  const r = pickRole((data ?? []).map((r) => r.role as string));
+  if (r !== "staff") return r;
+  // funcionário: caixa ou gerente (papel na tabela da equipe)
+  const { data: staffRole } = await supabase.rpc("my_staff_role");
+  return staffRole === "manager" ? "manager" : "staff";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -55,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (r === "restaurant") {
         const { data: rest } = await supabase.from("restaurants").select("*").eq("owner_id", s.user.id).maybeSingle();
         setRestaurant((rest as Restaurant) ?? null);
-      } else if (r === "staff") {
+      } else if (r === "staff" || r === "manager") {
         const { data: rid } = await supabase.rpc("my_staff_restaurant_id");
         const { data: rest } = rid ? await supabase.from("restaurants").select("*").eq("id", rid).maybeSingle() : { data: null };
         setRestaurant((rest as Restaurant) ?? null);

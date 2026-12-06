@@ -21,6 +21,7 @@ function at(path: string) {
           <Route path="/restaurant" element={<p>painel</p>} />
           <Route path="/restaurant/clientes" element={<p>clientes</p>} />
           <Route path="/restaurant/qr-venda" element={<p>qr venda</p>} />
+          <Route path="/restaurant/boas-vindas" element={<p>boas-vindas</p>} />
         </Route>
       </Routes>
     </MemoryRouter>
@@ -73,5 +74,24 @@ describe("RequireRole", () => {
     as("restaurant");
     at("/restaurant/clientes");
     expect(screen.getByText("clientes")).toBeTruthy();
+  });
+
+  it("gerente abre o painel inteiro", () => {
+    as("manager");
+    at("/restaurant/clientes");
+    expect(screen.getByText("clientes")).toBeTruthy();
+  });
+
+  it("gerente não abre as boas-vindas do dono nem o app do cliente", () => {
+    as("manager");
+    at("/restaurant/boas-vindas");
+    expect(screen.queryByText("boas-vindas")).toBeNull();
+    expect(screen.getByText("painel")).toBeTruthy();
+  });
+
+  it("gerente no app do cliente vai para o painel", () => {
+    as("manager");
+    at("/app/selos");
+    expect(screen.getByText("painel")).toBeTruthy();
   });
 });

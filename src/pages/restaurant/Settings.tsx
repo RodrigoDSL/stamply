@@ -43,7 +43,8 @@ function scheduleProblem(s: OpeningSchedule | null | undefined): string | null {
 const COLORS = ["#FF7A00", "#E4572E", "#C2185B", "#7B3FA0", "#1F6FB2", "#0E8C7F", "#2E7D32", "#8A5A2B", "#1F2A44"];
 
 export default function Settings() {
-  const { restaurant, user, refresh, signOut } = useAuth();
+  const { restaurant, user, role, refresh, signOut } = useAuth();
+  const isOwner = role === "restaurant";
   const nav = useNavigate();
   const [r, setR] = useState<Restaurant | null>(restaurant);
   const [busy, setBusy] = useState(false);
@@ -264,7 +265,7 @@ export default function Settings() {
               <input type="color" aria-label="Outra cor" className="h-11 w-14 cursor-pointer rounded-xl border border-ink-100 bg-white p-1" value={r.brand_color} onChange={(e) => set("brand_color", e.target.value)} />
             </div>
           </div>
-          <Switch id="sact" checked={r.is_active} onChange={(v) => set("is_active", v)} label="Loja visível para clientes" />
+          {isOwner && <Switch id="sact" checked={r.is_active} onChange={(v) => set("is_active", v)} label="Loja visível para clientes" />}
           <Button type="submit" className="w-full" loading={busy}>Salvar</Button>
         </form>
 
@@ -323,7 +324,7 @@ export default function Settings() {
             </div>
           </section>
 
-          <StaffSection />
+          {isOwner && <StaffSection />}
 
           <section className="card space-y-3 p-5 sm:p-6">
             <h2 className="text-lg font-bold">Conta</h2>

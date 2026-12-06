@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { clean, safePath } from "./pushRules.ts";
-import { isExistingAccountError } from "./staffRules.ts";
+import { isExistingAccountError, staffRole } from "./staffRules.ts";
 
 test("clean: só string, sem espaços nas pontas, com limite", () => {
   assert.equal(clean("  oi  ", 10), "oi");
@@ -28,4 +28,13 @@ test("convite: reconhece 'já tem conta' e não confunde com outras falhas", () 
   assert.equal(isExistingAccountError({ message: "Rate limit exceeded" }), false);
   assert.equal(isExistingAccountError(null), false);
   assert.equal(isExistingAccountError({}), false);
+});
+
+test("convite: papel caixa por padrão, gerente aceito, resto recusado", () => {
+  assert.equal(staffRole(undefined), "cashier");
+  assert.equal(staffRole("cashier"), "cashier");
+  assert.equal(staffRole("manager"), "manager");
+  assert.equal(staffRole("owner"), null);
+  assert.equal(staffRole("restaurant"), null);
+  assert.equal(staffRole(1), null);
 });
