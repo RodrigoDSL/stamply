@@ -69,8 +69,34 @@ Deno.serve(async (req) => {
       }
     }
 
+    // cobrança: avisa o dono 3 dias antes do fim do teste grátis (uma vez só)
+    let trialReminders = 0;
+    const { data: ending, error: tErr } = await admin.rpc("trial_reminders", args);
+    if (tErr) console.error("daily-jobs trial_reminders", tErr);
+    if (key && from) {
+      const appUrl = Deno.env.get("PUBLIC_APP_URL") ?? "https://stamply.app";
+      for (const t of (ending ?? []) as { owner_id: string; restaurant_name: string; trial_ends_at: string }[]) {
+        const { data: u } = await admin.auth.admin.getUserById(t.owner_id);
+        if (!u?.user?.email) continue;
+        const end = new Date(t.trial_ends_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+        const r = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from, to: [u.user.email], subject: "Seu teste grátis do Stamply termina em breve",
+            html: campaignHtml("Stamply", "Seu teste termina em breve",
+              `O teste grátis de ${t.restaurant_name} termina em ${end}. Escolha um plano para continuar gerando QR e enviando campanhas. Seus clientes não perdem nenhum selo.`,
+              appUrl + "/restaurant/plano")
+          })
+        });
+        if (r.ok) trialReminders++;
+        else console.error("daily-jobs lembrete", r.status, await r.text());
+      }
+    }
+
     return json({
       ok: true,
+      trial_reminders: trialReminders,
       birthdays: items.filter((i) => i.kind === "birthday").length,
       reactivations: items.filter((i) => i.kind === "reactivation").length,
       pushed, emailed

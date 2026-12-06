@@ -95,6 +95,21 @@ O banco aplica as regras (um presente por cliente e marca por ano; reativação 
    ```
 3. Pronto: as campanhas passam a mostrar entregues, abertos e devolvidos. Quem devolve de vez ou marca como spam entra em `email_suppressions` e não recebe mais e-mail (aviso no app e push continuam).
 
+### 2.3 Cobrança (Asaas)
+
+Cada restaurante novo ganha 14 dias de teste com tudo liberado (os que já existiam ganham 30). Depois escolhe **Essencial (R$ 79/mês)** ou **Pro (R$ 149/mês)** na tela **Plano** do painel. Preços e limites ficam na tabela `plans`.
+
+1. Crie uma conta no [Asaas sandbox](https://sandbox.asaas.com) e gere a chave de API (Integrações → Chave de API).
+2. Defina os segredos (sem `--yes`; confira antes):
+   ```bash
+   supabase secrets set ASAAS_API_KEY='$aact_...' ASAAS_WEBHOOK_TOKEN=<um-token-longo-que-voce-inventa> ASAAS_ENV=sandbox
+   ```
+3. No Asaas, em **Integrações → Webhooks**, crie um webhook para `https://<seu-projeto>.supabase.co/functions/v1/asaas-webhook`, com o mesmo token em "Token de autenticação", e marque os eventos `PAYMENT_RECEIVED`, `PAYMENT_CONFIRMED` e `SUBSCRIPTION_DELETED`.
+4. Publique as funções `billing-checkout` e `asaas-webhook` e aplique a migration `20261206160000_stamply_cobranca.sql`.
+5. Quando tudo funcionar no sandbox, troque para a chave de produção e `ASAAS_ENV=production`.
+
+Atraso: 7 dias de carência com aviso; depois o painel não gera QR novo, não envia campanha e não convida funcionário. **O cliente nunca perde selos nem prêmios**, e o caixa continua validando resgates.
+
 ### 3. No Lovable
 Se o seu projeto Lovable está ligado ao GitHub, envie este código para o repositório conectado: o Lovable sincroniza nos dois sentidos. Depois, rode a migration no Supabase do projeto e defina `VITE_PUBLIC_APP_URL` com o domínio publicado.
 
