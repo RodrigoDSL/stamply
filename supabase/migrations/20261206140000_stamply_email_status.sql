@@ -45,8 +45,9 @@ begin
   v_rank_old := case v_d.status when 'sent' then 1 when 'delivered' then 2 when 'opened' then 3 else 9 end;
   update public.campaign_deliveries set
     status = case when v_rank_old < 9 and v_rank_new > v_rank_old then p_event else status end,
-    delivered_at = case when p_event in ('delivered', 'opened') then coalesce(delivered_at, p_at) else delivered_at end,
-    opened_at = case when p_event = 'opened' then coalesce(opened_at, p_at) else opened_at end
+    -- depois de devolvido/spam, eventos atrasados não marcam entrega nem abertura
+    delivered_at = case when v_rank_old < 9 and p_event in ('delivered', 'opened') then coalesce(delivered_at, p_at) else delivered_at end,
+    opened_at = case when v_rank_old < 9 and p_event = 'opened' then coalesce(opened_at, p_at) else opened_at end
   where id = v_d.id;
 
   update public.campaigns c set
