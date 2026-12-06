@@ -65,6 +65,9 @@ Deno.serve(async (req) => {
       if (!myRid) return json({ ok: false, message: "Sem permissão." }, 403);
       const { data: mine } = await admin.from("restaurants").select("brand_id").eq("id", myRid).maybeSingle();
       if (!mine || mine.brand_id !== rest.brand_id) return json({ ok: false, message: "Sem permissão." }, 403);
+      // push escrito pela loja é recurso do plano Pro (ou do teste grátis)
+      const { data: pro } = await admin.rpc("restaurant_can", { p_rid: myRid, p_feature: "pro" });
+      if (!pro) return json({ ok: false, message: "Push para clientes faz parte do plano Pro. Veja em Plano." }, 402);
       if (!bal) return json({ ok: false, message: "Este cliente não participa do seu programa." }, 403);
       const { data: prof } = await admin.from("profiles").select("marketing_opt_in").eq("id", customerId).maybeSingle();
       if (!canRestaurantMessage({ optIn: prof?.marketing_opt_in, hasBalance: true })) {

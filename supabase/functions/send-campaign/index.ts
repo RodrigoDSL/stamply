@@ -17,6 +17,10 @@ Deno.serve(async (req) => {
     if (c.status === "sent") return json({ ok: false, message: "Esta campanha já foi enviada." });
     if (c.channel !== "email") return json({ ok: false, message: "Esta campanha não é de e-mail." });
 
+    const admin0 = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: pro } = await admin0.rpc("restaurant_can", { p_rid: c.restaurant_id, p_feature: "pro" });
+    if (!pro) return json({ ok: false, message: "Campanha por e-mail faz parte do plano Pro. Veja em Plano." });
+
     const key = Deno.env.get("RESEND_API_KEY");
     const from = Deno.env.get("RESEND_FROM");
     if (!key || !from) return json({ ok: false, message: "E-mail não configurado: defina RESEND_API_KEY e RESEND_FROM nas funções do Supabase." });

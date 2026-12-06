@@ -1,0 +1,103 @@
+// Assinatura do Stamply no Asaas. Só o DONO da loja chama (gerente não).
+// POST { action: "subscribe", plan, document } | { action: "change", plan } | { action: "cancel" }
+// Segredos: ASAAS_API_KEY, ASAAS_ENV (sandbox | production). Nunca vão para o app.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { corsHeaders, json } from "../_shared/cors.ts";
+import { asaasBase, PLAN_IDS, validDocument, type PlanId } from "../_shared/billingRules.ts";
+
+type Body = { action?: string; plan?: string; document?: string };
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ ok: false, message: "Use POST." }, 405);
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const asUser = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } }
+    });
+    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+    const { data: auth } = await asUser.auth.getUser();
+    const caller = auth?.user;
+    if (!caller) return json({ ok: false, message: "Faça login." }, 401);
+    const { data: rid } = await asUser.rpc("my_owned_restaurant_id");
+    if (!rid) return json({ ok: false, message: "Só o dono da loja gerencia o plano." }, 403);
+
+    const key = Deno.env.get("ASAAS_API_KEY");
+    if (!key) return json({ ok: false, message: "Cobrança ainda não configurada." });
+    const base = asaasBase(Deno.env.get("ASAAS_ENV"));
+    const asaas = async (path: string, method = "GET", body?: unknown) => {
+      const r = await fetch(`${base}${path}`, {
+        method,
+        headers: { access_token: key, "Content-Type": "application/json", "User-Agent": "Stamply" },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        console.error("asaas", method, path, r.status, JSON.stringify(data));
+        throw new Error("asaas");
+      }
+      return data as Record<string, unknown>;
+    };
+
+    const b = (await req.json().catch(() => ({}))) as Body;
+    const plan = PLAN_IDS.includes(b.plan as PlanId) ? (b.plan as PlanId) : null;
+    const { data: sub } = await admin.from("subscriptions").select("*").eq("restaurant_id", rid).maybeSingle();
+    const { data: rest } = await admin.from("restaurants").select("name").eq("id", rid).single();
+    const active = sub?.asaas_subscription_id && sub.status !== "canceled";
+
+    if (b.action === "subscribe") {
+      if (!plan) return json({ ok: false, message: "Escolha um plano." }, 400);
+      if (active) return json({ ok: false, message: "A loja já tem assinatura. Use trocar de plano." }, 409);
+      const doc = validDocument(b.document ?? "");
+      if (!doc) return json({ ok: false, message: "CPF ou CNPJ inválido." }, 400);
+      const { data: p } = await admin.from("plans").select("name, price_cents").eq("id", plan).single();
+
+      const customerId = (sub?.asaas_customer_id as string | null) ?? (await asaas("/customers", "POST", {
+        name: rest?.name ?? "Restaurante", cpfCnpj: doc, email: caller.email, externalReference: rid
+      })).id as string;
+      // durante o teste, a primeira cobrança vence no fim do teste
+      const today = new Date().toISOString().slice(0, 10);
+      const trialEnd = sub?.status === "trialing" && sub.trial_ends_at ? String(sub.trial_ends_at).slice(0, 10) : today;
+      const created = await asaas("/subscriptions", "POST", {
+        customer: customerId, billingType: "UNDEFINED", value: p!.price_cents / 100,
+        nextDueDate: trialEnd > today ? trialEnd : today, cycle: "MONTHLY",
+        description: `Stamply ${p!.name}`, externalReference: rid
+      });
+      const payments = await asaas(`/subscriptions/${created.id}/payments`);
+      const first = (payments.data as { invoiceUrl?: string }[] | undefined)?.[0];
+
+      const { error } = await admin.from("subscriptions").upsert({
+        restaurant_id: rid, plan, asaas_customer_id: customerId, asaas_subscription_id: created.id as string,
+        // continua em teste até o primeiro pagamento; quem já estava cancelado volta a "active" pelo webhook
+        status: sub?.status === "trialing" ? "trialing" : (sub?.status ?? "trialing"),
+        trial_ends_at: sub?.trial_ends_at ?? new Date().toISOString()
+      });
+      if (error) throw error;
+      return json({ ok: true, invoice_url: first?.invoiceUrl ?? null });
+    }
+
+    if (b.action === "change") {
+      if (!plan) return json({ ok: false, message: "Escolha um plano." }, 400);
+      if (!active) return json({ ok: false, message: "A loja ainda não tem assinatura." }, 409);
+      const { data: p } = await admin.from("plans").select("price_cents").eq("id", plan).single();
+      await asaas(`/subscriptions/${sub!.asaas_subscription_id}`, "POST", { value: p!.price_cents / 100, updatePendingPayments: true });
+      const { error } = await admin.from("subscriptions").update({ plan }).eq("restaurant_id", rid);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (b.action === "cancel") {
+      if (!active) return json({ ok: false, message: "A loja não tem assinatura ativa." }, 409);
+      await asaas(`/subscriptions/${sub!.asaas_subscription_id}`, "DELETE");
+      const { error } = await admin.from("subscriptions").update({ status: "canceled" }).eq("restaurant_id", rid);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    return json({ ok: false, message: "Ação inválida." }, 400);
+  } catch (e) {
+    console.error("billing-checkout", e);
+    return json({ ok: false, message: "Não foi possível falar com a cobrança agora. Tente de novo em instantes." }, 500);
+  }
+});

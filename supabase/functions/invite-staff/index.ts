@@ -37,6 +37,8 @@ Deno.serve(async (req) => {
     const { error: insErr } = await admin.from("restaurant_staff").insert({ restaurant_id: rid, email, role, created_by: caller.id });
     if (insErr) {
       if (insErr.code === "23505") return json({ ok: false, message: "Esta pessoa já está na equipe." }, 409);
+      if (insErr.message?.includes("staff_limit")) return json({ ok: false, message: "O plano Essencial permite até 2 funcionários. Mude para o Pro em Plano." }, 402);
+      if (insErr.message?.includes("subscription_blocked")) return json({ ok: false, message: "Painel bloqueado: regularize o plano para convidar funcionários." }, 402);
       throw insErr;
     }
 
