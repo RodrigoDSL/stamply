@@ -62,7 +62,11 @@ jobs:
         with:
           version: latest
       - name: Sobe o Supabase local (aplica as migrations)
-        run: supabase start -x studio,imgproxy,vector,logflare,supavisor
+        # PostgREST fixo: em 2026-12-06 o CLI passou a pedir postgrest:v17.1, imagem que não existe nos registros
+        run: |
+          mkdir -p supabase/.temp
+          echo "v16.6" > supabase/.temp/rest-version
+          supabase start -x studio,imgproxy,vector,logflare,supavisor
       - name: Serve as Edge Functions
         run: |
           echo "CRON_SECRET=segredo-de-teste-do-ci" > functions.env
