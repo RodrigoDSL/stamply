@@ -103,6 +103,8 @@ Deno.serve(async (req) => {
 
     const { data: rid } = await supabase.rpc("my_restaurant_id");
     if (!rid) return json({ ok: false, message: "Só contas de restaurante podem gerar recomendações." }, 403);
+    const { data: pro } = await supabase.rpc("restaurant_can", { p_rid: rid, p_feature: "pro" });
+    if (!pro) return json({ ok: false, message: "Recomendações de campanha fazem parte do plano Pro. Veja em Plano." });
 
     const cfg = aiConfig();
     if (!cfg) return json({ ok: false, message: "IA não configurada: defina LOVABLE_API_KEY ou OPENAI_API_KEY nas funções do Supabase." });
