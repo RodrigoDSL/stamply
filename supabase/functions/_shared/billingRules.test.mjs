@@ -1,0 +1,47 @@
+// Rodar: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { asaasBase, parseAsaasEvent, sameToken, validDocument, PLAN_IDS } from "./billingRules.ts";
+
+test("endereço do Asaas por ambiente (sandbox é o padrão)", () => {
+  assert.equal(asaasBase("production"), "https://api.asaas.com/v3");
+  assert.equal(asaasBase("sandbox"), "https://api-sandbox.asaas.com/v3");
+  assert.equal(asaasBase(undefined), "https://api-sandbox.asaas.com/v3");
+});
+
+test("token do webhook: igual passa, diferente ou vazio não", () => {
+  assert.equal(sameToken("abc123", "abc123"), true);
+  assert.equal(sameToken("abc124", "abc123"), false);
+  assert.equal(sameToken("abc", "abc123"), false);
+  assert.equal(sameToken(null, "abc123"), false);
+  assert.equal(sameToken("", ""), false);
+  assert.equal(sameToken("x", undefined), false);
+});
+
+test("evento do Asaas", () => {
+  assert.deepEqual(
+    parseAsaasEvent({ id: "evt_1", event: "PAYMENT_RECEIVED", payment: { id: "pay_1", subscription: "sub_1", dueDate: "2026-12-10" } }),
+    { id: "evt_1", event: "PAYMENT_RECEIVED", subscriptionId: "sub_1", dueDate: "2026-12-10" }
+  );
+  assert.deepEqual(
+    parseAsaasEvent({ id: "evt_2", event: "SUBSCRIPTION_DELETED", subscription: { id: "sub_9" } }),
+    { id: "evt_2", event: "SUBSCRIPTION_DELETED", subscriptionId: "sub_9", dueDate: null }
+  );
+  assert.equal(parseAsaasEvent({ event: "PAYMENT_RECEIVED" }), null);
+  assert.equal(parseAsaasEvent("lixo"), null);
+  assert.equal(parseAsaasEvent(null), null);
+  assert.equal(parseAsaasEvent({ id: "e", event: "X", payment: { dueDate: "10/12/2026" } }).dueDate, null);
+});
+
+test("CPF e CNPJ", () => {
+  assert.equal(validDocument("529.982.247-25"), "52998224725");
+  assert.equal(validDocument("529.982.247-24"), null);
+  assert.equal(validDocument("111.111.111-11"), null);
+  assert.equal(validDocument("11.222.333/0001-81"), "11222333000181");
+  assert.equal(validDocument("11.222.333/0001-80"), null);
+  assert.equal(validDocument("123"), null);
+});
+
+test("planos", () => {
+  assert.deepEqual([...PLAN_IDS], ["essencial", "pro"]);
+});
