@@ -9,7 +9,7 @@ export async function loadReportInput(restaurantId: string, from: string, to: st
   const end = new Date(`${to}T00:00:00Z`); end.setUTCDate(end.getUTCDate() + 2);
   const [a, b] = [start.toISOString(), end.toISOString()];
 
-  const [mov, sales, red, camp, bal] = await Promise.all([
+  const [mov, sales, red, camp, bal, rev] = await Promise.all([
     supabase.from("stamp_movements").select("customer_id, kind, delta, created_at")
       .eq("restaurant_id", restaurantId).gte("created_at", a).lt("created_at", b).limit(LIMIT),
     supabase.from("sale_qr_codes").select("amount, stamps, used_at")
@@ -18,15 +18,17 @@ export async function loadReportInput(restaurantId: string, from: string, to: st
       .eq("restaurant_id", restaurantId).eq("status", "confirmed").gte("confirmed_at", a).lt("confirmed_at", b).limit(LIMIT),
     supabase.from("campaigns").select("title, channel, sent_at, recipients_count, email_sent, email_failed")
       .eq("restaurant_id", restaurantId).gte("sent_at", a).lt("sent_at", b),
-    supabase.from("stamp_balances").select("customer_id, first_visit_at").eq("restaurant_id", restaurantId).limit(LIMIT)
+    supabase.from("stamp_balances").select("customer_id, first_visit_at").eq("restaurant_id", restaurantId).limit(LIMIT),
+    supabase.rpc("restaurant_reviews", { p_from: a, p_to: b })
   ]);
-  for (const r of [mov, sales, red, camp, bal]) if (r.error) throw r.error;
+  for (const r of [mov, sales, red, camp, bal, rev]) if (r.error) throw r.error;
 
   return {
     movements: mov.data ?? [],
     sales: sales.data ?? [],
     redemptions: red.data ?? [],
     campaigns: camp.data ?? [],
-    firstVisits: bal.data ?? []
+    firstVisits: bal.data ?? [],
+    reviews: ((rev.data ?? []) as { rating: number; created_at: string }[])
   };
 }

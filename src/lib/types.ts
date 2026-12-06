@@ -16,6 +16,8 @@ export interface Profile {
 
 export interface Restaurant {
   id: string;
+  /** link opcional para avaliação no Google (convite a quem dá 4 ou 5) */
+  google_review_url?: string | null;
   owner_id: string;
   /** marca da loja (Fase A): unidades da mesma marca compartilham o programa */
   brand_id: string;

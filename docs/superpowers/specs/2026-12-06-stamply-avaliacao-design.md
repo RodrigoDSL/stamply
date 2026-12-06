@@ -1,7 +1,7 @@
 # Stamply: avaliação pós-visita
 
 Data: 2026-12-06
-Status: aguardando aprovação
+Status: aprovado e implementado (migration 20261206150000_stamply_avaliacoes.sql)
 
 ## 1. Intenção
 

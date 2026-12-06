@@ -121,6 +121,8 @@ export default function Settings() {
     if (problem) return toast.error(problem);
     const cepDigits = onlyDigits(r.cep ?? "");
     if (cepDigits && cepDigits.length !== 8) return toast.error("O CEP precisa ter 8 dígitos.");
+    const google = r.google_review_url?.trim() || null;
+    if (google && !/^https:\/\/\S+$/.test(google)) return toast.error("O link do Google precisa começar com https://");
     setBusy(true);
     const loc = await locate();
     const { error } = await supabase.from("restaurants").update({
@@ -130,6 +132,7 @@ export default function Settings() {
       brand_color: r.brand_color, opening_schedule: r.opening_schedule ?? null,
       // o texto livre vira rótulo gerado a partir da estrutura; sem estrutura, mantém o texto antigo
       opening_hours: r.opening_schedule ? scheduleLabel(r.opening_schedule) || null : r.opening_hours?.trim() || null,
+      google_review_url: google,
       timezone: r.timezone, is_active: r.is_active
     }).eq("id", r.id);
     setBusy(false);
@@ -220,6 +223,9 @@ export default function Settings() {
             <Field label="Cidade" htmlFor="sct"><input id="sct" className="input" value={r.city ?? ""} onChange={(e) => set("city", e.target.value)} /></Field>
             <Field label="Telefone / WhatsApp" htmlFor="sp"><input id="sp" className="input" type="tel" value={r.phone ?? ""} onChange={(e) => set("phone", e.target.value)} /></Field>
             <Field label="Instagram" htmlFor="si"><input id="si" className="input" placeholder="@sualoja" value={r.instagram ?? ""} onChange={(e) => set("instagram", e.target.value)} /></Field>
+            <Field label="Link de avaliação no Google" htmlFor="sg" hint="Opcional. Clientes que derem 4 ou 5 estrelas são convidados a avaliar lá também.">
+              <input id="sg" className="input" type="url" inputMode="url" placeholder="https://g.page/r/.../review" maxLength={500} value={r.google_review_url ?? ""} onChange={(e) => set("google_review_url", e.target.value)} />
+            </Field>
             <Field label="Fuso horário (relatórios)" htmlFor="stz">
               <select id="stz" className="input" value={r.timezone} onChange={(e) => set("timezone", e.target.value)}>
                 {[...new Set([r.timezone, ...TIMEZONES])].map((t) => <option key={t} value={t}>{t.replace("America/", "").replace("_", " ")}</option>)}

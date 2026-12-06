@@ -9,7 +9,9 @@ import { loadHistory } from "@/lib/customerData";
 import { useLoad } from "@/lib/useLoad";
 import { cn, plural } from "@/lib/format";
 import type { Movement } from "@/lib/types";
-import { EmptyState, Page, Segmented, Skeleton } from "@/components/ui";
+import { EmptyState, Page, Segmented, Sheet, Skeleton } from "@/components/ui";
+import { ReviewPrompt } from "@/components/ReviewPrompt";
+import { rpc } from "@/lib/supabase";
 import { Photo } from "@/components/Photo";
 
 type Filter = "all" | "earn" | "redeem";
@@ -18,6 +20,9 @@ export default function History() {
   const { user } = useAuth();
   const [f, setF] = useState<Filter>("all");
   const { data, loading } = useLoad(() => loadHistory(user!.id), [user?.id]);
+  // visitas dos últimos 7 dias ainda sem avaliação
+  const reviewable = useLoad(async () => new Set((await rpc<{ movement_id: string }[]>("my_reviewable_visits")).map((v) => v.movement_id)), [user?.id]);
+  const [reviewing, setReviewing] = useState<Movement | null>(null);
 
   const groups = useMemo(() => {
     // aniversário conta como selo ganho no filtro
@@ -109,6 +114,11 @@ export default function History() {
                         {m.kind === "earn" ? "Selos ganhos" : m.kind === "birthday" ? "Presente de aniversário 🎂" : `Resgatado em ${m.restaurants?.name ?? "loja"}`} · {format(new Date(m.created_at), "HH:mm")}
                       </p>
                     </div>
+                    {m.kind === "earn" && reviewable.data?.has(m.id) && (
+                      <button type="button" onClick={() => setReviewing(m)} className="rounded-xl bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-700">
+                        Avaliar visita
+                      </button>
+                    )}
                     <span className={cn("font-display text-lg font-bold tabular-nums", m.delta > 0 ? "text-brand-600" : "text-ink-500")}>
                       {m.delta > 0 ? `+${m.delta}` : m.delta}
                     </span>
@@ -119,6 +129,13 @@ export default function History() {
           ))
         )}
       </div>
+
+      <Sheet open={!!reviewing} onClose={() => setReviewing(null)} title="Avaliar visita">
+        {reviewing && (
+          <ReviewPrompt key={reviewing.id} tone="card" movementId={reviewing.id} restaurantName={reviewing.restaurants?.name ?? "a loja"}
+            onDone={() => reviewable.reload(true)} onSkip={() => setReviewing(null)} />
+        )}
+      </Sheet>
     </Page>
   );
 }

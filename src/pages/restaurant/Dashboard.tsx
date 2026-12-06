@@ -6,6 +6,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { loadNames, loadProgram, loadRewards, loadStats, WEEKDAYS } from "@/lib/restaurantData";
 import { useLoad } from "@/lib/useLoad";
+import { ReviewsCard } from "@/components/ReviewsCard";
 import { ago, change, dayLabel, num, pct } from "@/lib/format";
 import type { Movement } from "@/lib/types";
 import { Button, EmptyState, Page, PageHeader, Segmented, Skeleton } from "@/components/ui";
@@ -138,6 +139,7 @@ export default function Dashboard() {
         </div>
 
         <div className="space-y-6">
+          {restaurant && <ReviewsCard restaurantId={restaurant.id} />}
           <section className="card p-5 sm:p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2"><Activity className="h-5 w-5 text-brand-500" /><h2 className="text-lg font-bold">Atividade recente</h2></div>

@@ -47,6 +47,12 @@ const input = {
     { customer_id: "ana", first_visit_at: "2026-01-10T12:00:00Z" },
     { customer_id: "bia", first_visit_at: "2026-06-02T16:00:00Z" },
     { customer_id: "dani", first_visit_at: "2026-06-03T02:00:00Z" }
+  ],
+  reviews: [
+    { rating: 5, created_at: "2026-06-01T16:00:00Z" },
+    { rating: 4, created_at: "2026-06-01T17:00:00Z" },
+    { rating: 2, created_at: "2026-06-02T16:00:00Z" },
+    { rating: 1, created_at: "2026-05-20T16:00:00Z" } // fora do período
   ]
 };
 
@@ -55,7 +61,8 @@ test("totais do período", () => {
   assert.deepEqual(r.totals, {
     stampsEarned: 5, birthdayStamps: 3, visits: 4, salesCount: 2, salesAmount: 35.5,
     activeCustomers: 3, newCustomers: 2, returningCustomers: 1,
-    redemptions: 3, stampsRedeemed: 18, campaignsSent: 1, campaignRecipients: 10
+    redemptions: 3, stampsRedeemed: 18, campaignsSent: 1, campaignRecipients: 10,
+    reviews: 3, avgRating: 3.7
   });
 });
 
@@ -78,10 +85,11 @@ test("período sem dados não quebra", () => {
   const r = buildReport({ movements: [], sales: [], redemptions: [], campaigns: [], firstVisits: [] }, "2026-06-01", "2026-06-01", TZ);
   assert.equal(r.totals.activeCustomers, 0);
   assert.equal(r.days.length, 1);
+  assert.equal(r.totals.avgRating, null);
 });
 
 test("CSV diário em formato brasileiro", () => {
   const c = dailyCsv(buildReport(input, "2026-06-01", "2026-06-01", TZ));
-  assert.deepEqual(c.headers, ["Dia", "Visitas", "Selos", "Resgates", "Vendas (R$)"]);
-  assert.deepEqual(c.rows, [["01/06/2026", 1, 2, 1, "35,50"]]);
+  assert.deepEqual(c.headers, ["Dia", "Visitas", "Selos", "Resgates", "Vendas (R$)", "Avaliações", "Nota média"]);
+  assert.deepEqual(c.rows, [["01/06/2026", 1, 2, 1, "35,50", 2, "4,5"]]);
 });

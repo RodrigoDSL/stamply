@@ -85,6 +85,11 @@ export default function Reports() {
               <StatCard index={2} icon={<Receipt className="h-5 w-5" />} label="Vendas com QR" value={brl(t.salesAmount)} hint={`${num(t.salesCount)} vendas (valor informado no QR)`} />
               <StatCard index={3} tone="ink" icon={<Gift className="h-5 w-5" />} label="Resgates" value={num(t.redemptions)} hint={`${num(t.stampsRedeemed)} selos usados`} />
             </div>
+            <p className="text-sm text-ink-500">
+              {t.reviews
+                ? <>Nota média das visitas: <b className="text-ink-800">{t.avgRating!.toFixed(1).replace(".", ",")} ★</b> em {num(t.reviews)} {t.reviews === 1 ? "avaliação" : "avaliações"}</>
+                : "Sem avaliações de visita no período."}
+            </p>
 
             <section className="card p-5 sm:p-6">
               <h3 className="mb-4 font-bold">Visitas por dia</h3>

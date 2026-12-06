@@ -11,9 +11,11 @@ export type ReportInput = {
   campaigns: { title: string; channel: string; sent_at: string | null; recipients_count: number; email_sent?: number | null; email_failed?: number | null }[];
   /** primeira visita de cada cliente na loja (stamp_balances.first_visit_at) */
   firstVisits: { customer_id: string; first_visit_at: string | null }[];
+  /** avaliações pós-visita do período (opcional) */
+  reviews?: { rating: number; created_at: string }[];
 };
 
-export type DayRow = { day: string; stamps: number; visits: number; redemptions: number; sales: number };
+export type DayRow = { day: string; stamps: number; visits: number; redemptions: number; sales: number; ratingSum: number; ratingCount: number };
 
 export type Report = {
   from: string;
@@ -31,6 +33,9 @@ export type Report = {
     stampsRedeemed: number;
     campaignsSent: number;
     campaignRecipients: number;
+    reviews: number;
+    /** média das notas no período, com 1 casa (null sem avaliações) */
+    avgRating: number | null;
   };
   days: DayRow[];
   topRewards: { name: string; count: number }[];
@@ -74,7 +79,7 @@ export function buildReport(input: ReportInput, from: string, to: string, timeZo
     const d = dayIn(iso, timeZone);
     return d >= from && d <= to;
   };
-  const days = new Map<string, DayRow>(daysBetween(from, to).map((day) => [day, { day, stamps: 0, visits: 0, redemptions: 0, sales: 0 }]));
+  const days = new Map<string, DayRow>(daysBetween(from, to).map((day) => [day, { day, stamps: 0, visits: 0, redemptions: 0, sales: 0, ratingSum: 0, ratingCount: 0 }]));
 
   let stampsEarned = 0, birthdayStamps = 0, visits = 0;
   const active = new Set<string>();
@@ -107,6 +112,14 @@ export function buildReport(input: ReportInput, from: string, to: string, timeZo
     rewards.set(r.reward_name, (rewards.get(r.reward_name) ?? 0) + 1);
   }
 
+  let ratingSum = 0, reviews = 0;
+  for (const v of input.reviews ?? []) {
+    if (!inRange(v.created_at)) continue;
+    const row = days.get(dayIn(v.created_at, timeZone))!;
+    row.ratingSum += v.rating; row.ratingCount += 1;
+    ratingSum += v.rating; reviews += 1;
+  }
+
   const first = new Map(input.firstVisits.map((f) => [f.customer_id, f.first_visit_at]));
   let newCustomers = 0;
   for (const c of active) {
@@ -127,7 +140,9 @@ export function buildReport(input: ReportInput, from: string, to: string, timeZo
       activeCustomers: active.size, newCustomers, returningCustomers: active.size - newCustomers,
       redemptions, stampsRedeemed,
       campaignsSent: campaigns.length,
-      campaignRecipients: campaigns.reduce((a, c) => a + c.recipients, 0)
+      campaignRecipients: campaigns.reduce((a, c) => a + c.recipients, 0),
+      reviews,
+      avgRating: reviews ? Math.round((ratingSum / reviews) * 10) / 10 : null
     },
     days: [...days.values()],
     topRewards: [...rewards].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 5),
@@ -139,7 +154,8 @@ export function buildReport(input: ReportInput, from: string, to: string, timeZo
 export function dailyCsv(r: Report): { headers: string[]; rows: (string | number)[][] } {
   const brl = (n: number) => n.toFixed(2).replace(".", ",");
   return {
-    headers: ["Dia", "Visitas", "Selos", "Resgates", "Vendas (R$)"],
-    rows: r.days.map((d) => [d.day.split("-").reverse().join("/"), d.visits, d.stamps, d.redemptions, brl(d.sales)])
+    headers: ["Dia", "Visitas", "Selos", "Resgates", "Vendas (R$)", "Avaliações", "Nota média"],
+    rows: r.days.map((d) => [d.day.split("-").reverse().join("/"), d.visits, d.stamps, d.redemptions, brl(d.sales),
+      d.ratingCount, d.ratingCount ? (d.ratingSum / d.ratingCount).toFixed(1).replace(".", ",") : ""])
   };
 }

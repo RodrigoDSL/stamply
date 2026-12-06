@@ -11,6 +11,7 @@ import { StampGrid } from "@/components/StampGrid";
 import { Confetti, SuccessMark } from "@/components/Celebrate";
 import { PushPrompt } from "@/components/PushPrompt";
 import { InstallInvite } from "@/components/InstallApp";
+import { ReviewPrompt } from "@/components/ReviewPrompt";
 import { useAuth } from "@/auth/AuthProvider";
 import { notifyRewardUnlocked } from "@/lib/push";
 
@@ -154,6 +155,9 @@ export default function Scan() {
                     ) : st.r.next_reward ? (
                       <p className="mt-1 text-center text-sm text-ink-500">{faltam(st.r.next_reward.missing)} para {st.r.next_reward.name}</p>
                     ) : null}
+                    <div className="mt-4">
+                      <ReviewPrompt restaurantId={st.r.restaurant.id} restaurantName={st.r.restaurant.name} />
+                    </div>
                   </div>
                 </div>
               </div>
