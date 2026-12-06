@@ -38,3 +38,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Regras de negócio e concorrência
         run: bash supabase/tests/run.sh
+
+  funcoes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Tipos das Edge Functions
+        run: deno check supabase/functions/*/index.ts

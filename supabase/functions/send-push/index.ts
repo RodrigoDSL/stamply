@@ -12,13 +12,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { deliverAll, sendPush, type VapidKeys } from "../_shared/webpush.ts";
-import { alreadySentToday, canRestaurantMessage } from "../_shared/pushRules.ts";
+import { alreadySentToday, canRestaurantMessage, clean, safePath } from "../_shared/pushRules.ts";
 
 type Body = { customer_id?: string; restaurant_id?: string; title?: string; body?: string; url?: string };
 
-const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-// só caminhos do próprio app, para o clique na notificação não levar a site externo
-const safePath = (v: unknown) => (typeof v === "string" && /^\/(?!\/)[\w\-./?=&%#]*$/.test(v) ? v : "/app/avisos");
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

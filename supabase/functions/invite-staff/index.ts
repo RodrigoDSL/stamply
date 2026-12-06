@@ -2,7 +2,7 @@
 // A chave de serviço (SUPABASE_SERVICE_ROLE_KEY) é fornecida pelo Supabase às funções; nunca vai para o app.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { normalizeEmail } from "../_shared/staffRules.ts";
+import { isExistingAccountError, normalizeEmail } from "../_shared/staffRules.ts";
 
 const MAX_ACTIVE_STAFF = 20;
 
@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
       redirectTo: appUrl ? `${appUrl}/redefinir-senha?tipo=restaurant` : undefined
     });
     // quem já tem conta não recebe convite do Supabase: entra com a conta atual e o vínculo é feito no login
-    const existing = !!invErr && /already|registered|exists/i.test(invErr.message);
+    const existing = isExistingAccountError(invErr);
     if (invErr && !existing) {
       await admin.from("restaurant_staff").delete().eq("restaurant_id", rid).eq("email", email).is("user_id", null);
       throw invErr;

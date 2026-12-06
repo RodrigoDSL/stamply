@@ -31,3 +31,9 @@ export function alreadySentToday(sentAt: readonly string[], now: Date, timeZone:
 export function canRestaurantMessage(c: { optIn: boolean | null | undefined; hasBalance: boolean }): boolean {
   return c.optIn === true && c.hasBalance;
 }
+
+/** Texto do usuário: só string, sem espaços nas pontas, cortado em `max`. */
+export const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** Só caminhos do próprio app, para o clique na notificação não levar a site externo. */
+export const safePath = (v: unknown) => (typeof v === "string" && /^\/(?!\/)[\w\-./?=&%#]*$/.test(v) ? v : "/app/avisos");

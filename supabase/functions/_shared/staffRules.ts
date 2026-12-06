@@ -7,3 +7,7 @@ export function normalizeEmail(v: unknown): string | null {
   if (e.length > 254) return null;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null;
 }
+
+/** Erro do convite do Supabase que significa "essa pessoa já tem conta" (não é falha). */
+export const isExistingAccountError = (err: { message?: string } | null | undefined) =>
+  !!err && /already|registered|exists/i.test(err.message ?? "");
