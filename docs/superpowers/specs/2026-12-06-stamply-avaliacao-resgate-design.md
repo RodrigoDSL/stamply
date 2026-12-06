@@ -1,7 +1,7 @@
 # Stamply: avaliação depois do resgate
 
 Data: 2026-12-06
-Status: aguardando aprovação
+Status: aprovado e implementado (migration 20261206150000_stamply_avaliacoes.sql, reescrita para o resgate)
 
 Trabalho parado até este desenho ser aprovado. A migração `20261206150000_stamply_avaliacoes.sql` (avaliação pós-visita, já no repositório) **não** deve ir para o projeto Supabase antes disso. Depois da aprovação, ela é ajustada ou trocada conforme as decisões abaixo.
 

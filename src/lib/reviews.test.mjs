@@ -1,7 +1,7 @@
 // Rodar: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { reviewStats, showGoogleInvite } from "./reviews.ts";
+import { canEditReply, reviewStats, showGoogleInvite } from "./reviews.ts";
 
 const NOW = new Date("2026-12-06T12:00:00Z");
 const ago = (d) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
@@ -37,4 +37,18 @@ test("convite ao Google só com nota 4 ou 5 e link https", () => {
   assert.equal(showGoogleInvite(5, null), false);
   assert.equal(showGoogleInvite(5, "http://g.page"), false);
   assert.equal(showGoogleInvite(5, "javascript:alert(1)"), false);
+});
+
+test("média por recompensa", () => {
+  const rows = [
+    { ...r(5, 1), reward_name: "Café" }, { ...r(4, 2), reward_name: "Café" }, { ...r(2, 3), reward_name: "Bolo" },
+    { ...r(1, 40), reward_name: "Bolo" } // fora dos 30 dias
+  ];
+  assert.deepEqual(reviewStats(rows, NOW).byReward, [{ name: "Café", avg: 4.5, count: 2 }, { name: "Bolo", avg: 2, count: 1 }]);
+});
+
+test("resposta: editável por 24 h a partir da primeira", () => {
+  assert.equal(canEditReply(null, NOW), true);
+  assert.equal(canEditReply(new Date(NOW.getTime() - 23 * 3_600_000).toISOString(), NOW), true);
+  assert.equal(canEditReply(new Date(NOW.getTime() - 25 * 3_600_000).toISOString(), NOW), false);
 });

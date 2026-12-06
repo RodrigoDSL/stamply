@@ -1,7 +1,7 @@
 # Stamply: avaliação pós-visita
 
 Data: 2026-12-06
-Status: em espera (não publicar a migration 20261206150000_stamply_avaliacoes.sql; ver 2026-12-06-stamply-avaliacao-resgate-design.md)
+Status: substituído por 2026-12-06-stamply-avaliacao-resgate-design.md (a avaliação passou a ser do resgate, não da visita)
 
 ## 1. Intenção
 

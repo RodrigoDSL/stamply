@@ -12,6 +12,7 @@ import type { Redemption } from "@/lib/types";
 import { Button, EmptyState, Page, Spinner } from "@/components/ui";
 import { Countdown } from "@/components/Countdown";
 import { Confetti, SuccessMark } from "@/components/Celebrate";
+import { ReviewPrompt } from "@/components/ReviewPrompt";
 
 type Row = Redemption & { restaurants: { name: string; brand_color: string; slug: string } | null };
 
@@ -105,6 +106,9 @@ export default function RedeemScreen() {
             <div className="coupon-edge mx-auto mt-6 max-w-sm bg-white px-6 py-5 text-sm text-ink-500">
               <p>{plural(row.stamps_cost, "selo descontado", "selos descontados")} · {when(row.confirmed_at)}</p>
               {balance !== null && <p className="mt-1 font-semibold text-ink-700">Saldo atual: {plural(balance, "selo", "selos")}</p>}
+            </div>
+            <div className="mx-auto mt-6 max-w-sm text-left">
+              <ReviewPrompt redemptionId={row.id} rewardName={row.reward_name} verify />
             </div>
             <Link to="/app/selos" className="mt-8 inline-flex min-h-[50px] items-center rounded-2xl bg-ink-800 px-6 font-semibold text-white">Ver meus selos</Link>
           </motion.div>

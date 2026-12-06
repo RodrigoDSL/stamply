@@ -7,30 +7,32 @@ import { cn } from "@/lib/format";
 import { showGoogleInvite } from "@/lib/reviews";
 import { Button } from "@/components/ui";
 
-type Visit = { movement_id: string; restaurant_id: string; restaurant_name: string; created_at: string };
+type Reviewable = { redemption_id: string; restaurant_id: string; restaurant_name: string; reward_name: string; confirmed_at: string };
 type SubmitRes = { ok: true; google_review_url: string | null } | { ok: false; error: string };
 
 const ERRORS: Record<string, string> = {
-  already_reviewed: "Você já avaliou esta visita.",
-  expired: "O prazo para avaliar esta visita acabou (7 dias).",
-  not_found: "Visita não encontrada.",
+  already_reviewed: "Você já avaliou este resgate.",
+  expired: "O prazo para avaliar este resgate acabou (7 dias).",
+  not_found: "Resgate não encontrado.",
+  daily_limit: "Você já avaliou esta loja hoje. Tente de novo amanhã.",
+  own_store: "Quem trabalha na loja não avalia a própria loja.",
   invalid_rating: "Escolha de 1 a 5 estrelas.",
   comment_too_long: "O comentário pode ter até 280 caracteres."
 };
 
 /**
- * "Como foi sua visita?" — 5 estrelas, comentário opcional e convite ao Google (nota 4 ou 5).
- * Recebe a visita (movementId) ou procura a mais recente da loja (restaurantId), logo depois do selo.
+ * "Como estava o seu Café grátis?" — 5 estrelas, comentário opcional e convite ao Google (nota 4 ou 5).
+ * Avalia um resgate confirmado. Com `verify`, só aparece se o resgate ainda puder ser avaliado.
  */
-export function ReviewPrompt({ movementId, restaurantId, restaurantName, onDone, onSkip, tone = "light" }: {
-  movementId?: string;
-  restaurantId?: string;
-  restaurantName: string;
+export function ReviewPrompt({ redemptionId, rewardName, verify = false, onDone, onSkip, tone = "light" }: {
+  redemptionId: string;
+  rewardName: string;
+  verify?: boolean;
   onDone?: () => void;
   onSkip?: () => void;
   tone?: "light" | "card";
 }) {
-  const [visit, setVisit] = useState<string | null>(movementId ?? null);
+  const [allowed, setAllowed] = useState(!verify);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [anonymous, setAnonymous] = useState(false);
@@ -39,22 +41,21 @@ export function ReviewPrompt({ movementId, restaurantId, restaurantName, onDone,
   const [skipped, setSkipped] = useState(false);
 
   useEffect(() => {
-    if (movementId || !restaurantId) return;
+    if (!verify) return;
     let alive = true;
-    rpc<Visit[]>("my_reviewable_visits").then((list) => {
-      if (!alive || !Array.isArray(list)) return;
-      setVisit(list.find((v) => v.restaurant_id === restaurantId)?.movement_id ?? null);
+    rpc<Reviewable[]>("my_reviewable_redemptions").then((list) => {
+      if (alive && Array.isArray(list)) setAllowed(list.some((v) => v.redemption_id === redemptionId));
     }, () => undefined);
     return () => { alive = false; };
-  }, [movementId, restaurantId]);
+  }, [verify, redemptionId]);
 
-  if (!visit || skipped) return null;
+  if (!allowed || skipped) return null;
 
   const send = async () => {
     if (!rating) return toast.error("Escolha de 1 a 5 estrelas.");
     setBusy(true);
     try {
-      const r = await rpc<SubmitRes>("submit_review", { p_movement_id: visit, p_rating: rating, p_comment: comment.trim() || null, p_anonymous: anonymous });
+      const r = await rpc<SubmitRes>("submit_review", { p_redemption_id: redemptionId, p_rating: rating, p_comment: comment.trim() || null, p_anonymous: anonymous });
       if (!r.ok) return toast.error(ERRORS[r.error] ?? "Não foi possível enviar a avaliação.");
       setDone({ google: r.google_review_url });
       onDone?.();
@@ -83,8 +84,8 @@ export function ReviewPrompt({ movementId, restaurantId, restaurantName, onDone,
 
   return (
     <div className={box}>
-      <p className="text-center font-semibold">Como foi sua visita em {restaurantName}?</p>
-      <div className="mt-2 flex justify-center gap-1" role="radiogroup" aria-label="Nota da visita">
+      <p className="text-center font-semibold">Como estava o seu {rewardName}?</p>
+      <div className="mt-2 flex justify-center gap-1" role="radiogroup" aria-label="Nota da recompensa">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} ${n === 1 ? "estrela" : "estrelas"}`}
             onClick={() => setRating(n)} className="grid h-11 w-11 place-items-center rounded-xl">

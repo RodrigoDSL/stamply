@@ -11,7 +11,7 @@ import { cn, plural } from "@/lib/format";
 import type { Movement } from "@/lib/types";
 import { EmptyState, Page, Segmented, Sheet, Skeleton } from "@/components/ui";
 import { ReviewPrompt } from "@/components/ReviewPrompt";
-import { rpc } from "@/lib/supabase";
+import { rpc, supabase } from "@/lib/supabase";
 import { Photo } from "@/components/Photo";
 
 type Filter = "all" | "earn" | "redeem";
@@ -20,8 +20,18 @@ export default function History() {
   const { user } = useAuth();
   const [f, setF] = useState<Filter>("all");
   const { data, loading } = useLoad(() => loadHistory(user!.id), [user?.id]);
-  // visitas dos últimos 7 dias ainda sem avaliação
-  const reviewable = useLoad(async () => new Set((await rpc<{ movement_id: string }[]>("my_reviewable_visits")).map((v) => v.movement_id)), [user?.id]);
+  // resgates confirmados nos últimos 7 dias ainda sem avaliação, e as avaliações já feitas (com a resposta da loja)
+  const reviewable = useLoad(async () => {
+    const [list, mine] = await Promise.all([
+      rpc<{ redemption_id: string }[]>("my_reviewable_redemptions"),
+      supabase.from("reward_reviews").select("redemption_id, rating, reply")
+    ]);
+    if (mine.error) throw mine.error;
+    return {
+      open: new Set(list.map((v) => v.redemption_id)),
+      done: new Map((mine.data ?? []).map((r) => [r.redemption_id as string, r as { rating: number; reply: string | null }]))
+    };
+  }, [user?.id]);
   const [reviewing, setReviewing] = useState<Movement | null>(null);
 
   const groups = useMemo(() => {
@@ -113,10 +123,19 @@ export default function History() {
                       <p className="truncate text-sm text-ink-400">
                         {m.kind === "earn" ? "Selos ganhos" : m.kind === "birthday" ? "Presente de aniversário 🎂" : `Resgatado em ${m.restaurants?.name ?? "loja"}`} · {format(new Date(m.created_at), "HH:mm")}
                       </p>
+                      {m.redemption_id && reviewable.data?.done.get(m.redemption_id) && (() => {
+                        const rv = reviewable.data!.done.get(m.redemption_id!)!;
+                        return (
+                          <div className="mt-1 text-sm">
+                            <p className="text-amber-500" aria-label={`Sua nota: ${rv.rating} de 5`}>{"★".repeat(rv.rating)}<span className="text-ink-200">{"★".repeat(5 - rv.rating)}</span></p>
+                            {rv.reply && <p className="mt-1 rounded-xl bg-ink-50 px-3 py-2 text-ink-600"><b>Resposta da loja:</b> {rv.reply}</p>}
+                          </div>
+                        );
+                      })()}
                     </div>
-                    {m.kind === "earn" && reviewable.data?.has(m.id) && (
+                    {m.kind === "redeem" && m.redemption_id && reviewable.data?.open.has(m.redemption_id) && (
                       <button type="button" onClick={() => setReviewing(m)} className="rounded-xl bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-700">
-                        Avaliar visita
+                        Avaliar
                       </button>
                     )}
                     <span className={cn("font-display text-lg font-bold tabular-nums", m.delta > 0 ? "text-brand-600" : "text-ink-500")}>
@@ -130,9 +149,9 @@ export default function History() {
         )}
       </div>
 
-      <Sheet open={!!reviewing} onClose={() => setReviewing(null)} title="Avaliar visita">
-        {reviewing && (
-          <ReviewPrompt key={reviewing.id} tone="card" movementId={reviewing.id} restaurantName={reviewing.restaurants?.name ?? "a loja"}
+      <Sheet open={!!reviewing} onClose={() => setReviewing(null)} title="Avaliar resgate">
+        {reviewing?.redemption_id && (
+          <ReviewPrompt key={reviewing.id} tone="card" redemptionId={reviewing.redemption_id} rewardName={reviewing.redemptions?.reward_name ?? "prêmio"}
             onDone={() => reviewable.reload(true)} onSkip={() => setReviewing(null)} />
         )}
       </Sheet>

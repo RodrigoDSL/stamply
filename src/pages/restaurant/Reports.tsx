@@ -87,8 +87,8 @@ export default function Reports() {
             </div>
             <p className="text-sm text-ink-500">
               {t.reviews
-                ? <>Nota média das visitas: <b className="text-ink-800">{t.avgRating!.toFixed(1).replace(".", ",")} ★</b> em {num(t.reviews)} {t.reviews === 1 ? "avaliação" : "avaliações"}</>
-                : "Sem avaliações de visita no período."}
+                ? <>Nota média dos resgates: <b className="text-ink-800">{t.avgRating!.toFixed(1).replace(".", ",")} ★</b> em {num(t.reviews)} {t.reviews === 1 ? "avaliação" : "avaliações"}</>
+                : "Sem avaliações de resgate no período."}
             </p>
 
             <section className="card p-5 sm:p-6">
