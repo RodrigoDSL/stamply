@@ -68,6 +68,17 @@ describe("Descobrir (novo)", () => {
     expect(within(places).queryByRole("article", { name: "Burguer King" })).toBeNull();
   });
 
+  it("rascunho da busca volta ao remontar a tela (ex.: o navegador recarregou a aba)", async () => {
+    sessionStorage.clear();
+    const first = open();
+    await screen.findByRole("region", { name: /Lugares/ });
+    await userEvent.type(screen.getByRole("searchbox", { name: "Buscar loja ou recompensa" }), "corte");
+    first.unmount();
+    open();
+    expect((await screen.findByRole("searchbox", { name: "Buscar loja ou recompensa" }) as HTMLInputElement).value).toBe("corte");
+    sessionStorage.clear();
+  });
+
   it("filtro de categoria usa a categoria do sistema", async () => {
     open();
     await userEvent.click(await screen.findByRole("button", { name: "Barbearias" }));

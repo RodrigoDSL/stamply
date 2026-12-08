@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useDraft } from "@/lib/useDraft";
 import { AnimatePresence, motion } from "framer-motion";
 import { Gift, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,7 +27,8 @@ export default function Rewards() {
   const rewards = useLoad(() => (prog.data ? loadRewards(prog.data.id) : Promise.resolve([] as Reward[])), [prog.data?.id]);
   const [p, setP] = useState<Program | null>(null);
   const [savingP, setSavingP] = useState(false);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  // rascunho da recompensa aberta sobrevive a trocar de aba ou recarregar; sai ao salvar ou fechar
+  const [draft, setDraft] = useDraft<Draft | null>("recompensa", null);
   const [savingR, setSavingR] = useState(false);
   const [preview, setPreview] = useState(6);
   const [uploading, setUploading] = useState(false);

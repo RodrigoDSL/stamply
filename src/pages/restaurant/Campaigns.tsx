@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useDraft } from "@/lib/useDraft";
 import { ChallengesSection } from "@/components/ChallengesSection";
 import { AnimatePresence, motion } from "framer-motion";
 import { BarChart3, CalendarDays, Mail, Megaphone, MessageCircle, Pencil, Plus, Send, Smartphone, Sparkles, Target, Trash2, Wand2 } from "lucide-react";
@@ -42,7 +43,8 @@ export function emailSummary(c: Pick<Campaign, "email_sent" | "email_failed" | "
 
 export default function Campaigns() {
   const { restaurant } = useAuth();
-  const [draft, setDraft] = useState<Draft | null>(null);
+  // rascunho da campanha/mensagem aberta sobrevive a trocar de aba ou recarregar; sai ao salvar ou fechar
+  const [draft, setDraft] = useDraft<Draft | null>("campanha", null);
   const [sending, setSending] = useState<Campaign | null>(null);
   // vindo de Clientes ("Chamar de volta"): abre uma campanha já com o público escolhido
   const [params, setParams] = useSearchParams();
@@ -139,7 +141,7 @@ export default function Campaigns() {
       </section>
 
       <Sheet open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? "Editar campanha" : draft?.source === "ai" ? "Campanha sugerida pela IA" : "Nova campanha"} wide>
-        {draft && <CampaignForm draft={draft} onDone={() => { setDraft(null); list.reload(true); }} />}
+        {draft && <CampaignForm draft={draft} onChange={setDraft} onDone={() => { setDraft(null); list.reload(true); }} />}
       </Sheet>
       <Sheet open={!!sending} onClose={() => setSending(null)} title="Enviar campanha" wide>
         {sending && <SendFlow c={sending} onDone={() => { setSending(null); list.reload(true); }} />}
@@ -294,9 +296,10 @@ function AiPanel({ onUse }: { onUse: (s: AiSuggestion) => void }) {
 }
 
 /* ---------------- Formulário ---------------- */
-function CampaignForm({ draft, onDone }: { draft: Draft; onDone: () => void }) {
+function CampaignForm({ draft, onChange, onDone }: { draft: Draft; onChange: (d: Draft) => void; onDone: () => void }) {
   const { restaurant } = useAuth();
-  const [d, setD] = useState(draft);
+  const [d, setDLocal] = useState(draft);
+  const setD = (v: Draft) => { setDLocal(v); onChange(v); };
   const [busy, setBusy] = useState(false);
   const [count, setCount] = useState<number | null>(null);
 

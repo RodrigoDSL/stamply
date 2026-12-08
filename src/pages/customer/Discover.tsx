@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useDraft } from "@/lib/useDraft";
 import { Link, useOutletContext } from "react-router-dom";
 import { Bell, ChevronRight, Clock, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Star, Store } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -33,7 +34,7 @@ export default function Discover() {
   const { user, profile } = useAuth();
   const { unread } = useOutletContext<CustomerOutlet>();
   const { data, loading, error, reload } = useLoad(() => loadStores(user!.id), [user?.id]);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useDraft("descobrir-busca", "");
   const [cat, setCat] = useState<CategoryId | typeof ALL>(ALL);
   const [allPrizes, setAllPrizes] = useState(false);
   const [origin, setOrigin] = useState<Origin | null>(null);

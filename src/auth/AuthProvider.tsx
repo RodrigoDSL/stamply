@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { Profile, Restaurant, Role } from "@/lib/types";
@@ -37,6 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
+  // conta já carregada: o Supabase repete SIGNED_IN ao voltar para a aba; só outra conta pede recarga com carregador
+  const loadedUser = useRef<string | null | undefined>(undefined);
 
   const load = useCallback(async (s: Session | null) => {
     if (!s) {
@@ -76,15 +78,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
+      loadedUser.current = data.session?.user.id ?? null;
       load(data.session);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+      const id = s?.user.id ?? null;
+      // fora do callback para não travar o cliente de auth
+      if (event === "SIGNED_OUT" || (event === "SIGNED_IN" && id !== loadedUser.current)) {
+        // entrou outra pessoa ou saiu: papel e perfil mudam, então mostra o carregador
+        loadedUser.current = id;
         setLoading(true);
-        // fora do callback para não travar o cliente de auth
+        setTimeout(() => load(s), 0);
+      } else if (event === "USER_UPDATED") {
+        // nome/e-mail mudou: recarrega em segundo plano, sem tirar a tela
         setTimeout(() => load(s), 0);
       }
+      // SIGNED_IN da mesma conta (volta para a aba) e TOKEN_REFRESHED: só a sessão, em silêncio
     });
     return () => sub.subscription.unsubscribe();
   }, [load]);

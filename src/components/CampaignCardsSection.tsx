@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useDraft } from "@/lib/useDraft";
 import { Pencil, Plus, Stamp } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
@@ -26,7 +27,8 @@ export function CampaignCardsSection() {
     if (error) throw error;
     return (data ?? []) as StampCampaign[];
   }, [restaurant?.id]);
-  const [d, setD] = useState<Draft | null>(null);
+  // rascunho da cartela aberta sobrevive a trocar de aba ou recarregar; sai ao salvar ou fechar
+  const [d, setD] = useDraft<Draft | null>("cartela", null);
   const [busy, setBusy] = useState(false);
 
   const edit = (c: StampCampaign) => setD({

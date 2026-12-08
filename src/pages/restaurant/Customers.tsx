@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useDraft } from "@/lib/useDraft";
 import { Link } from "react-router-dom";
 import { returnPanel, segmentOf, SEGMENT_ORDER, SEGMENTS, type Segment } from "@/lib/segments";
 import { Download, Gift, Mail, Phone, Search, Star, Users } from "lucide-react";
@@ -16,7 +17,7 @@ type Sort = "recent" | "stamps" | "visits" | "name";
 
 export default function Customers() {
   const { restaurant } = useAuth();
-  const [q, setQ] = useState("");
+  const [q, setQ] = useDraft("clientes-busca", "");
   const [sort, setSort] = useState<Sort>("recent");
   const [tier, setTier] = useState<Tier | "">("");
   const [seg, setSeg] = useState<Segment | "">("");
