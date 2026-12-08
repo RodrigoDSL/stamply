@@ -3,9 +3,23 @@
 @tailwind utilities;
 
 @layer base {
+  /* Tokens do manual. Claro: fundo F2F4F8, card FFF, texto 1F2A44, apoio 4B5670, borda E3E7EF */
+  :root {
+    --c-bg: 242 244 248; --c-card: 255 255 255; --c-subtle: 242 244 248; --c-fg: 31 42 68; --c-muted: 75 86 112;
+    --c-line: 227 231 239; --c-accent: 184 86 0; --c-ok: 4 120 87; --c-bad: 185 28 28; --c-head: 31 42 68;
+    --c-dot: rgba(255, 255, 255, .13); --c-page-dot: rgba(31, 42, 68, .06);
+    color-scheme: light;
+  }
+  /* Escuro: fundo 0D1322, card 1F2A44, texto FFF, apoio B8C2D6, borda 2B3754 */
+  .dark {
+    --c-bg: 13 19 34; --c-card: 31 42 68; --c-subtle: 43 55 84; --c-fg: 255 255 255; --c-muted: 184 194 214;
+    --c-line: 43 55 84; --c-accent: 255 122 0; --c-ok: 52 211 153; --c-bad: 248 113 113; --c-head: 24 33 54;
+    --c-dot: rgba(184, 194, 214, .16); --c-page-dot: rgba(184, 194, 214, .05);
+    color-scheme: dark;
+  }
   html { -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-ink-50 text-ink-800 font-sans antialiased; }
-  h1, h2, h3 { @apply font-display tracking-tight text-ink-800; }
+  body { @apply bg-canvas text-fg font-sans antialiased; }
+  h1, h2, h3 { @apply font-display tracking-tight text-fg; }
   :focus-visible { outline: 3px solid #FF7A00; outline-offset: 2px; }
   input, select, textarea { font-size: 16px; }
 }
@@ -14,7 +28,7 @@
   /* Tíquete: cantos recortados nas laterais + sombra que respeita o recorte */
   .ticket-wrap { filter: drop-shadow(0 10px 22px rgba(31, 42, 68, .14)); }
   .ticket {
-    @apply relative bg-white rounded-3xl;
+    @apply relative bg-surface rounded-3xl;
     --notch: 14px;
     --notch-y: 50%;
     -webkit-mask:
@@ -33,23 +47,17 @@
       radial-gradient(circle 6px at 50% 0, #0000 98%, #000) top / 18px 51% repeat-x,
       radial-gradient(circle 6px at 50% 100%, #0000 98%, #000) bottom / 18px 51% repeat-x;
   }
-  .dash-y { @apply border-t-2 border-dashed border-ink-100; }
-  /* Elementos da marca (manual): bolinhas, tracejado de perfuração, listra diagonal */
-  .bg-dots { background-image: radial-gradient(rgba(255, 122, 0, .12) 1.6px, transparent 1.8px); background-size: 18px 18px; }
-  .bg-dots-dark { background-image: radial-gradient(rgba(184, 86, 0, .15) 2px, transparent 2.2px); background-size: 20px 20px; }
+  .dash-y { @apply border-t-2 border-dashed border-line; }
+  /* Elementos da marca: malha de pontos (segue o tema) e tracejado de perfuração */
+  .bg-dots { background-image: radial-gradient(var(--c-page-dot) 1.6px, transparent 1.8px); background-size: 18px 18px; }
+  .bg-dots-head { background-image: radial-gradient(var(--c-dot) 1.6px, transparent 1.8px); background-size: 16px 16px; }
   .dash-brand { @apply border-t-2 border-dashed border-brand-500/60; }
-  .stripe-top { position: relative; }
-  .stripe-top::before {
-    content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; border-radius: inherit;
-    background: repeating-linear-gradient(135deg, #FF7A00 0 6px, transparent 6px 12px);
-    border-bottom-left-radius: 0; border-bottom-right-radius: 0; opacity: .9; pointer-events: none;
-  }
-  .dash-box { @apply border-2 border-dashed border-ink-200 rounded-2xl; }
-  .card { @apply bg-white rounded-3xl border border-ink-100 shadow-ticket; }
-  .label { @apply block text-sm font-semibold text-ink-700 mb-1.5; }
+  .dash-box { @apply border-2 border-dashed border-line rounded-2xl; }
+  .card { @apply bg-surface rounded-3xl border border-line shadow-ticket; }
+  .label { @apply block text-sm font-semibold text-fg mb-1.5; }
   .input {
-    @apply w-full min-h-[48px] rounded-2xl border border-ink-100 bg-ink-50/60 px-4 text-ink-800 placeholder:text-ink-300
-           transition focus:bg-white focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100;
+    @apply w-full min-h-[48px] rounded-2xl border border-line bg-subtle/60 px-4 text-fg placeholder:text-muted/70
+           transition focus:bg-surface focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/20;
   }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold; }
   .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 12px); }

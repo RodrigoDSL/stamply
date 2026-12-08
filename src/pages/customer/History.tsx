@@ -53,12 +53,12 @@ export default function History() {
   return (
     <Page className="px-5 pt-8 safe-t">
       <h1 className="text-[28px] font-bold">Histórico</h1>
-      <p className="mt-1 text-ink-400">{plural(earned, "selo ganho", "selos ganhos")} · {plural(spent, "recompensa resgatada", "recompensas resgatadas")}</p>
+      <p className="mt-1 text-muted">{plural(earned, "selo ganho", "selos ganhos")} · {plural(spent, "recompensa resgatada", "recompensas resgatadas")}</p>
 
       {data?.open.length ? (
         <div className="mt-5 space-y-2">
           {data.open.map((r) => (
-            <Link key={r.id} to={`/app/resgate/${r.id}`} className="flex min-h-[60px] items-center gap-3 rounded-2xl bg-brand-500 px-4 text-white shadow-glow">
+            <Link key={r.id} to={`/app/resgate/${r.id}`} className="flex min-h-[60px] items-center gap-3 rounded-2xl bg-brand-500 px-4 text-navy shadow-glow">
               <Gift className="h-5 w-5" />
               <span className="flex-1 text-sm font-semibold">Resgate aberto: {r.reward_name} · {r.restaurants?.name}</span>
               <ChevronRight className="h-5 w-5" />
@@ -77,7 +77,7 @@ export default function History() {
             {[3, 2].map((rows, g) => (
               <section key={g} className="mb-6">
                 <Skeleton className="mb-2 h-4 w-28 rounded-lg" />
-                <ul className="card divide-y divide-dashed divide-ink-100 overflow-hidden">
+                <ul className="card divide-y divide-dashed divide-line overflow-hidden">
                   {Array.from({ length: rows }, (_, i) => (
                     <li key={i} className="flex items-center gap-3 px-4 py-3.5">
                       <Skeleton className="h-11 w-11 shrink-0" />
@@ -97,8 +97,8 @@ export default function History() {
         ) : (
           groups.map((g) => (
             <section key={g.day} className="mb-6">
-              <h2 className="mb-2 text-sm font-semibold capitalize text-ink-400">{g.day}</h2>
-              <ul className="card divide-y divide-dashed divide-ink-100 overflow-hidden">
+              <h2 className="mb-2 text-sm font-semibold capitalize text-muted">{g.day}</h2>
+              <ul className="card divide-y divide-dashed divide-line overflow-hidden">
                 {g.items.map((m, i) => (
                   <motion.li key={m.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 10) * 0.03 }} className="flex items-center gap-3 px-4 py-3.5">
                     {/* resgate: foto da recompensa; selo: capa da loja. Sem foto, o ícone de antes sobre a cor da marca */}
@@ -120,15 +120,15 @@ export default function History() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{m.kind === "redeem" && m.redemptions?.reward_name ? m.redemptions.reward_name : m.restaurants?.name ?? "Loja"}</p>
-                      <p className="truncate text-sm text-ink-400">
+                      <p className="truncate text-sm text-muted">
                         {m.kind === "earn" ? "Selos ganhos" : m.kind === "birthday" ? "Presente de aniversário 🎂" : `Resgatado em ${m.restaurants?.name ?? "loja"}`} · {format(new Date(m.created_at), "HH:mm")}
                       </p>
                       {m.redemption_id && reviewable.data?.done.get(m.redemption_id) && (() => {
                         const rv = reviewable.data!.done.get(m.redemption_id!)!;
                         return (
                           <div className="mt-1 text-sm">
-                            <p className="text-amber-500" aria-label={`Sua nota: ${rv.rating} de 5`}>{"★".repeat(rv.rating)}<span className="text-ink-200">{"★".repeat(5 - rv.rating)}</span></p>
-                            {rv.reply && <p className="mt-1 rounded-xl bg-ink-50 px-3 py-2 text-ink-600"><b>Resposta da loja:</b> {rv.reply}</p>}
+                            <p className="text-amber-500" aria-label={`Sua nota: ${rv.rating} de 5`}>{"★".repeat(rv.rating)}<span className="text-muted/50">{"★".repeat(5 - rv.rating)}</span></p>
+                            {rv.reply && <p className="mt-1 rounded-xl bg-subtle px-3 py-2 text-muted"><b>Resposta da loja:</b> {rv.reply}</p>}
                           </div>
                         );
                       })()}
@@ -138,7 +138,7 @@ export default function History() {
                         Avaliar
                       </button>
                     )}
-                    <span className={cn("font-display text-lg font-bold tabular-nums", m.delta > 0 ? "text-brand-600" : "text-ink-500")}>
+                    <span className={cn("font-display text-lg font-bold tabular-nums", m.delta > 0 ? "text-accent" : "text-muted")}>
                       {m.delta > 0 ? `+${m.delta}` : m.delta}
                     </span>
                   </motion.li>

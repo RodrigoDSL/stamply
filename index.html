@@ -17,6 +17,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      // aplica o tema da área do cliente antes de pintar a tela (sem piscar); lógica igual a src/lib/theme.ts
+      (function () {
+        try {
+          var p = location.pathname, c = localStorage.getItem("stamply-theme");
+          var d = (p === "/app" || p.indexOf("/app/") === 0) &&
+            (c === "dark" || ((c !== "light") && matchMedia("(prefers-color-scheme: dark)").matches));
+          if (d) { document.documentElement.classList.add("dark"); document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0D1322"); }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

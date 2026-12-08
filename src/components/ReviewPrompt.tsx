@@ -66,7 +66,7 @@ export function ReviewPrompt({ redemptionId, rewardName, verify = false, onDone,
     }
   };
 
-  const box = cn("rounded-2xl p-4", tone === "card" ? "bg-ink-50" : "bg-brand-50");
+  const box = cn("rounded-2xl p-4", tone === "card" ? "bg-subtle" : "bg-brand-500/10");
 
   if (done) {
     return (
@@ -74,7 +74,7 @@ export function ReviewPrompt({ redemptionId, rewardName, verify = false, onDone,
         <p className="text-center font-semibold">Obrigado pela avaliação!</p>
         {showGoogleInvite(rating, done.google) && (
           <a href={done.google!} target="_blank" rel="noopener noreferrer"
-            className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-white font-semibold text-brand-600 shadow-sm">
+            className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-surface font-semibold text-accent shadow-sm">
             Avaliar também no Google <ExternalLink className="h-4 w-4" />
           </a>
         )}
@@ -89,7 +89,7 @@ export function ReviewPrompt({ redemptionId, rewardName, verify = false, onDone,
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} ${n === 1 ? "estrela" : "estrelas"}`}
             onClick={() => setRating(n)} className="grid h-11 w-11 place-items-center rounded-xl">
-            <Star className={cn("h-8 w-8 transition", n <= rating ? "text-amber-400" : "text-ink-200")} fill={n <= rating ? "currentColor" : "none"} />
+            <Star className={cn("h-8 w-8 transition", n <= rating ? "text-amber-400" : "text-muted/50")} fill={n <= rating ? "currentColor" : "none"} />
           </button>
         ))}
       </div>
@@ -97,7 +97,7 @@ export function ReviewPrompt({ redemptionId, rewardName, verify = false, onDone,
         <div className="mt-3 space-y-3">
           <textarea className="input min-h-[72px] text-sm" maxLength={280} placeholder="Quer contar mais? (opcional)" aria-label="Comentário"
             value={comment} onChange={(e) => setComment(e.target.value)} />
-          <label className="flex items-center gap-2 text-sm text-ink-600">
+          <label className="flex items-center gap-2 text-sm text-muted">
             <input type="checkbox" className="h-4 w-4 accent-brand-500" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
             Enviar sem meu nome
           </label>

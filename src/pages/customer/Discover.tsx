@@ -133,46 +133,46 @@ export default function Discover() {
 
   return (
     <Page className="bg-dots">
-      {/* Faixa laranja (Laranja Brasa) com bolinhas; texto Azul Marinho para contraste 5,5:1 */}
-      <header className="relative overflow-hidden rounded-b-[2rem] bg-brand-500 px-5 pb-6 pt-6 safe-t">
-        <div className="bg-dots-dark pointer-events-none absolute inset-0" aria-hidden />
+      {/* Cabeçalho Azul Marinho com malha de pontos discreta; texto branco (14:1) */}
+      <header className="relative overflow-hidden rounded-b-[2rem] bg-head px-5 pb-6 pt-6 text-white safe-t">
+        <div className="bg-dots-head pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative">
         <div className="flex items-center justify-between">
-          <span role="img" aria-label="Stamply"><Logo /></span>
-          <Link to="/app/avisos" className="relative grid h-11 w-11 place-items-center rounded-2xl bg-white/90 text-ink-800" aria-label={`Avisos${unread ? `, ${unread} novos` : ""}`}>
+          <span role="img" aria-label="Stamply"><Logo light /></span>
+          <Link to="/app/avisos" className="relative grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/15" aria-label={`Avisos${unread ? `, ${unread} novos` : ""}`}>
             <Bell className="h-5 w-5" />
             {unread > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-ink-800 px-1 text-[11px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-navy">{unread > 9 ? "9+" : unread}</span>
             )}
           </Link>
         </div>
-        <h1 className="mt-4 text-[26px] font-bold leading-tight text-ink-800">{first ? `Olá, ${first}!` : "Descobrir"}</h1>
-        <p className="text-sm font-medium text-ink-800">Junte selos e troque por prêmios nos lugares perto de você.</p>
+        <h1 className="mt-4 text-[26px] font-bold leading-tight text-white">{first ? `Olá, ${first}!` : "Descobrir"}</h1>
+        <p className="text-sm text-white/80">Junte selos e troque por prêmios nos lugares perto de você.</p>
         </div>
       </header>
 
       {/* Localização: navegador ou CEP; nada disso é salvo */}
-      <section className="mx-5 mt-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-ink-100" aria-label="Localização">
+      <section className="mx-5 mt-3 rounded-3xl bg-surface p-4 shadow-sm ring-1 ring-line" aria-label="Localização">
         {geo === "asking" && !origin ? (
-          <p className="flex items-center gap-2 text-sm text-ink-500"><Crosshair className="h-4 w-4 animate-pulse text-brand-500" /> Pedindo sua localização para mostrar as lojas mais próximas…</p>
+          <p className="flex items-center gap-2 text-sm text-muted"><Crosshair className="h-4 w-4 animate-pulse text-brand-500" /> Pedindo sua localização para mostrar as lojas mais próximas…</p>
         ) : origin && !showCep ? (
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <p className="flex min-w-0 items-center gap-2 text-sm text-ink-600">
+              <p className="flex min-w-0 items-center gap-2 text-sm text-muted">
                 <Navigation className="h-4 w-4 shrink-0 text-brand-500" />
                 <span className="truncate">Distâncias a partir de <b>{origin.label}</b></span>
               </p>
-              <button type="button" className="shrink-0 text-sm font-semibold text-brand-600" onClick={() => { setShowCep(true); setCepError(null); }}>Trocar CEP</button>
+              <button type="button" className="shrink-0 text-sm font-semibold text-accent" onClick={() => { setShowCep(true); setCepError(null); }}>Trocar CEP</button>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold text-ink-500">Raio</span>
+              <span className="text-sm font-semibold text-muted">Raio</span>
               <Segmented value={radius} onChange={setRadius} options={RADII.map((r) => ({ value: r, label: `${r} km` }))} />
             </div>
           </div>
         ) : (
           <form onSubmit={submitCep} className="space-y-2">
-            <p className="flex items-start gap-2 text-sm text-ink-600">
-              <LocateOff className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
+            <p className="flex items-start gap-2 text-sm text-muted">
+              <LocateOff className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
               {showCep ? "Digite um CEP para ver as lojas perto dele." : geo === "denied" ? "Sem acesso à sua localização. Digite seu CEP para ver as lojas perto de você." : "Não conseguimos sua localização. Digite seu CEP para ver as lojas perto de você."}
             </p>
             <div className="flex gap-2">
@@ -183,12 +183,12 @@ export default function Discover() {
               </label>
               <Button type="submit" loading={cepBusy}>Buscar</Button>
             </div>
-            {cepError && <p className="text-sm text-red-600" role="alert">{cepError}</p>}
+            {cepError && <p className="text-sm text-bad" role="alert">{cepError}</p>}
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              {geo !== "unsupported" && <button type="button" className="font-semibold text-brand-600" onClick={askBrowser}>Usar minha localização</button>}
-              {showCep && origin && <button type="button" className="font-semibold text-ink-500" onClick={() => setShowCep(false)}>Cancelar</button>}
+              {geo !== "unsupported" && <button type="button" className="font-semibold text-accent" onClick={askBrowser}>Usar minha localização</button>}
+              {showCep && origin && <button type="button" className="font-semibold text-muted" onClick={() => setShowCep(false)}>Cancelar</button>}
             </div>
-            <p className="text-xs text-ink-400">Sua localização e seu CEP ficam só neste aparelho, apenas enquanto a tela está aberta.</p>
+            <p className="text-xs text-muted">Sua localização e seu CEP ficam só neste aparelho, apenas enquanto a tela está aberta.</p>
           </form>
         )}
       </section>
@@ -196,9 +196,9 @@ export default function Discover() {
       {/* Busca, categorias e filtros */}
       <div className="px-5 pt-5">
         <label className="relative block">
-          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-300" />
+          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted/70" />
           <input type="search" aria-label="Buscar loja ou recompensa" placeholder="Buscar loja ou recompensa"
-            className="h-[52px] w-full rounded-full bg-white pl-12 pr-4 text-ink-800 shadow-sm ring-1 ring-ink-100 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="h-[52px] w-full rounded-full bg-surface pl-12 pr-4 text-fg shadow-sm ring-1 ring-line placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-brand-500"
             value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
       </div>
@@ -211,9 +211,9 @@ export default function Discover() {
             return (
               <button key={id} type="button" aria-pressed={active} onClick={() => setCat(id)} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5">
                 <span className={cn("grid h-16 w-16 place-items-center rounded-full transition", active ? "bg-brand-500 shadow-glow" : CATEGORY_ICON[id].bg)}>
-                  {active ? <CategoryIcon id={id} className="h-7 w-7 !text-ink-800" /> : <CategoryIcon id={id} />}
+                  {active ? <CategoryIcon id={id} className="h-7 w-7 !text-navy" /> : <CategoryIcon id={id} />}
                 </span>
-                <span className={cn("w-full text-center text-xs leading-tight", active ? "font-bold text-ink-800" : "font-semibold text-ink-500")}>{label}</span>
+                <span className={cn("w-full text-center text-xs leading-tight", active ? "font-bold text-fg" : "font-semibold text-muted")}>{label}</span>
               </button>
             );
           })}
@@ -222,12 +222,12 @@ export default function Discover() {
 
       <div className="mt-4 flex flex-wrap gap-2 px-5" role="group" aria-label="Filtros">
         <button type="button" aria-pressed={openNow} onClick={() => setOpenNow((v) => !v)}
-          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", openNow ? "bg-brand-500 text-ink-800 ring-brand-500" : "bg-white text-ink-700 ring-ink-100")}>
+          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", openNow ? "bg-brand-500 text-navy ring-brand-500" : "bg-surface text-fg ring-line")}>
           <Clock className="h-4 w-4" /> Aberto agora
         </button>
         <button type="button" aria-pressed={withReward} onClick={() => setWithReward((v) => !v)}
-          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", withReward ? "bg-brand-500 text-ink-800 ring-brand-500" : "bg-white text-ink-700 ring-ink-100")}>
-          <Star className={cn("h-4 w-4", withReward ? "fill-ink-800" : "fill-brand-500 text-brand-500")} aria-hidden /> Com prêmio
+          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", withReward ? "bg-brand-500 text-navy ring-brand-500" : "bg-surface text-fg ring-line")}>
+          <Star className={cn("h-4 w-4", withReward ? "fill-navy" : "fill-brand-500 text-brand-500")} aria-hidden /> Com prêmio
         </button>
       </div>
 
@@ -237,10 +237,10 @@ export default function Discover() {
       {showPrizes && (
         <section aria-labelledby="prizes-t" className="mt-5 px-5">
           <h2 id="prizes-t" className="text-lg font-bold">Seus prêmios</h2>
-          <p className="mb-2 text-sm text-ink-500">O que você já pode resgatar e o que está quase lá.</p>
-          <div className="stripe-top overflow-hidden rounded-3xl bg-white ring-1 ring-ink-100">
+          <p className="mb-2 text-sm text-muted">O que você já pode resgatar e o que está quase lá.</p>
+          <div className="relative overflow-hidden rounded-3xl bg-surface ring-1 ring-line">
           <CornerStars />
-          <ul className="divide-y divide-ink-100 pt-1.5">
+          <ul className="divide-y divide-line">
             {shownPrizes.map((p) => (
               <li key={p.reward.id}><RewardLine slug={p.store.restaurant.slug} reward={p.reward} status={p.status} missing={p.missing}
                 color={p.store.restaurant.brand_color} storeName={p.store.restaurant.name} /></li>
@@ -248,7 +248,7 @@ export default function Discover() {
           </ul>
           </div>
           {prizes.length > PRIZES_SHOWN && (
-            <button type="button" className="mt-2 w-full rounded-2xl py-2 text-sm font-semibold text-brand-700" onClick={() => setAllPrizes((v) => !v)}>
+            <button type="button" className="mt-2 w-full rounded-2xl py-2 text-sm font-semibold text-accent" onClick={() => setAllPrizes((v) => !v)}>
               {allPrizes ? "Ver menos" : `Ver todos (${prizes.length})`}
             </button>
           )}
@@ -261,13 +261,13 @@ export default function Discover() {
       <section aria-labelledby="places-t" className="mt-5 px-5 pb-6">
         <div className="mb-3 flex items-baseline justify-between">
           <h2 id="places-t" className="text-lg font-bold">Lugares</h2>
-          {data && <span className="text-sm text-ink-400">{plural(list.length, "lugar", "lugares")}</span>}
+          {data && <span className="text-sm text-muted">{plural(list.length, "lugar", "lugares")}</span>}
         </div>
 
         {loading && !data ? (
           <div className="space-y-4">{[0, 1].map((i) => <Skeleton key={i} className="h-48" />)}</div>
         ) : error ? (
-          <EmptyState icon={<Store />} title="Não foi possível carregar" text="Verifique a internet." action={<button className="font-semibold text-brand-600" onClick={() => reload()}>Tentar de novo</button>} />
+          <EmptyState icon={<Store />} title="Não foi possível carregar" text="Verifique a internet." action={<button className="font-semibold text-accent" onClick={() => reload()}>Tentar de novo</button>} />
         ) : list.length === 0 && farther.length === 0 ? (
           anyFilter ? (
             <EmptyState icon={<Store />} title="Nenhum lugar com esses filtros" text={q ? `Nada com "${q.trim()}" no nome da loja ou da recompensa.` : "Tente tirar algum filtro."}
@@ -277,11 +277,11 @@ export default function Discover() {
           )
         ) : (
           <>
-            {origin && list.length === 0 && <p className="mb-3 rounded-2xl bg-white p-4 text-sm text-ink-500 ring-1 ring-ink-100">Nenhum lugar a até {radius} km.</p>}
+            {origin && list.length === 0 && <p className="mb-3 rounded-2xl bg-surface p-4 text-sm text-muted ring-1 ring-line">Nenhum lugar a até {radius} km.</p>}
             <div className="space-y-4">{list.map((s) => <PlaceBlock key={s.id} s={s} now={now} />)}</div>
             {farther.length > 0 && (
               <>
-                <h3 className="mb-3 mt-6 text-sm font-bold uppercase tracking-wide text-ink-500">Mais longe ou sem endereço</h3>
+                <h3 className="mb-3 mt-6 text-sm font-bold uppercase tracking-wide text-muted">Mais longe ou sem endereço</h3>
                 <div className="space-y-4">{farther.map((s) => <PlaceBlock key={s.id} s={s} now={now} />)}</div>
               </>
             )}
@@ -299,32 +299,32 @@ function PlaceBlock({ s, now }: { s: Place; now: Date }) {
   const { rows, more } = storeRewardRows(s, s.hitIds);
   const st = r.opening_schedule ? openStatus(r.opening_schedule, now, r.timezone || "America/Sao_Paulo") : null;
   return (
-    <article aria-label={r.name} className="stripe-top overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-100">
+    <article aria-label={r.name} className="relative overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line">
       <CornerStars />
-      <Link to={`/app/loja/${r.slug}`} className="flex items-center gap-3 p-4 pt-5">
-        <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl ring-1 ring-ink-100">
+      <Link to={`/app/loja/${r.slug}`} className="flex items-center gap-3 p-4">
+        <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl ring-1 ring-line">
           <Photo src={r.logo_url} alt={`Logo ${r.name}`} color={r.brand_color} className="object-contain p-1"
             fallback={<span className="font-display text-sm font-bold">{initials(r.name)}</span>} />
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-lg font-bold leading-tight">{r.name}</p>
-          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-500">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
             <span>{categoryLabel(r.category)}</span>
             {s.km !== null && <span>· {distanceLabel(s.km)}</span>}
-            {st && <span className={st.open ? "text-emerald-600" : ""}>· {st.open ? "Aberto" : "Fechado"}</span>}
-            {s.balance && <span className="font-semibold text-ink-700">· {plural(s.balance.balance, "selo", "selos")}</span>}
+            {st && <span className={st.open ? "text-ok" : ""}>· {st.open ? "Aberto" : "Fechado"}</span>}
+            {s.balance && <span className="font-semibold text-fg">· {plural(s.balance.balance, "selo", "selos")}</span>}
           </p>
         </div>
-        <ChevronRight className="h-5 w-5 shrink-0 text-ink-300" />
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted/70" />
       </Link>
-      <ul className="divide-y divide-ink-100 border-t border-ink-100">
+      <ul className="divide-y divide-line border-t border-line">
         {rows.map((x) => (
-          <li key={x.reward.id} className={x.highlight ? "bg-brand-50" : ""}>
+          <li key={x.reward.id} className={x.highlight ? "bg-brand-500/10" : ""}>
             <RewardLine slug={r.slug} reward={x.reward} status={x.status} missing={s.balance ? x.missing : null} color={r.brand_color} />
           </li>
         ))}
       </ul>
-      {more > 0 && <Link to={`/app/loja/${r.slug}`} className="block border-t border-ink-100 px-4 py-2.5 text-sm font-semibold text-brand-700">+{plural(more, "recompensa", "recompensas")}</Link>}
+      {more > 0 && <Link to={`/app/loja/${r.slug}`} className="block border-t border-line px-4 py-2.5 text-sm font-semibold text-accent">+{plural(more, "recompensa", "recompensas")}</Link>}
     </article>
   );
 }
@@ -333,10 +333,10 @@ function PlaceBlock({ s, now }: { s: Place; now: Date }) {
 function RewardLine({ slug, reward, status, missing, color, storeName }: {
   slug: string; reward: Reward; status: RewardStatus; missing: number | null; color: string; storeName?: string;
 }) {
-  const state = status === "out_of_stock" ? { t: "Esgotada", c: "text-ink-400" }
-    : status === "ready" && missing !== null ? { t: "Pode resgatar", c: "text-emerald-700" }
-    : missing !== null ? { t: missing === 1 ? "Falta 1 selo" : `Faltam ${missing} selos`, c: "text-ink-500" }
-    : { t: "Junte selos para ganhar", c: "text-ink-400" };
+  const state = status === "out_of_stock" ? { t: "Esgotada", c: "text-muted" }
+    : status === "ready" && missing !== null ? { t: "Pode resgatar", c: "text-ok" }
+    : missing !== null ? { t: missing === 1 ? "Falta 1 selo" : `Faltam ${missing} selos`, c: "text-muted" }
+    : { t: "Junte selos para ganhar", c: "text-muted" };
   return (
     <Link to={`/app/loja/${slug}?recompensa=${reward.id}`} className="flex items-center gap-3 px-4 py-3">
       <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl">
@@ -344,10 +344,10 @@ function RewardLine({ slug, reward, status, missing, color, storeName }: {
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{reward.name}</p>
-        {storeName && <p className="truncate text-xs text-ink-400">{storeName}</p>}
+        {storeName && <p className="truncate text-xs text-muted">{storeName}</p>}
         <p className={cn("text-xs font-semibold", state.c)}>{state.t}</p>
       </div>
-      <span className="shrink-0 rounded-full bg-ink-50 px-2.5 py-1 text-xs font-bold text-ink-700">{plural(reward.stamps_cost, "selo", "selos")}</span>
+      <span className="shrink-0 rounded-full bg-subtle px-2.5 py-1 text-xs font-bold text-fg">{plural(reward.stamps_cost, "selo", "selos")}</span>
     </Link>
   );
 }

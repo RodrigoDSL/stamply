@@ -48,12 +48,12 @@ export function PushPrompt({ customerId, onDone }: { customerId: string; onDone?
   };
 
   return (
-    <div className="mt-5 rounded-2xl bg-white p-4 text-ink-800 shadow-sm" role="region" aria-label="Ativar avisos">
+    <div className="mt-5 rounded-2xl bg-surface p-4 text-fg shadow-sm" role="region" aria-label="Ativar avisos">
       <div className="flex gap-3">
         <BellRing className="mt-0.5 h-6 w-6 shrink-0 text-brand-500" />
         <div>
           <p className="font-semibold">Quer saber quando tiver prêmio?</p>
-          <p className="text-sm text-ink-500">Avisamos no celular quando você puder resgatar. No máximo um aviso por loja por dia.</p>
+          <p className="text-sm text-muted">Avisamos no celular quando você puder resgatar. No máximo um aviso por loja por dia.</p>
         </div>
       </div>
       <div className="mt-3 flex gap-2">

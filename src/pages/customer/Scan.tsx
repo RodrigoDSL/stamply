@@ -112,7 +112,7 @@ export default function Scan() {
                 <form onSubmit={submitManual} className="mt-6">
                   <label htmlFor="code" className="mb-2 block text-sm font-semibold text-white/80">Código de 8 caracteres (abaixo do QR)</label>
                   <input id="code" autoFocus autoCapitalize="characters" autoComplete="off" maxLength={80}
-                    className="h-16 w-full rounded-2xl bg-white/10 px-4 text-center font-display text-2xl font-bold uppercase tracking-[0.3em] text-white placeholder:text-white/25 focus:outline-none focus:ring-4 focus:ring-brand-500/50"
+                    className="h-16 w-full rounded-2xl bg-surface/10 px-4 text-center font-display text-2xl font-bold uppercase tracking-[0.3em] text-white placeholder:text-white/25 focus:outline-none focus:ring-4 focus:ring-brand-500/50"
                     placeholder="ABCD2345" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
                   <Button type="submit" size="lg" className="mt-4 w-full" disabled={code.trim().length < 6}>Receber selos</Button>
                 </form>
@@ -135,31 +135,31 @@ export default function Scan() {
             <motion.div key="ok" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="pt-6">
               {st.r.reward_unlocked && <Confetti />}
               <div className="ticket-wrap">
-                <div className="ticket bg-white p-0 text-ink-800" style={{ ["--notch-y" as string]: "196px" }}>
+                <div className="ticket bg-surface p-0 text-fg" style={{ ["--notch-y" as string]: "196px" }}>
                   <div className="flex h-[196px] flex-col items-center justify-center px-6 text-center">
                     <SuccessMark size={76} />
-                    <p className="mt-3 font-display text-3xl font-extrabold text-brand-600">+{plural(st.r.stamps_added, "selo", "selos")}</p>
-                    <p className="text-ink-500">em {st.r.restaurant.name}</p>
+                    <p className="mt-3 font-display text-3xl font-extrabold text-accent">+{plural(st.r.stamps_added, "selo", "selos")}</p>
+                    <p className="text-muted">em {st.r.restaurant.name}</p>
                   </div>
-                  <div className="mx-6 border-t-2 border-dashed border-ink-100" />
+                  <div className="mx-6 border-t-2 border-dashed border-line" />
                   <div className="p-6">
                     <StampGrid total={st.r.stamps_required} filled={st.r.balance} fresh={st.r.stamps_added} color={st.r.restaurant.brand_color} />
                     <p className="mt-4 text-center font-semibold">Agora você tem {st.r.balance} de {st.r.stamps_required} selos</p>
                     {st.r.reward_unlocked ? (
-                      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className="mt-4 rounded-2xl bg-brand-500 p-4 text-center text-white">
+                      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className="mt-4 rounded-2xl bg-brand-500 p-4 text-center text-navy">
                         <Gift className="mx-auto h-7 w-7" />
                         <p className="mt-1 font-display text-lg font-bold">Recompensa liberada!</p>
                         <p className="text-sm text-white/90">{st.r.unlocked_rewards.map((r) => r.name).join(", ")}</p>
                       </motion.div>
                     ) : st.r.next_reward ? (
-                      <p className="mt-1 text-center text-sm text-ink-500">{faltam(st.r.next_reward.missing)} para {st.r.next_reward.name}</p>
+                      <p className="mt-1 text-center text-sm text-muted">{faltam(st.r.next_reward.missing)} para {st.r.next_reward.name}</p>
                     ) : null}
                   </div>
                 </div>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-3">
-                <Button variant="ghost" className="bg-white/10 text-white hover:bg-white/15" onClick={reset} icon={<RotateCcw className="h-5 w-5" />}>Escanear outro</Button>
-                <Link to="/app/selos" className="inline-flex min-h-[46px] items-center justify-center rounded-2xl bg-brand-500 font-semibold text-white">
+                <Button variant="ghost" className="bg-surface/10 text-white hover:bg-surface/15" onClick={reset} icon={<RotateCcw className="h-5 w-5" />}>Escanear outro</Button>
+                <Link to="/app/selos" className="inline-flex min-h-[46px] items-center justify-center rounded-2xl bg-brand-500 font-semibold text-navy">
                   {st.r.reward_unlocked ? "Resgatar" : "Meus selos"}
                 </Link>
               </div>
@@ -179,12 +179,12 @@ export default function Scan() {
                     : saleError(st.code);
                 const Icon = v.tone === "warn" ? AlertTriangle : XCircle;
                 return (
-                  <div className="coupon-edge rounded-none bg-white px-6 py-10 text-center text-ink-800">
+                  <div className="coupon-edge rounded-none bg-surface px-6 py-10 text-center text-fg">
                     <motion.div initial={{ rotate: -12, scale: 0.6 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 12 }}>
                       <Icon className={`mx-auto h-14 w-14 ${v.tone === "warn" ? "text-amber-500" : "text-red-500"}`} />
                     </motion.div>
                     <h2 className="mt-4 text-2xl font-bold">{v.title}</h2>
-                    <p className="mx-auto mt-2 max-w-xs text-ink-500">{v.text}</p>
+                    <p className="mx-auto mt-2 max-w-xs text-muted">{v.text}</p>
                   </div>
                 );
               })()}

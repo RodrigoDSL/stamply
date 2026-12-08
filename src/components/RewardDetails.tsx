@@ -31,10 +31,10 @@ export function RewardDetails({ reward, balance, limit, color, rules, onClose, o
 
           <div>
             <h3 className="font-display text-2xl font-bold leading-tight">{reward.name}</h3>
-            <p className="mt-1 text-ink-500">{plural(reward.stamps_cost, "selo", "selos")}</p>
+            <p className="mt-1 text-muted">{plural(reward.stamps_cost, "selo", "selos")}</p>
           </div>
 
-          <div className="rounded-2xl bg-ink-50 p-4">
+          <div className="rounded-2xl bg-subtle p-4">
             <div className="flex items-baseline justify-between gap-3">
               <p className="font-semibold">Você tem {plural(balance, "selo", "selos")}</p>
               <p className="text-sm font-bold" style={{ color }}>{st.missing > 0 ? blockText("missing", st.missing) : "Já dá para resgatar"}</p>
@@ -44,7 +44,7 @@ export function RewardDetails({ reward, balance, limit, color, rules, onClose, o
 
           {reward.description && (
             <section aria-label="Descrição">
-              <p className="whitespace-pre-line text-ink-700">{reward.description}</p>
+              <p className="whitespace-pre-line text-fg">{reward.description}</p>
             </section>
           )}
 
@@ -64,11 +64,11 @@ export function RewardDetails({ reward, balance, limit, color, rules, onClose, o
           {rules && (
             <section className="space-y-1 text-sm" aria-label="Regras do programa">
               <h4 className="flex items-center gap-2 font-bold"><ScrollText className="h-4 w-4 text-brand-500" /> Regras do programa</h4>
-              <p className="whitespace-pre-line text-ink-600">{rules}</p>
+              <p className="whitespace-pre-line text-muted">{rules}</p>
             </section>
           )}
 
-          <section className="flex gap-3 rounded-2xl bg-brand-50 p-4 text-sm text-ink-700" aria-label="Como funciona o resgate">
+          <section className="flex gap-3 rounded-2xl bg-brand-500/10 p-4 text-sm text-fg" aria-label="Como funciona o resgate">
             <Clock className="h-5 w-5 shrink-0 text-brand-500" />
             <p>Ao resgatar, você recebe um código que vale <b>15 minutos</b> para mostrar no caixa. Os selos só saem do seu cartão quando o atendente confirmar.</p>
           </section>
@@ -78,7 +78,7 @@ export function RewardDetails({ reward, balance, limit, color, rules, onClose, o
             {st.ok ? (
               <Button className="sm:flex-1" onClick={() => onRedeem(reward)}>Resgatar</Button>
             ) : (
-              <p className="flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-ink-100 px-4 text-sm font-semibold text-ink-500 sm:flex-1">
+              <p className="flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-subtle px-4 text-sm font-semibold text-muted sm:flex-1">
                 <Info className="h-4 w-4" /> {blockText(st.block, st.missing)}
               </p>
             )}

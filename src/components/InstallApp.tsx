@@ -51,7 +51,7 @@ function useInstallState() {
 /** Passo a passo do iPhone (Safari não tem botão de instalar). */
 function IOSSteps({ forPush }: { forPush?: boolean }) {
   return (
-    <ol className="mt-3 space-y-2 text-sm text-ink-600">
+    <ol className="mt-3 space-y-2 text-sm text-muted">
       <li className="flex items-start gap-2"><Share className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" /> No Safari, toque em <b>Compartilhar</b>.</li>
       <li className="flex items-start gap-2"><PlusSquare className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" /> Escolha <b>Adicionar à Tela de Início</b>.</li>
       <li className="flex items-start gap-2"><Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" /> Abra o Stamply pelo ícone{forPush ? " para receber avisos de prêmio (iPhone com iOS 16.4 ou mais novo)" : ""}.</li>
@@ -96,12 +96,12 @@ export function InstallInvite() {
   };
 
   return (
-    <div className="mt-5 rounded-2xl bg-white p-4 text-ink-800 shadow-sm" role="region" aria-label="Instalar o app">
+    <div className="mt-5 rounded-2xl bg-surface p-4 text-fg shadow-sm" role="region" aria-label="Instalar o app">
       <div className="flex gap-3">
         <Download className="mt-0.5 h-6 w-6 shrink-0 text-brand-500" />
         <div>
           <p className="font-semibold">Instale o Stamply</p>
-          <p className="text-sm text-ink-500">Abra seus selos com um toque, direto da tela inicial{ios ? " e receba avisos de prêmio" : ""}.</p>
+          <p className="text-sm text-muted">Abra seus selos com um toque, direto da tela inicial{ios ? " e receba avisos de prêmio" : ""}.</p>
         </div>
       </div>
       {ios && !can ? <IOSSteps forPush /> : null}

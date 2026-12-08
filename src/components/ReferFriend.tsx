@@ -32,7 +32,7 @@ export function ReferFriend({ slug, storeName, referrerStamps, friendStamps }: {
       <UserPlus className="h-8 w-8 shrink-0 text-brand-500" />
       <div className="min-w-0 flex-1">
         <h2 className="font-bold">Indique um amigo</h2>
-        <p className="text-sm text-ink-500">Quando ele fizer a primeira compra, você ganha {referrerStamps} e ele ganha {friendStamps} selo(s).</p>
+        <p className="text-sm text-muted">Quando ele fizer a primeira compra, você ganha {referrerStamps} e ele ganha {friendStamps} selo(s).</p>
       </div>
       <Button variant="soft" loading={busy} onClick={share}>Indicar um amigo</Button>
     </section>

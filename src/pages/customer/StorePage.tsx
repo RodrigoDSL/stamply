@@ -62,7 +62,7 @@ export default function StorePage() {
   if (!data)
     return (
       <div className="p-5">
-        <EmptyState icon={<TicketIcon />} title="Loja não encontrada" action={<Link className="font-semibold text-brand-600" to="/app">Voltar</Link>} />
+        <EmptyState icon={<TicketIcon />} title="Loja não encontrada" action={<Link className="font-semibold text-accent" to="/app">Voltar</Link>} />
       </div>
     );
 
@@ -99,30 +99,30 @@ export default function StorePage() {
 
   return (
     <Page>
-      <div className="sticky top-0 z-20 flex h-14 items-center bg-ink-50/90 px-2 backdrop-blur safe-t">
-        <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 font-medium text-ink-500"><ArrowLeft className="h-5 w-5" /> Voltar</button>
+      <div className="sticky top-0 z-20 flex h-14 items-center bg-subtle/90 px-2 backdrop-blur safe-t">
+        <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 font-medium text-muted"><ArrowLeft className="h-5 w-5" /> Voltar</button>
       </div>
 
       <div className="space-y-6 px-5 pb-6">
         {/* Capa da loja com logo sobreposta */}
-        <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-100">
+        <div className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line">
           <div className="relative h-44">
             <Photo src={r.cover_url} alt={r.name} color={color}
               fallback={<span className="font-display text-5xl font-bold">{r.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</span>} />
           </div>
           <div className="relative px-5 pb-5 pt-10">
-            <div className="absolute -top-8 left-5 grid h-16 w-16 place-items-center overflow-hidden rounded-2xl bg-white shadow ring-1 ring-ink-100">
+            <div className="absolute -top-8 left-5 grid h-16 w-16 place-items-center overflow-hidden rounded-2xl bg-surface shadow ring-1 ring-line">
               <Photo src={r.logo_url} alt={`Logo ${r.name}`} color={color} className="p-1 object-contain"
                 fallback={<span className="font-display text-lg font-bold">{r.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</span>} />
             </div>
             <h1 className="truncate text-2xl font-bold">{r.name}</h1>
             {status && (
-              <span className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${status.open ? "bg-emerald-50 text-emerald-700" : "bg-ink-100 text-ink-500"}`}>
-                <span className={`h-2 w-2 rounded-full ${status.open ? "bg-emerald-500" : "bg-ink-300"}`} aria-hidden />
+              <span className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${status.open ? "bg-ok/10 text-ok" : "bg-subtle text-muted"}`}>
+                <span className={`h-2 w-2 rounded-full ${status.open ? "bg-emerald-500" : "bg-muted/60"}`} aria-hidden />
                 {status.label}
               </span>
             )}
-            <p className="text-ink-400">{r.category}{r.city ? ` · ${r.city}` : ""}</p>
+            <p className="text-muted">{r.category}{r.city ? ` · ${r.city}` : ""}</p>
             {(() => {
               const t = tiers.data?.find((x) => x.restaurant_id === r.id && x.enabled);
               return t ? <div className="mt-3"><TierProgress t={t} /></div> : null;
@@ -130,7 +130,7 @@ export default function StorePage() {
           </div>
         </div>
 
-        {r.description && <p className="text-ink-600">{r.description}</p>}
+        {r.description && <p className="text-muted">{r.description}</p>}
 
         {/* blocos: o que está mais perto de virar prêmio aparece primeiro (sectionOrder) */}
         <div className="flex flex-col gap-8">
@@ -172,22 +172,22 @@ export default function StorePage() {
                 return (
                   <motion.li key={rw.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
                     <div className="ticket-wrap">
-                      <div className="ticket relative flex items-center gap-4 bg-white p-4" style={{ ["--notch" as string]: "10px" }}>
+                      <div className="ticket relative flex items-center gap-4 bg-surface p-4" style={{ ["--notch" as string]: "10px" }}>
                         <button type="button" onClick={() => openDetails(rw.id)} aria-label={`Ver detalhes de ${rw.name}`}
                           className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500" />
                         <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl">
                           <Photo src={rw.image_url} alt={rw.name} color={ok ? color : "#9AA3B2"}
                             fallback={ok ? <Gift className="h-6 w-6" /> : <Lock className="h-5 w-5" />} />
                         </div>
-                        <div className="min-w-0 flex-1 border-l-2 border-dashed border-ink-100 pl-4">
+                        <div className="min-w-0 flex-1 border-l-2 border-dashed border-line pl-4">
                           <p className="font-semibold">{rw.name}</p>
-                          <p className="text-sm text-ink-400">{plural(rw.stamps_cost, "selo", "selos")}{rw.stock !== null ? ` · ${rw.stock} restantes` : ""}{lim?.left_today != null && lim.left_today > 0 ? ` · ${lim.left_today} hoje` : ""}</p>
+                          <p className="text-sm text-muted">{plural(rw.stamps_cost, "selo", "selos")}{rw.stock !== null ? ` · ${rw.stock} restantes` : ""}{lim?.left_today != null && lim.left_today > 0 ? ` · ${lim.left_today} hoje` : ""}</p>
                           {!ok && <Progress className="mt-2" value={Math.min(bal, rw.stamps_cost)} max={rw.stamps_cost} color={color} />}
                         </div>
                         {ok ? (
                           <Button size="sm" className="relative z-10" onClick={() => setPick(rw)}>Resgatar</Button>
                         ) : (
-                          <span className="shrink-0 text-xs font-semibold text-ink-400">{st.block === "daily_limit" || st.block === "customer_daily_limit" ? "Volte amanhã" : st.block === "out_of_stock" ? "Esgotada" : faltam(st.missing)}</span>
+                          <span className="shrink-0 text-xs font-semibold text-muted">{st.block === "daily_limit" || st.block === "customer_daily_limit" ? "Volte amanhã" : st.block === "out_of_stock" ? "Esgotada" : faltam(st.missing)}</span>
                         )}
                       </div>
                     </div>
@@ -219,13 +219,13 @@ export default function StorePage() {
             <ul className="grid grid-cols-2 gap-3">
               {menu.data!.map((m, i) => (
                 <motion.li key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.04 }}
-                  className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-ink-100">
+                  className="overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
                   <div className="aspect-[4/3]">
                     <Photo src={m.image_url} alt={m.name} color={color} className="h-full w-full object-cover" fallback={<UtensilsCrossed className="h-7 w-7" />} />
                   </div>
                   <div className="p-3">
                     <p className="line-clamp-2 text-sm font-semibold leading-snug">{m.name}</p>
-                    {m.description && <p className="mt-0.5 line-clamp-2 text-xs text-ink-400">{m.description}</p>}
+                    {m.description && <p className="mt-0.5 line-clamp-2 text-xs text-muted">{m.description}</p>}
                     <p className="mt-1.5 font-display font-bold" style={{ color }}>{brl(m.price)}</p>
                   </div>
                 </motion.li>
@@ -242,7 +242,7 @@ export default function StorePage() {
                 <Clock className="h-5 w-5 shrink-0 text-brand-500" />
                 <ul className="flex-1 space-y-1" aria-label="Horário da semana">
                   {WEEK_DISPLAY.map((d) => (
-                    <li key={d} className={`flex justify-between gap-3 ${d === today ? "font-semibold text-ink-800" : "text-ink-500"}`}>
+                    <li key={d} className={`flex justify-between gap-3 ${d === today ? "font-semibold text-fg" : "text-muted"}`}>
                       <span>{DAY_LONG[d]}{d === today ? " (hoje)" : ""}</span>
                       <span className="tabular-nums">{dayHoursText(schedule, d)}</span>
                     </li>
@@ -254,7 +254,7 @@ export default function StorePage() {
             )}
             {r.phone && <p className="flex gap-3"><Phone className="h-5 w-5 shrink-0 text-brand-500" /> {r.phone}</p>}
             {r.instagram && (
-              <a className="flex gap-3 font-semibold text-brand-600" href={`https://instagram.com/${r.instagram.replace(/^@/, "")}`} target="_blank" rel="noreferrer">
+              <a className="flex gap-3 font-semibold text-accent" href={`https://instagram.com/${r.instagram.replace(/^@/, "")}`} target="_blank" rel="noreferrer">
                 <Instagram className="h-5 w-5 shrink-0" /> @{r.instagram.replace(/^@/, "")}
               </a>
             )}
@@ -275,12 +275,12 @@ export default function StorePage() {
       <Sheet open={!!pick} onClose={() => setPick(null)} title="Resgatar recompensa">
         {pick && (
           <div>
-            <div className="coupon-edge bg-brand-50 px-5 py-6 text-center">
+            <div className="coupon-edge bg-brand-500/10 px-5 py-6 text-center">
               <Gift className="mx-auto h-10 w-10 text-brand-500" />
               <p className="mt-2 font-display text-xl font-bold">{pick.name}</p>
-              <p className="text-ink-500">{plural(pick.stamps_cost, "selo", "selos")} · você tem {bal}</p>
+              <p className="text-muted">{plural(pick.stamps_cost, "selo", "selos")} · você tem {bal}</p>
             </div>
-            <p className="mt-4 text-sm text-ink-500">
+            <p className="mt-4 text-sm text-muted">
               Vamos gerar um QR de uso único que vale <b>15 minutos</b>. Os selos só são descontados quando o atendente confirmar no caixa.
             </p>
             <Button className="mt-5 w-full" size="lg" loading={busy} onClick={redeem}>Gerar QR de resgate</Button>

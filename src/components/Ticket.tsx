@@ -20,8 +20,8 @@ export function TicketCard({
   tone?: "white" | "brand" | "ink";
   notchAt?: number;
 }) {
-  const bg = tone === "brand" ? "bg-brand-500 text-white" : tone === "ink" ? "bg-ink-800 text-white" : "bg-white";
-  const dash = tone === "white" ? "border-ink-100" : "border-white/25";
+  const bg = tone === "brand" ? "bg-brand-500 text-navy" : tone === "ink" ? "bg-head text-white" : "bg-surface";
+  const dash = tone === "white" ? "border-line" : "border-white/25";
   return (
     <div className="ticket-wrap">
       <div className={cn("ticket overflow-hidden", bg, className)} style={{ ["--notch-y" as string]: `${notchAt}px` }}>

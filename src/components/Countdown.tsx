@@ -28,7 +28,7 @@ export function Countdown({ until, total, onEnd, className }: { until: string; t
           strokeDasharray={c} strokeDashoffset={c * (1 - frac)} style={{ transition: "stroke-dashoffset .5s linear" }} />
       </svg>
       <div>
-        <div className={cn("font-display text-2xl font-bold tabular-nums", low && "text-red-600")}>{mm}:{ss}</div>
+        <div className={cn("font-display text-2xl font-bold tabular-nums", low && "text-bad")}>{mm}:{ss}</div>
         <div className="text-xs opacity-70">{left === 0 ? "expirado" : "para expirar"}</div>
       </div>
     </div>

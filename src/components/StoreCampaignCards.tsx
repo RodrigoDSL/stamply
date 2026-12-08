@@ -91,7 +91,7 @@ export function StoreCampaignCards({ brandId, userId, color, onMissing }: { bran
                 <p className="text-xs text-white/80">Vale até {fmtDay(v.expires_at)}</p>
               </div>
               <button type="button" onClick={() => use(v)} disabled={busy !== null}
-                className="min-h-[40px] rounded-xl bg-white px-4 text-sm font-semibold text-ink-800 disabled:opacity-60">
+                className="min-h-[40px] rounded-xl bg-surface px-4 text-sm font-semibold text-fg disabled:opacity-60">
                 {busy === v.id ? "..." : "Usar"}
               </button>
             </li>
@@ -104,21 +104,21 @@ export function StoreCampaignCards({ brandId, userId, color, onMissing }: { bran
           const bal = d.balances[c.id] ?? 0;
           const cond = campaignConditions(c);
           return (
-            <li key={c.id} className="rounded-3xl bg-white p-5 ring-1 ring-ink-100">
+            <li key={c.id} className="rounded-3xl bg-surface p-5 ring-1 ring-line">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-display text-lg font-bold leading-tight">{c.name}</p>
-                  <p className="text-sm text-ink-500">{c.rule_text}</p>
-                  {cond && <p className="mt-0.5 text-xs text-ink-400">{cond}</p>}
+                  <p className="text-sm text-muted">{c.rule_text}</p>
+                  {cond && <p className="mt-0.5 text-xs text-muted">{cond}</p>}
                 </div>
-                <p className="shrink-0 font-display text-2xl font-extrabold" style={{ color }}>{bal}<span className="text-sm text-ink-400"> / {c.goal}</span></p>
+                <p className="shrink-0 font-display text-2xl font-extrabold" style={{ color }}>{bal}<span className="text-sm text-muted"> / {c.goal}</span></p>
               </div>
               <div className="mt-4"><StampGrid total={c.goal} filled={bal} color={color} size="sm" /></div>
               <p className="mt-3 text-sm font-semibold">
                 {c.goal - bal === 1 ? "Falta 1 selo" : `Faltam ${c.goal - bal} selos`} para <span style={{ color }}>{c.reward_name}</span>
-                {c.max_per_customer === 1 ? <span className="font-normal text-ink-400"> · uma vez por cliente</span> : null}
+                {c.max_per_customer === 1 ? <span className="font-normal text-muted"> · uma vez por cliente</span> : null}
               </p>
-              {c.reward_description && <p className="mt-1 text-xs text-ink-500">{c.reward_description}</p>}
+              {c.reward_description && <p className="mt-1 text-xs text-muted">{c.reward_description}</p>}
             </li>
           );
         })}
@@ -129,19 +129,19 @@ export function StoreCampaignCards({ brandId, userId, color, onMissing }: { bran
           <div className="flex flex-col items-center py-6 text-center">
             <SuccessMark size={96} />
             <p className="mt-4 font-display text-2xl font-bold">Prêmio entregue!</p>
-            <p className="text-ink-500">{code.reward_name}</p>
+            <p className="text-muted">{code.reward_name}</p>
             <Button className="mt-6" onClick={() => setCode(null)}>Fechar</Button>
           </div>
         ) : (
           <div className="flex flex-col items-center text-center">
             <p className="font-display text-xl font-bold">{code.reward_name}</p>
-            <p className="text-sm text-ink-500">Mostre no caixa. O atendente lê o QR ou digita o código.</p>
-            <div className="mt-4 rounded-3xl bg-white p-3 ring-4 ring-brand-100">
+            <p className="text-sm text-muted">Mostre no caixa. O atendente lê o QR ou digita o código.</p>
+            <div className="mt-4 rounded-3xl bg-surface p-3 ring-4 ring-brand-500/20">
               <QRCodeSVG value={code.code} size={220} level="M" fgColor="#1F2A44" marginSize={1} />
             </div>
             <p className="mt-3 font-display text-3xl font-extrabold tracking-[0.22em]">{code.code}</p>
             <Countdown className="mt-4" until={code.code_expires_at} total={15 * 60_000} />
-            <p className="mt-3 text-xs text-ink-400">Se o tempo acabar, toque em "Usar" de novo: o vale continua seu até a validade.</p>
+            <p className="mt-3 text-xs text-muted">Se o tempo acabar, toque em "Usar" de novo: o vale continua seu até a validade.</p>
           </div>
         ))}
       </Sheet>

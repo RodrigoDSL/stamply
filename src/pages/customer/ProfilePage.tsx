@@ -9,6 +9,7 @@ import { initials, shortDate } from "@/lib/format";
 import { birthDateProblem, birthdayLabel } from "@/lib/automations";
 import { Button, Field, Page, Sheet, Switch } from "@/components/ui";
 import { InstallApp } from "@/components/InstallApp";
+import { Appearance } from "@/components/Appearance";
 
 export default function ProfilePage() {
   const { user, profile, refresh, signOut } = useAuth();
@@ -88,7 +89,7 @@ export default function ProfilePage() {
   return (
     <Page className="px-5 pt-8 safe-t">
       <div className="ticket-wrap">
-        <div className="ticket flex items-center gap-4 bg-ink-800 p-5 text-white" style={{ ["--notch" as string]: "11px" }}>
+        <div className="ticket flex items-center gap-4 bg-head p-5 text-white" style={{ ["--notch" as string]: "11px" }}>
           <div className="grid h-16 w-16 place-items-center rounded-2xl bg-brand-500 font-display text-2xl font-bold">{initials(profile?.full_name ?? "")}</div>
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-bold text-white">{profile?.full_name || "Meu perfil"}</h1>
@@ -97,6 +98,8 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      <div className="mt-6"><Appearance /></div>
 
       <form onSubmit={save} className="card mt-6 space-y-4 p-5">
         <h2 className="text-lg font-bold">Dados da conta</h2>
@@ -114,13 +117,13 @@ export default function ProfilePage() {
           <Cake className="h-5 w-5 text-brand-500" />
           <h2 id="bday-title" className="text-lg font-bold">Aniversário</h2>
         </div>
-        <p className="text-sm text-ink-500">
+        <p className="text-sm text-muted">
           {profile?.birth_date
             ? `Seu aniversário: ${birthdayLabel(profile.birth_date)}. As lojas que oferecem presente vão te dar selos nesse dia.`
             : "Opcional. Nas lojas que oferecem, você ganha selos de presente no dia do seu aniversário."}
         </p>
         <Field label="Data de nascimento" htmlFor="pb"><input id="pb" type="date" className="input" value={birth} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setBirth(e.target.value)} /></Field>
-        <label htmlFor="pbc" className="flex cursor-pointer items-start gap-3 text-sm text-ink-600">
+        <label htmlFor="pbc" className="flex cursor-pointer items-start gap-3 text-sm text-muted">
           <input id="pbc" type="checkbox" className="mt-1 h-4 w-4 accent-brand-500" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>Autorizo o Stamply a guardar minha data de nascimento para eu receber presentes de aniversário. Posso apagar quando quiser.</span>
         </label>
@@ -130,15 +133,15 @@ export default function ProfilePage() {
         </div>
       </form>
 
-      <div className="card mt-4 divide-y divide-ink-100 overflow-hidden">
-        <Link to="/app/avisos" className="flex min-h-[56px] items-center gap-3 px-5 font-medium"><Bell className="h-5 w-5 text-brand-500" /> <span className="flex-1">Avisos das lojas</span><ChevronRight className="h-5 w-5 text-ink-300" /></Link>
-        <button onClick={() => setPwOpen(true)} className="flex min-h-[56px] w-full items-center gap-3 px-5 text-left font-medium"><KeyRound className="h-5 w-5 text-brand-500" /> <span className="flex-1">Alterar senha</span><ChevronRight className="h-5 w-5 text-ink-300" /></button>
-        <a href="mailto:suporte@stamply.app" className="flex min-h-[56px] items-center gap-3 px-5 font-medium"><Mail className="h-5 w-5 text-brand-500" /> <span className="flex-1">Ajuda e privacidade</span><ChevronRight className="h-5 w-5 text-ink-300" /></a>
+      <div className="card mt-4 divide-y divide-line overflow-hidden">
+        <Link to="/app/avisos" className="flex min-h-[56px] items-center gap-3 px-5 font-medium"><Bell className="h-5 w-5 text-brand-500" /> <span className="flex-1">Avisos das lojas</span><ChevronRight className="h-5 w-5 text-muted/70" /></Link>
+        <button onClick={() => setPwOpen(true)} className="flex min-h-[56px] w-full items-center gap-3 px-5 text-left font-medium"><KeyRound className="h-5 w-5 text-brand-500" /> <span className="flex-1">Alterar senha</span><ChevronRight className="h-5 w-5 text-muted/70" /></button>
+        <a href="mailto:suporte@stamply.app" className="flex min-h-[56px] items-center gap-3 px-5 font-medium"><Mail className="h-5 w-5 text-brand-500" /> <span className="flex-1">Ajuda e privacidade</span><ChevronRight className="h-5 w-5 text-muted/70" /></a>
       </div>
 
       <div className="mt-4 space-y-3">
         <InstallApp />
-        <Button variant="ghost" className="w-full text-red-600 hover:bg-red-50" icon={<LogOut className="h-5 w-5" />} onClick={out}>Sair da conta</Button>
+        <Button variant="ghost" className="w-full text-bad hover:bg-bad/10" icon={<LogOut className="h-5 w-5" />} onClick={out}>Sair da conta</Button>
       </div>
 
       <Sheet open={pwOpen} onClose={() => setPwOpen(false)} title="Alterar senha">

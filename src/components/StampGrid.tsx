@@ -36,8 +36,8 @@ export function StampGrid({
             <div
               className={cn(
                 "absolute inset-0 rounded-full border-2 border-dashed",
-                dark ? "border-white/35 bg-white/5" : "border-ink-200 bg-ink-50",
-                last && !on && (dark ? "border-solid border-brand-300/70" : "border-solid border-brand-300 bg-brand-50")
+                dark ? "border-white/35 bg-surface/5" : "border-line bg-subtle",
+                last && !on && (dark ? "border-solid border-brand-300/70" : "border-solid border-brand-300 bg-brand-500/10")
               )}
             >
               {last && !on && <Gift className={cn("absolute inset-0 m-auto h-1/2 w-1/2", dark ? "text-brand-300" : "text-brand-400")} />}
@@ -64,7 +64,7 @@ export function StampGrid({
 export function Progress({ value, max, color = "#FF7A00", className }: { value: number; max: number; color?: string; className?: string }) {
   const p = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
-    <div className={cn("h-2.5 overflow-hidden rounded-full bg-ink-100", className)} role="progressbar" aria-valuenow={value} aria-valuemax={max}>
+    <div className={cn("h-2.5 overflow-hidden rounded-full bg-subtle", className)} role="progressbar" aria-valuenow={value} aria-valuemax={max}>
       <motion.div className="h-full rounded-full" style={{ background: color }} initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ duration: 0.8, ease: "easeOut" }} />
     </div>
   );

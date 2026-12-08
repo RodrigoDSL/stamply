@@ -2,9 +2,22 @@ import type { Config } from "tailwindcss";
 
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  darkMode: "class",
   theme: {
     extend: {
       colors: {
+        // tokens do tema (variáveis em src/index.css; claro por padrão, .dark na área do cliente)
+        canvas: "rgb(var(--c-bg) / <alpha-value>)",
+        surface: "rgb(var(--c-card) / <alpha-value>)",
+        subtle: "rgb(var(--c-subtle) / <alpha-value>)",
+        fg: "rgb(var(--c-fg) / <alpha-value>)",
+        muted: "rgb(var(--c-muted) / <alpha-value>)",
+        line: "rgb(var(--c-line) / <alpha-value>)",
+        accent: "rgb(var(--c-accent) / <alpha-value>)",
+        ok: "rgb(var(--c-ok) / <alpha-value>)",
+        bad: "rgb(var(--c-bad) / <alpha-value>)",
+        head: "rgb(var(--c-head) / <alpha-value>)",
+        navy: "#1F2A44",
         brand: {
           50: "#FFF4EA", 100: "#FFE4CC", 200: "#FFC999", 300: "#FFA95C", 400: "#FF8F2E",
           500: "#FF7A00", 600: "#E06A00", 700: "#B85600", 800: "#8F4300", 900: "#6B3200"

@@ -65,7 +65,7 @@ export default function RedeemScreen() {
   }, [row?.status, row?.program_id, row?.customer_id]);
 
   if (loading) return <div className="grid h-[70svh] place-items-center"><Spinner /></div>;
-  if (!row) return <div className="p-5"><EmptyState icon={<Gift />} title="Resgate não encontrado" action={<Link to="/app/selos" className="font-semibold text-brand-600">Meus selos</Link>} /></div>;
+  if (!row) return <div className="p-5"><EmptyState icon={<Gift />} title="Resgate não encontrado" action={<Link to="/app/selos" className="font-semibold text-accent">Meus selos</Link>} /></div>;
 
   const expired = row.status === "expired" || (row.status === "pending" && new Date(row.expires_at).getTime() <= Date.now());
   const color = row.restaurants?.brand_color ?? "#FF7A00";
@@ -94,7 +94,7 @@ export default function RedeemScreen() {
 
   return (
     <Page className="px-5 pt-3 safe-t">
-      <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-1 font-medium text-ink-500"><ArrowLeft className="h-5 w-5" /> Voltar</button>
+      <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-1 font-medium text-muted"><ArrowLeft className="h-5 w-5" /> Voltar</button>
 
       <AnimatePresence mode="wait">
         {row.status === "confirmed" ? (
@@ -102,15 +102,15 @@ export default function RedeemScreen() {
             <Confetti />
             <div className="flex justify-center"><SuccessMark size={110} /></div>
             <h1 className="mt-5 text-3xl font-extrabold">Resgate confirmado!</h1>
-            <p className="mt-2 text-lg text-ink-600">Aproveite seu <b>{row.reward_name}</b> no {row.restaurants?.name}.</p>
-            <div className="coupon-edge mx-auto mt-6 max-w-sm bg-white px-6 py-5 text-sm text-ink-500">
+            <p className="mt-2 text-lg text-muted">Aproveite seu <b>{row.reward_name}</b> no {row.restaurants?.name}.</p>
+            <div className="coupon-edge mx-auto mt-6 max-w-sm bg-surface px-6 py-5 text-sm text-muted">
               <p>{plural(row.stamps_cost, "selo descontado", "selos descontados")} · {when(row.confirmed_at)}</p>
-              {balance !== null && <p className="mt-1 font-semibold text-ink-700">Saldo atual: {plural(balance, "selo", "selos")}</p>}
+              {balance !== null && <p className="mt-1 font-semibold text-fg">Saldo atual: {plural(balance, "selo", "selos")}</p>}
             </div>
             <div className="mx-auto mt-6 max-w-sm text-left">
               <ReviewPrompt redemptionId={row.id} rewardName={row.reward_name} verify />
             </div>
-            <Link to="/app/selos" className="mt-8 inline-flex min-h-[50px] items-center rounded-2xl bg-ink-800 px-6 font-semibold text-white">Ver meus selos</Link>
+            <Link to="/app/selos" className="mt-8 inline-flex min-h-[50px] items-center rounded-2xl bg-head px-6 font-semibold text-white">Ver meus selos</Link>
           </motion.div>
         ) : row.status === "cancelled" ? (
           <motion.div key="c" className="pt-10"><EmptyState icon={<XCircle />} title="Resgate cancelado" text="Nenhum selo foi descontado." action={<Button onClick={again} loading={busy}>Gerar novo QR</Button>} /></motion.div>
@@ -119,25 +119,25 @@ export default function RedeemScreen() {
         ) : (
           <motion.div key="qr" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="pt-2">
             <h1 className="text-center text-2xl font-bold">Mostre ao atendente</h1>
-            <p className="text-center text-ink-500">{row.restaurants?.name}</p>
+            <p className="text-center text-muted">{row.restaurants?.name}</p>
             <div className="ticket-wrap mt-5">
-              <div className="ticket bg-white" style={{ ["--notch-y" as string]: "96px" }}>
+              <div className="ticket bg-surface" style={{ ["--notch-y" as string]: "96px" }}>
                 <div className="flex h-24 items-center gap-3 px-6">
                   <div className="grid h-12 w-12 place-items-center rounded-2xl text-white" style={{ background: color }}><Gift className="h-6 w-6" /></div>
                   <div className="min-w-0">
                     <p className="truncate font-display text-lg font-bold">{row.reward_name}</p>
-                    <p className="text-sm text-ink-400">{plural(row.stamps_cost, "selo", "selos")} · uso único</p>
+                    <p className="text-sm text-muted">{plural(row.stamps_cost, "selo", "selos")} · uso único</p>
                   </div>
                 </div>
-                <div className="mx-6 border-t-2 border-dashed border-ink-100" />
+                <div className="mx-6 border-t-2 border-dashed border-line" />
                 <div className="flex flex-col items-center p-6">
-                  <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="rounded-3xl bg-white p-3 ring-4 ring-brand-100">
+                  <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="rounded-3xl bg-surface p-3 ring-4 ring-brand-500/20">
                     <QRCodeSVG value={redemptionQrUrl(row.token)} size={220} level="M" fgColor="#1F2A44" marginSize={1} />
                   </motion.div>
-                  <p className="mt-4 text-sm text-ink-400">ou informe o código</p>
-                  <p className="font-display text-4xl font-extrabold tracking-[0.25em] text-ink-800">{row.code}</p>
+                  <p className="mt-4 text-sm text-muted">ou informe o código</p>
+                  <p className="font-display text-4xl font-extrabold tracking-[0.25em] text-fg">{row.code}</p>
                   <Countdown className="mt-5" until={row.expires_at} total={15 * 60 * 1000} onEnd={load} />
-                  <p className="mt-4 flex items-center gap-2 text-sm text-ink-400">
+                  <p className="mt-4 flex items-center gap-2 text-sm text-muted">
                     <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-500" /></span>
                     Aguardando confirmação do caixa
                   </p>

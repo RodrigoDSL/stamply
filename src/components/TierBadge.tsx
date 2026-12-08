@@ -22,7 +22,7 @@ export function TierProgress({ t }: { t: MyTier }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <TierBadge tier={t.tier} />
-      <span className="text-xs text-ink-500">{progressText(t)}</span>
+      <span className="text-xs text-muted">{progressText(t)}</span>
     </div>
   );
 }
