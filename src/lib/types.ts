@@ -57,6 +57,8 @@ export interface Restaurant {
   tier_gold_visits?: number;
   tier_silver_bonus?: number;
   tier_gold_bonus?: number;
+  tier_diamond_visits?: number | null;
+  tier_diamond_bonus?: number;
   created_at: string;
 }
 
@@ -158,7 +160,7 @@ export interface SaleQr {
 }
 
 export type Channel = "push" | "whatsapp" | "email";
-export type Audience = "all" | "inactive_30" | "near_reward" | "new_30" | "frequent" | "tier_gold";
+export type Audience = "all" | "inactive_30" | "near_reward" | "new_30" | "frequent" | "tier_gold" | "tier_diamond";
 
 export interface Campaign {
   id: string;
@@ -249,7 +251,7 @@ export interface CustomerRow {
   first_visit_at: string | null;
   last_visit_at: string | null;
   redemptions: number;
-  tier?: "bronze" | "silver" | "gold";
+  tier?: "bronze" | "silver" | "gold" | "diamond";
   visits_12m?: number;
 }
 

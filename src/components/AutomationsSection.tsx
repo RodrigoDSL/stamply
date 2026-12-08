@@ -26,7 +26,9 @@ const DEFAULTS: Settings = {
   tier_silver_visits: 5,
   tier_gold_visits: 15,
   tier_silver_bonus: 0,
-  tier_gold_bonus: 1
+  tier_gold_bonus: 1,
+  tier_diamond_visits: null,
+  tier_diamond_bonus: 2
 };
 
 const STAMP_OPTIONS = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -58,7 +60,9 @@ export function AutomationsSection() {
       tier_silver_visits: restaurant.tier_silver_visits ?? DEFAULTS.tier_silver_visits,
       tier_gold_visits: restaurant.tier_gold_visits ?? DEFAULTS.tier_gold_visits,
       tier_silver_bonus: restaurant.tier_silver_bonus ?? DEFAULTS.tier_silver_bonus,
-      tier_gold_bonus: restaurant.tier_gold_bonus ?? DEFAULTS.tier_gold_bonus
+      tier_gold_bonus: restaurant.tier_gold_bonus ?? DEFAULTS.tier_gold_bonus,
+      tier_diamond_visits: restaurant.tier_diamond_visits ?? null,
+      tier_diamond_bonus: restaurant.tier_diamond_bonus ?? DEFAULTS.tier_diamond_bonus
     });
   }, [restaurant]);
 
@@ -153,6 +157,21 @@ export function AutomationsSection() {
             </select>
           </Field>
         </div>
+        <Switch id="tr-dm" checked={s.tier_diamond_visits !== null}
+          onChange={(v) => set("tier_diamond_visits", v ? Math.max(s.tier_gold_visits * 2, s.tier_gold_visits + 1) : null)}
+          label="Ligar Diamante (opcional, acima do Ouro)" />
+        {s.tier_diamond_visits !== null && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Visitas para Diamante" htmlFor="tr-dv">
+              <input id="tr-dv" type="number" min={s.tier_gold_visits + 1} max={500} className="input" value={s.tier_diamond_visits} onChange={(e) => set("tier_diamond_visits", Number(e.target.value))} />
+            </Field>
+            <Field label="Selos extras Diamante" htmlFor="tr-db">
+              <select id="tr-db" className="input" value={s.tier_diamond_bonus} onChange={(e) => set("tier_diamond_bonus", Number(e.target.value))}>
+                {[0, 1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n === 0 ? "Nenhum" : `+${n} por compra`}</option>)}
+              </select>
+            </Field>
+          </div>
+        )}
       </fieldset>
 
       <Button type="submit" loading={busy} className="w-full sm:w-auto">Salvar automações</Button>

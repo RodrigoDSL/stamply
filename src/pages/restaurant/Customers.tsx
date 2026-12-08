@@ -9,7 +9,7 @@ import { ago, num, shortDate, when } from "@/lib/format";
 import type { CustomerRow, Movement } from "@/lib/types";
 import { useAuth } from "@/auth/AuthProvider";
 import { TierBadge } from "@/components/TierBadge";
-import { TIER_LABEL, type Tier } from "@/lib/tiers";
+import { TIER_LABEL, TIERS_DESC, type Tier } from "@/lib/tiers";
 import { Badge, Button, EmptyState, Page, PageHeader, Sheet, Skeleton } from "@/components/ui";
 
 type Sort = "recent" | "stamps" | "visits" | "name";
@@ -105,7 +105,7 @@ export default function Customers() {
         {tiersOn && (
           <select className="input w-auto" value={tier} onChange={(e) => setTier(e.target.value as Tier | "")} aria-label="Filtrar por nível">
             <option value="">Todos os níveis</option>
-            {(["gold", "silver", "bronze"] as Tier[]).map((x) => <option key={x} value={x}>{TIER_LABEL[x]}</option>)}
+            {TIERS_DESC.map((x) => <option key={x} value={x}>{TIER_LABEL[x]}</option>)}
           </select>
         )}
       </div>
