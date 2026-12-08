@@ -7,3 +7,5 @@ Plano: docs/superpowers/plans/2026-12-08-carteira-google.md
 - Ruling: meta do cartão = próximo prêmio > maior liberado > cartela (walletGoal), igual à tela de selo — consistência — custo se errado: número diferente do app.
 - Task 1: complete (walletRules, 6/6 testes)
 - Task 2: complete (googleJwt, 2/2 testes)
+- Task 3: SQL escrito em supabase/migrations/20261208200000_stamply_wallet_google.sql — NÃO aplicado, aguarda aprovação
+- Ruling: coluna restaurant_id (não store_id) — o banco chama loja de restaurants — custo se errado: nenhum
