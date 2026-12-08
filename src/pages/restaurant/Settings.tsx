@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { APP_URL, appUrlFromEnv, CATEGORIES, looksLikePreview, TIMEZONES } from "@/lib/config";
+import { categoryLabel } from "@/lib/categories";
 import { techError } from "@/lib/errors";
 import type { Restaurant } from "@/lib/types";
 import { resizeImage } from "@/lib/image";
@@ -128,7 +129,7 @@ export default function Settings() {
     const loc = await locate();
     const { error } = await supabase.from("restaurants").update({
       cep: loc.cep, latitude: loc.latitude, longitude: loc.longitude,
-      name: r.name.trim(), category: r.category, description: r.description?.trim() || null, address: r.address?.trim() || null,
+      name: r.name.trim(), category: categoryLabel(r.category), description: r.description?.trim() || null, address: r.address?.trim() || null,
       city: r.city?.trim() || null, phone: r.phone?.trim() || null, instagram: r.instagram?.trim().replace(/^@/, "") || null,
       brand_color: r.brand_color, opening_schedule: r.opening_schedule ?? null,
       // o texto livre vira rótulo gerado a partir da estrutura; sem estrutura, mantém o texto antigo
@@ -205,8 +206,8 @@ export default function Settings() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Nome" htmlFor="sn"><input id="sn" className="input" maxLength={80} value={r.name} onChange={(e) => set("name", e.target.value)} /></Field>
             <Field label="Categoria" htmlFor="sc">
-              <select id="sc" className="input" value={r.category} onChange={(e) => set("category", e.target.value)}>
-                {[...new Set([r.category, ...CATEGORIES])].map((c) => <option key={c}>{c}</option>)}
+              <select id="sc" className="input" value={categoryLabel(r.category)} onChange={(e) => set("category", e.target.value)}>
+                {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
               </select>
             </Field>
           </div>

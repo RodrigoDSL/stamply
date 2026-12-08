@@ -27,11 +27,8 @@ export const saleQrUrl = (token: string) => `${APP_URL}/scan?c=${encodeURICompon
 /** QR de resgate → o caixa lê /r/TOKEN. */
 export const redemptionQrUrl = (token: string) => `${APP_URL}/r/${token}`;
 
-export const CATEGORIES = [
-  "Restaurante", "Cafeteria", "Padaria", "Pizzaria", "Hamburgueria", "Japonês",
-  "Bar", "Sorveteria", "Doceria", "Lanchonete", "Açaí",
-  "Barbearia", "Pet shop", "Assistência técnica", "Academia", "Outro"
-];
+// Categorias fixas do sistema (src/lib/categories.ts): o lojista só escolhe desta lista.
+export { CATEGORY_LABELS as CATEGORIES } from "./categories.ts";
 
 export const TIMEZONES = [
   "America/Sao_Paulo", "America/Manaus", "America/Cuiaba", "America/Belem",

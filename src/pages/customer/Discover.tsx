@@ -1,22 +1,27 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Bell, Clock, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Store, Ticket as TicketIcon } from "lucide-react";
+import { Bell, ChevronRight, Clock, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Store } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
-import { loadStores } from "@/lib/customerData";
-import { cardGoal } from "@/lib/cardGoal";
+import { loadStores, type StoreCard } from "@/lib/customerData";
 import { useLoad } from "@/lib/useLoad";
-import { cn, faltam, plural } from "@/lib/format";
-import { Badge, Button, EmptyState, Page, Segmented, Skeleton } from "@/components/ui";
+import { cn, plural } from "@/lib/format";
+import { Button, EmptyState, Page, Segmented, Skeleton } from "@/components/ui";
 import { browserPosition, distanceLabel, formatCep, geocodeCep, haversineKm, onlyDigits, type LatLng } from "@/lib/geo";
 import { techError } from "@/lib/errors";
 import { filterAndSort, type DiscoverFilters } from "@/lib/discoverFilters";
+import { openStatus } from "@/lib/openStatus";
+import { categoryLabel, SYSTEM_CATEGORIES, systemCategory, type CategoryId } from "@/lib/categories";
+import { matchStore, myPrizes, storeRewardRows, type RewardStatus } from "@/lib/discoverView";
+import { CATEGORY_ICON, CategoryIcon } from "@/components/CategoryIcon";
+import { Logo } from "@/components/Logo";
 import { Photo } from "@/components/Photo";
+import type { Reward } from "@/lib/types";
 import type { CustomerOutlet } from "@/layouts/CustomerLayout";
 
-const ALL = "Todas";
+const ALL = "todas" as const;
 const RADII = ["1", "3", "5"] as const;
 type Radius = (typeof RADII)[number];
+const PRIZES_SHOWN = 5;
 
 // Origem da busca por distância. Fica só na memória desta tela: nunca vai para o banco.
 type Origin = { point: LatLng; label: string };
@@ -24,23 +29,13 @@ type GeoStatus = "asking" | "ready" | "denied" | "error" | "unsupported";
 
 const initials = (name: string) => name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 
-const categoryEmoji = (c: string) => {
-  const v = c.toLowerCase();
-  if (v.includes("hamb") || v.includes("lanche")) return "🍔";
-  if (v.includes("pizza")) return "🍕";
-  if (v.includes("caf")) return "☕";
-  if (v.includes("japon") || v.includes("sushi")) return "🍣";
-  if (v.includes("padaria") || v.includes("doce") || v.includes("bolo")) return "🥐";
-  if (v.includes("açaí") || v.includes("acai") || v.includes("sorvete")) return "🍧";
-  return "🍽️";
-};
-
 export default function Discover() {
   const { user, profile } = useAuth();
   const { unread } = useOutletContext<CustomerOutlet>();
   const { data, loading, error, reload } = useLoad(() => loadStores(user!.id), [user?.id]);
   const [q, setQ] = useState("");
-  const [cat, setCat] = useState<string>(ALL);
+  const [cat, setCat] = useState<CategoryId | typeof ALL>(ALL);
+  const [allPrizes, setAllPrizes] = useState(false);
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [geo, setGeo] = useState<GeoStatus>("asking");
   const [radius, setRadius] = useState<Radius>("5");
@@ -86,32 +81,30 @@ export default function Discover() {
     }
   };
 
-  const cats = useMemo(() => Array.from(new Set((data ?? []).map((s) => s.restaurant.category))).sort(), [data]);
+  // categorias do sistema que têm loja (o ícone vem do sistema, não do texto da loja)
+  const cats = useMemo(() => {
+    const present = new Set((data ?? []).filter((s) => s.rewards.length).map((s) => systemCategory(s.restaurant.category)));
+    return SYSTEM_CATEGORIES.filter((c) => present.has(c.id));
+  }, [data]);
 
-  const prizes = useMemo(
-    () =>
-      (data ?? [])
-        .flatMap((s) => s.rewards.map((rw) => ({ ...rw, store: s.restaurant })))
-        .sort((a, b) => a.stamps_cost - b.stamps_cost)
-        .slice(0, 10),
-    [data]
-  );
+  const prizes = useMemo(() => myPrizes(data ?? []), [data]);
 
-  // busca por texto + dados que a função de filtros precisa (distância e prêmios já liberados para o cliente)
+  // busca (nome da loja ou da recompensa) + dados que a função de filtros precisa
   const searched = useMemo(() => {
-    const term = q.trim().toLowerCase();
     return (data ?? [])
-      .filter((s) => !term || [s.restaurant.name, s.restaurant.category, s.restaurant.city ?? ""].some((v) => v.toLowerCase().includes(term)))
-      .map((s) => {
+      .map((s) => ({ s, hit: matchStore(s, q) }))
+      .filter((x) => x.hit.match)
+      .map(({ s, hit }) => {
         const r = s.restaurant;
         const km = origin && r.latitude != null && r.longitude != null ? haversineKm(origin.point, { lat: r.latitude, lng: r.longitude }) : null;
         const bal = s.balance?.balance ?? 0;
         return {
           ...s,
           km,
+          hitIds: hit.rewardIds,
           id: r.id,
           name: r.name,
-          category: r.category,
+          category: systemCategory(r.category),
           schedule: r.opening_schedule ?? null,
           timeZone: r.timezone || "America/Sao_Paulo",
           distanceKm: km,
@@ -126,45 +119,37 @@ export default function Discover() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [searched, openNow, cat, withReward, origin, radius, now]);
 
-  // sem o raio: para saber se foi o raio que esvaziou a lista e qual a loja mais próxima fora dele
+  // fora do raio ou sem endereço no mapa: aparecem abaixo, em vez de sumir
   const withoutRadius = useMemo(() => filterAndSort(searched, { ...filters, maxKm: null }, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [searched, openNow, cat, withReward, now]);
-  const nearestOutside = origin ? withoutRadius.find((s) => s.km !== null && s.km > Number(radius)) ?? null : null;
-  const noCoords = origin ? withoutRadius.filter((s) => s.km === null).length : 0;
+  const farther = origin ? withoutRadius.filter((s) => !list.includes(s)) : [];
   const anyFilter = openNow || withReward || cat !== ALL || !!q;
   const clearFilters = () => { setOpenNow(false); setWithReward(false); setCat(ALL); setQ(""); };
 
   const first = (profile?.full_name ?? "").split(" ")[0];
+  const showPrizes = prizes.length > 0 && cat === ALL && !q;
+  const shownPrizes = allPrizes ? prizes : prizes.slice(0, PRIZES_SHOWN);
 
   return (
     <Page>
-      {/* Cabeçalho laranja com busca, no estilo dos apps de delivery */}
-      <header className="relative overflow-hidden rounded-b-[2rem] bg-brand-500 px-5 pb-7 pt-8 text-white shadow-lg shadow-brand-500/30 safe-t">
-        <div className="relative flex items-start justify-between">
-          <div>
-            <p className="flex items-center gap-1.5 text-sm text-white/85"><MapPin className="h-4 w-4" /> {origin ? `Perto de ${origin.label}` : "Lugares perto de você"}</p>
-            <h1 className="mt-1 text-[26px] font-bold text-white">{first ? `Olá, ${first}!` : "Descobrir"}</h1>
-          </div>
-          <Link to="/app/avisos" className="relative grid h-12 w-12 place-items-center rounded-2xl bg-white/20" aria-label={`Avisos${unread ? `, ${unread} novos` : ""}`}>
+      {/* Topo claro com a logo do Stamply */}
+      <header className="px-5 pb-2 pt-6 safe-t">
+        <div className="flex items-center justify-between">
+          <span role="img" aria-label="Stamply"><Logo /></span>
+          <Link to="/app/avisos" className="relative grid h-11 w-11 place-items-center rounded-2xl bg-white ring-1 ring-ink-100" aria-label={`Avisos${unread ? `, ${unread} novos` : ""}`}>
             <Bell className="h-5 w-5" />
             {unread > 0 && (
-              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-ink-800 px-1 text-[11px] font-bold">
-                {unread > 9 ? "9+" : unread}
-              </motion.span>
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>
             )}
           </Link>
         </div>
-        <label className="relative mt-5 block">
-          <span className="sr-only">Buscar lojas ou categorias</span>
-          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-300" />
-          <input className="h-[52px] w-full rounded-full bg-white pl-12 pr-4 text-ink-800 shadow-sm placeholder:text-ink-300 focus:outline-none focus:ring-4 focus:ring-ink-800/20"
-            placeholder="Buscar restaurantes ou categorias" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
+        <h1 className="mt-4 text-[26px] font-bold leading-tight">{first ? `Olá, ${first}!` : "Descobrir"}</h1>
+        <p className="text-sm text-ink-500">Junte selos e troque por prêmios nos lugares perto de você.</p>
       </header>
 
       {/* Localização: navegador ou CEP; nada disso é salvo */}
-      <section className="mx-5 mt-4 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-ink-100" aria-label="Localização">
+      <section className="mx-5 mt-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-ink-100" aria-label="Localização">
         {geo === "asking" && !origin ? (
           <p className="flex items-center gap-2 text-sm text-ink-500"><Crosshair className="h-4 w-4 animate-pulse text-brand-500" /> Pedindo sua localização para mostrar as lojas mais próximas…</p>
         ) : origin && !showCep ? (
@@ -205,138 +190,153 @@ export default function Discover() {
         )}
       </section>
 
-      <div className="pt-5">
-        {/* Categorias com ícone, em rolagem horizontal */}
-        {cats.length > 0 && (
-          <div className="no-scrollbar flex gap-3 overflow-x-auto px-5 pb-1">
-            {[ALL, ...cats].map((c) => {
-              const active = cat === c;
-              return (
-                <button key={c} onClick={() => setCat(c)} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
-                  <span className={cn("grid h-16 w-16 place-items-center rounded-2xl bg-white text-2xl shadow-sm ring-1 transition", active ? "ring-2 ring-brand-500" : "ring-ink-100")}>
-                    {c === ALL ? "✨" : categoryEmoji(c)}
-                  </span>
-                  <span className={cn("max-w-full truncate text-xs font-semibold", active ? "text-brand-600" : "text-ink-600")}>{c}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Prêmios de todas as lojas, com foto */}
-        {prizes.length > 0 && cat === ALL && !q && (
-          <section className="mt-6">
-            <h2 className="mb-3 flex items-center gap-2 px-5 text-lg font-bold"><TicketIcon className="h-5 w-5 text-brand-500" /> Prêmios para resgatar</h2>
-            <div className="no-scrollbar flex gap-3 overflow-x-auto px-5 pb-1">
-              {prizes.map((p) => (
-                <Link key={p.id} to={`/app/loja/${p.store.slug}`} className="w-40 shrink-0 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-100">
-                  <div className="relative h-24">
-                    <Photo src={p.image_url} alt={p.name} color={p.store.brand_color}
-                      fallback={<Gift className="h-8 w-8 opacity-90" />} />
-                    <span className="absolute right-2 top-2 rounded-full bg-ink-800/90 px-2 py-0.5 text-xs font-bold text-white">{p.stamps_cost} selos</span>
-                  </div>
-                  <div className="p-3">
-                    <p className="line-clamp-1 text-sm font-bold">{p.name}</p>
-                    <p className="line-clamp-1 text-xs text-ink-400">{p.store.name}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <div className="px-5">
-          <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filtros">
-            <button type="button" aria-pressed={openNow} onClick={() => setOpenNow((v) => !v)}
-              className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", openNow ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-600 ring-ink-100")}>
-              <Clock className="h-4 w-4" /> Aberto agora
-            </button>
-            <button type="button" aria-pressed={withReward} onClick={() => setWithReward((v) => !v)}
-              className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", withReward ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-600 ring-ink-100")}>
-              <Gift className="h-4 w-4" /> Com prêmio
-            </button>
-          </div>
-          <div className="mb-3 mt-5 flex items-baseline justify-between">
-            <h2 className="text-lg font-bold">{cat === ALL ? (origin ? "Perto de você" : "Restaurantes parceiros") : cat}</h2>
-            {data && <span className="text-sm text-ink-400">{list.length} {list.length === 1 ? "lugar" : "lugares"}</span>}
-          </div>
-
-          {loading && !data ? (
-            <div className="space-y-5">{[0, 1].map((i) => <Skeleton key={i} className="h-[230px]" />)}</div>
-          ) : error ? (
-            <EmptyState icon={<Store />} title="Não foi possível carregar" text="Verifique a internet." action={<button className="font-semibold text-brand-600" onClick={() => reload()}>Tentar de novo</button>} />
-          ) : origin && list.length === 0 && withoutRadius.length > 0 ? (
-            <EmptyState icon={<MapPin />} title={`Nenhuma loja a até ${radius} km`}
-              text={
-                nearestOutside
-                  ? `A mais próxima${anyFilter ? " com esses filtros" : ""} é ${nearestOutside.restaurant.name}, ${distanceLabel(nearestOutside.km!)} de ${origin.label}.`
-                  : `Nenhuma loja${anyFilter ? " com esses filtros" : ""} cadastrou o endereço no mapa ainda.`
-              }
-              action={
-                <div className="flex flex-wrap justify-center gap-3">
-                  {radius !== "5" && <Button variant="soft" onClick={() => setRadius("5")}>Ver até 5 km</Button>}
-                  <Button variant="ghost" onClick={() => { setShowCep(true); setCepError(null); }}>Trocar CEP</Button>
-                </div>
-              } />
-          ) : list.length === 0 ? (
-            anyFilter ? (
-              <EmptyState icon={<Store />} title="Nenhuma loja com esses filtros"
-                text={[
-                  openNow && "aberta agora",
-                  withReward && "com prêmio que você já pode resgatar",
-                  cat !== ALL && `na categoria ${cat}`,
-                  q && `com "${q.trim()}" no nome`
-                ].filter(Boolean).join(", ").replace(/^/, "Não achamos loja ") + "."}
-                action={<Button variant="soft" onClick={clearFilters}>Limpar filtros</Button>} />
-            ) : (
-              <EmptyState icon={<Store />} title="Nenhuma loja ainda" text="Assim que restaurantes entrarem no Stamply, eles aparecem aqui." />
-            )
-          ) : (
-            <>
-            <ul className="space-y-5 pb-4">
-              {list.map((s, i) => {
-                const bal = s.balance?.balance ?? 0;
-                const { goal, next: nx } = cardGoal(s.rewards, bal, s.program?.stamps_required);
-                const ready = s.rewards.some((r) => r.stamps_cost <= bal);
-                return (
-                  <motion.li key={s.restaurant.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.05 }}>
-                    <Link to={`/app/loja/${s.restaurant.slug}`} className="block overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-100 transition hover:shadow-md">
-                      <div className="relative h-36">
-                        <Photo src={s.restaurant.cover_url} alt={s.restaurant.name} color={s.restaurant.brand_color}
-                          fallback={<span className="font-display text-4xl font-bold">{initials(s.restaurant.name)}</span>} />
-                        <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-ink-800 shadow">
-                          <TicketIcon className="h-3.5 w-3.5 text-brand-500" /> Programa de selos
-                        </span>
-                      </div>
-                      <div className="relative px-4 pb-4 pt-8">
-                        <div className="absolute -top-7 left-4 grid h-14 w-14 place-items-center overflow-hidden rounded-2xl bg-white shadow ring-1 ring-ink-100">
-                          <Photo src={s.restaurant.logo_url} alt={`Logo ${s.restaurant.name}`} color={s.restaurant.brand_color}
-                            className="p-1 object-contain" fallback={<span className="font-display text-sm font-bold">{initials(s.restaurant.name)}</span>} />
-                        </div>
-                        <p className="truncate font-display text-lg font-bold">{s.restaurant.name}</p>
-                        <p className="truncate text-sm text-ink-400">
-                          {s.km !== null && <b className="font-semibold text-brand-600">{distanceLabel(s.km)} · </b>}
-                          {s.restaurant.category}{s.restaurant.city ? ` · ${s.restaurant.city}` : ""}
-                        </p>
-                        {s.balance ? (
-                          <p className="mt-2 text-xs font-semibold text-ink-500">
-                            {ready ? <span className="text-brand-600">Recompensa disponível!</span> : nx ? `${faltam(nx.stamps_cost - bal)} para ${nx.name}` : plural(bal, "selo", "selos")}
-                            {" "}· {bal} / {goal}
-                          </p>
-                        ) : (
-                          <div className="mt-2"><Badge tone="brand"><Gift className="h-3.5 w-3.5" /> Programa de fidelidade</Badge></div>
-                        )}
-                      </div>
-                    </Link>
-                  </motion.li>
-                );
-              })}
-            </ul>
-            {noCoords > 0 && <p className="pb-4 text-center text-xs text-ink-400">{noCoords === 1 ? "1 loja ainda não cadastrou" : `${noCoords} lojas ainda não cadastraram`} o endereço no mapa e não aparece{noCoords === 1 ? "" : "m"} na busca por distância.</p>}
-            </>
-          )}
-        </div>
+      {/* Busca, categorias e filtros */}
+      <div className="px-5 pt-5">
+        <label className="relative block">
+          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-300" />
+          <input type="search" aria-label="Buscar loja ou recompensa" placeholder="Buscar loja ou recompensa"
+            className="h-[52px] w-full rounded-full bg-white pl-12 pr-4 text-ink-800 shadow-sm ring-1 ring-ink-100 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
       </div>
+
+      {cats.length > 0 && (
+        <div role="group" aria-label="Categorias" className="no-scrollbar mt-4 flex gap-4 overflow-x-auto px-5 pb-1">
+          {([ALL, ...cats.map((c) => c.id)] as (CategoryId | typeof ALL)[]).map((id) => {
+            const active = cat === id;
+            const label = id === ALL ? "Todas" : SYSTEM_CATEGORIES.find((c) => c.id === id)!.label;
+            return (
+              <button key={id} type="button" aria-pressed={active} onClick={() => setCat(id)} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5">
+                <span className={cn("grid h-16 w-16 place-items-center rounded-full transition", CATEGORY_ICON[id].bg, active && "ring-2 ring-brand-500 ring-offset-2")}>
+                  <CategoryIcon id={id} />
+                </span>
+                <span className={cn("w-full text-center text-xs font-semibold leading-tight", active ? "text-brand-600" : "text-ink-600")}>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap gap-2 px-5" role="group" aria-label="Filtros">
+        <button type="button" aria-pressed={openNow} onClick={() => setOpenNow((v) => !v)}
+          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", openNow ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-600 ring-ink-100")}>
+          <Clock className="h-4 w-4" /> Aberto agora
+        </button>
+        <button type="button" aria-pressed={withReward} onClick={() => setWithReward((v) => !v)}
+          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", withReward ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-600 ring-ink-100")}>
+          <Gift className="h-4 w-4" /> Com prêmio
+        </button>
+      </div>
+
+      {/* Seus prêmios: só lojas onde o cliente tem selos, em linhas */}
+      {showPrizes && (
+        <section aria-labelledby="prizes-t" className="mt-6 px-5">
+          <h2 id="prizes-t" className="text-lg font-bold">Seus prêmios</h2>
+          <p className="mb-2 text-sm text-ink-500">O que você já pode resgatar e o que está quase lá.</p>
+          <ul className="divide-y divide-ink-100 overflow-hidden rounded-3xl bg-white ring-1 ring-ink-100">
+            {shownPrizes.map((p) => (
+              <li key={p.reward.id}><RewardLine slug={p.store.restaurant.slug} reward={p.reward} status={p.status} missing={p.missing}
+                color={p.store.restaurant.brand_color} storeName={p.store.restaurant.name} /></li>
+            ))}
+          </ul>
+          {prizes.length > PRIZES_SHOWN && (
+            <button type="button" className="mt-2 w-full rounded-2xl py-2 text-sm font-semibold text-brand-600" onClick={() => setAllPrizes((v) => !v)}>
+              {allPrizes ? "Ver menos" : `Ver todos (${prizes.length})`}
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* Lugares: cada loja em um bloco, com as recompensas dela */}
+      <section aria-labelledby="places-t" className="mt-6 px-5 pb-6">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 id="places-t" className="text-lg font-bold">Lugares</h2>
+          {data && <span className="text-sm text-ink-400">{plural(list.length, "lugar", "lugares")}</span>}
+        </div>
+
+        {loading && !data ? (
+          <div className="space-y-4">{[0, 1].map((i) => <Skeleton key={i} className="h-48" />)}</div>
+        ) : error ? (
+          <EmptyState icon={<Store />} title="Não foi possível carregar" text="Verifique a internet." action={<button className="font-semibold text-brand-600" onClick={() => reload()}>Tentar de novo</button>} />
+        ) : list.length === 0 && farther.length === 0 ? (
+          anyFilter ? (
+            <EmptyState icon={<Store />} title="Nenhum lugar com esses filtros" text={q ? `Nada com "${q.trim()}" no nome da loja ou da recompensa.` : "Tente tirar algum filtro."}
+              action={<Button variant="soft" onClick={clearFilters}>Limpar filtros</Button>} />
+          ) : (
+            <EmptyState icon={<Store />} title="Nenhum lugar ainda" text="Assim que lojas entrarem no Stamply, elas aparecem aqui." />
+          )
+        ) : (
+          <>
+            {origin && list.length === 0 && <p className="mb-3 rounded-2xl bg-white p-4 text-sm text-ink-500 ring-1 ring-ink-100">Nenhum lugar a até {radius} km.</p>}
+            <div className="space-y-4">{list.map((s) => <PlaceBlock key={s.id} s={s} now={now} />)}</div>
+            {farther.length > 0 && (
+              <>
+                <h3 className="mb-3 mt-6 text-sm font-bold uppercase tracking-wide text-ink-500">Mais longe ou sem endereço</h3>
+                <div className="space-y-4">{farther.map((s) => <PlaceBlock key={s.id} s={s} now={now} />)}</div>
+              </>
+            )}
+          </>
+        )}
+      </section>
     </Page>
+  );
+}
+
+type Place = StoreCard & { km: number | null; hitIds: string[]; id: string };
+
+function PlaceBlock({ s, now }: { s: Place; now: Date }) {
+  const r = s.restaurant;
+  const { rows, more } = storeRewardRows(s, s.hitIds);
+  const st = r.opening_schedule ? openStatus(r.opening_schedule, now, r.timezone || "America/Sao_Paulo") : null;
+  return (
+    <article aria-label={r.name} className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-100">
+      <Link to={`/app/loja/${r.slug}`} className="flex items-center gap-3 p-4">
+        <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl ring-1 ring-ink-100">
+          <Photo src={r.logo_url} alt={`Logo ${r.name}`} color={r.brand_color} className="object-contain p-1"
+            fallback={<span className="font-display text-sm font-bold">{initials(r.name)}</span>} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-lg font-bold leading-tight">{r.name}</p>
+          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-500">
+            <span>{categoryLabel(r.category)}</span>
+            {s.km !== null && <span>· {distanceLabel(s.km)}</span>}
+            {st && <span className={st.open ? "text-emerald-600" : ""}>· {st.open ? "Aberto" : "Fechado"}</span>}
+            {s.balance && <span className="font-semibold text-ink-700">· {plural(s.balance.balance, "selo", "selos")}</span>}
+          </p>
+        </div>
+        <ChevronRight className="h-5 w-5 shrink-0 text-ink-300" />
+      </Link>
+      <ul className="divide-y divide-ink-100 border-t border-ink-100">
+        {rows.map((x) => (
+          <li key={x.reward.id} className={x.highlight ? "bg-brand-50" : ""}>
+            <RewardLine slug={r.slug} reward={x.reward} status={x.status} missing={s.balance ? x.missing : null} color={r.brand_color} />
+          </li>
+        ))}
+      </ul>
+      {more > 0 && <Link to={`/app/loja/${r.slug}`} className="block border-t border-ink-100 px-4 py-2.5 text-sm font-semibold text-brand-600">+{plural(more, "recompensa", "recompensas")}</Link>}
+    </article>
+  );
+}
+
+/** Linha de recompensa (estilo lista de delivery): foto pequena, nome, loja, custo e situação. */
+function RewardLine({ slug, reward, status, missing, color, storeName }: {
+  slug: string; reward: Reward; status: RewardStatus; missing: number | null; color: string; storeName?: string;
+}) {
+  const state = status === "out_of_stock" ? { t: "Esgotada", c: "text-ink-400" }
+    : status === "ready" && missing !== null ? { t: "Pode resgatar", c: "text-emerald-600" }
+    : missing !== null ? { t: missing === 1 ? "Falta 1 selo" : `Faltam ${missing} selos`, c: "text-ink-500" }
+    : { t: "Junte selos para ganhar", c: "text-ink-400" };
+  return (
+    <Link to={`/app/loja/${slug}?recompensa=${reward.id}`} className="flex items-center gap-3 px-4 py-3">
+      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl">
+        <Photo src={reward.image_url} alt={reward.name} color={color} className="h-full w-full object-cover" fallback={<Gift className="h-5 w-5" />} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold">{reward.name}</p>
+        {storeName && <p className="truncate text-xs text-ink-400">{storeName}</p>}
+        <p className={cn("text-xs font-semibold", state.c)}>{state.t}</p>
+      </div>
+      <span className="shrink-0 rounded-full bg-ink-50 px-2.5 py-1 text-xs font-bold text-ink-700">{plural(reward.stamps_cost, "selo", "selos")}</span>
+    </Link>
   );
 }

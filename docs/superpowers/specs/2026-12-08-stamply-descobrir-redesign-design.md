@@ -1,6 +1,7 @@
 # Design: nova tela "Descobrir" (cliente)
 
-Status: **aguardando aprovação**. Nada implementado.
+Status: **aprovado** (2026-12-08) com as respostas:
+título "Seus prêmios"; seção só com lojas onde o cliente tem selos; categorias no estilo iFood/99Food; topo claro com a logo.
 
 ## Por quê
 O cliente abre o Stamply nesta tela. Hoje ela não diz de quem é o app (sem logo), as categorias saem do texto que cada

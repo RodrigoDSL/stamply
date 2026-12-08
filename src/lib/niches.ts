@@ -1,3 +1,4 @@
+import { systemCategory, type CategoryId } from "./categories.ts";
 /** Modelos prontos por nicho: configuração inicial do programa. Funções puras. */
 
 export type NicheReward = { name: string; stamps_cost: number; daily_limit?: number; customer_daily_limit?: number };
@@ -16,7 +17,7 @@ export type Niche = {
 
 export const NICHES: Niche[] = [
   {
-    id: "restaurante", label: "Restaurante", emoji: "🍽️", category: "Restaurante", stamps_required: 10,
+    id: "restaurante", label: "Restaurante", emoji: "🍽️", category: "Restaurantes", stamps_required: 10,
     stampRule: "1 selo por refeição paga.",
     rewards: [
       { name: "Sobremesa grátis", stamps_cost: 5, daily_limit: 20 },
@@ -25,7 +26,7 @@ export const NICHES: Niche[] = [
     campaign: { title: "Sentimos sua falta", message: "Volte esta semana e ganhe um selo extra no seu cartão." }
   },
   {
-    id: "barbearia", label: "Barbearia", emoji: "💈", category: "Barbearia", stamps_required: 8,
+    id: "barbearia", label: "Barbearia", emoji: "💈", category: "Barbearias", stamps_required: 8,
     stampRule: "1 selo por corte ou barba.",
     rewards: [
       { name: "Barba grátis", stamps_cost: 5, customer_daily_limit: 1 },
@@ -52,7 +53,7 @@ export const NICHES: Niche[] = [
     campaign: { title: "Revisão preventiva", message: "Faça uma revisão do seu aparelho este mês e ganhe um selo extra." }
   },
   {
-    id: "academia", label: "Academia", emoji: "🏋️", category: "Academia", stamps_required: 12,
+    id: "academia", label: "Academia", emoji: "🏋️", category: "Academias", stamps_required: 12,
     stampRule: "1 selo por mensalidade paga em dia.",
     rewards: [
       { name: "Avaliação física grátis", stamps_cost: 6, customer_daily_limit: 1 },
@@ -74,10 +75,13 @@ export function nicheRewardRows(n: Niche, restaurantId: string, programId: strin
 
 /** Sugere o modelo pela categoria da loja (cadastro), quando há um que combine. */
 export function suggestNiche(category: string | null | undefined): Niche["id"] | null {
-  const c = (category ?? "").toLowerCase();
-  if (!c) return null;
-  const direct = NICHES.find((n) => n.category.toLowerCase() === c);
-  if (direct) return direct.id;
-  if (/(restaurante|pizzaria|hamburgueria|japon|lanchonete|cafeteria|padaria|bar|açaí|sorveteria|doceria)/.test(c)) return "restaurante";
-  return null;
+  if (!(category ?? "").trim()) return null;
+  // pela categoria do sistema (aceita os nomes antigos que as lojas já tinham)
+  const id = systemCategory(category);
+  const byCat: Partial<Record<CategoryId, Niche["id"]>> = {
+    barbearias: "barbearia", petshop: "petshop", assistencia: "assistencia", academias: "academia",
+    restaurantes: "restaurante", lanches: "restaurante", pizza: "restaurante", japonesa: "restaurante", cafes: "restaurante",
+    padarias: "restaurante", doces: "restaurante", acai: "restaurante", bares: "restaurante"
+  };
+  return byCat[id] ?? null;
 }
