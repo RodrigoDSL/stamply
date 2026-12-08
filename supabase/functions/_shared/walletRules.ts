@@ -52,3 +52,13 @@ export function saveJwtClaims(saEmail: string, origin: string, cls: object, obj:
     payload: { loyaltyClasses: [cls], loyaltyObjects: [obj] },
   };
 }
+
+export type WalletInput = { action: "save" | "sync"; restaurantId: string } | { error: string };
+
+export function parseWalletInput(b: unknown): WalletInput {
+  const o = (b && typeof b === "object" ? b : {}) as Record<string, unknown>;
+  if (o.action !== "save" && o.action !== "sync") return { error: "action inválida" };
+  const id = typeof o.restaurant_id === "string" ? o.restaurant_id.trim().slice(0, 64) : "";
+  if (!id) return { error: "Informe restaurant_id." };
+  return { action: o.action, restaurantId: id };
+}

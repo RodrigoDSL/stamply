@@ -52,3 +52,12 @@ test("meta: próximo prêmio, senão maior desbloqueado, senão cartela", () => 
   assert.equal(walletGoal(9, [{ stamps_cost: 5 }, { stamps_cost: 8 }], 10), 8);
   assert.equal(walletGoal(0, [], 0), 10);
 });
+
+import { parseWalletInput } from "./walletRules.ts";
+test("entrada da função: action e restaurant_id", () => {
+  assert.deepEqual(parseWalletInput({ action: "save", restaurant_id: "r1" }), { action: "save", restaurantId: "r1" });
+  assert.deepEqual(parseWalletInput({ action: "sync", restaurant_id: "r1" }), { action: "sync", restaurantId: "r1" });
+  assert.deepEqual(parseWalletInput({ action: "apagar", restaurant_id: "r1" }), { error: "action inválida" });
+  assert.deepEqual(parseWalletInput({ action: "save" }), { error: "Informe restaurant_id." });
+  assert.deepEqual(parseWalletInput(null), { error: "action inválida" });
+});
