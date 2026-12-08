@@ -29,7 +29,8 @@ export const redemptionQrUrl = (token: string) => `${APP_URL}/r/${token}`;
 
 export const CATEGORIES = [
   "Restaurante", "Cafeteria", "Padaria", "Pizzaria", "Hamburgueria", "Japonês",
-  "Bar", "Sorveteria", "Doceria", "Lanchonete", "Açaí", "Outro"
+  "Bar", "Sorveteria", "Doceria", "Lanchonete", "Açaí",
+  "Barbearia", "Pet shop", "Assistência técnica", "Academia", "Outro"
 ];
 
 export const TIMEZONES = [

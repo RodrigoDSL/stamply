@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { loadProgram, loadRewards } from "@/lib/restaurantData";
 import { techError } from "@/lib/errors";
 import { WIZARD_SKIP_KEY } from "@/lib/onboarding";
+import { NICHES, nicheById, nicheRewardRows, suggestNiche, type Niche } from "@/lib/niches";
 import type { Program } from "@/lib/types";
 import { Button, Field, FullScreenLoader } from "@/components/ui";
 import { Logo } from "@/components/Logo";
@@ -38,6 +39,8 @@ export default function Welcome() {
   const [name, setName] = useState("");
   const [stamps, setStamps] = useState(10);
   const [saving, setSaving] = useState(false);
+  const [niche, setNiche] = useState<Niche["id"] | "custom">("custom");
+  const model = niche === "custom" ? undefined : nicheById(niche);
 
   useEffect(() => {
     if (!restaurant) return;
@@ -49,6 +52,8 @@ export default function Welcome() {
         if (!alive) return;
         setProgram(p);
         if (p) setStamps(Math.min(30, Math.max(1, p.stamps_required)));
+        const sug = suggestNiche(restaurant.category);
+        if (sug) setNiche(sug);
         setHasReward(rw.some((r) => r.is_active));
       } catch (e) {
         toast.error(techError(e));
@@ -71,6 +76,7 @@ export default function Welcome() {
   const saveReward = async (e: FormEvent) => {
     e.preventDefault();
     if (!program) return toast.error("Programa da loja não encontrado. Tente recarregar a página.");
+    if (model) return applyModel(model);
     if (name.trim().length < 2) return toast.error("Dê um nome ao prêmio.");
     if (!Number.isInteger(stamps) || stamps < 1 || stamps > 30) return toast.error("Escolha de 1 a 30 selos.");
     setSaving(true);
@@ -85,6 +91,30 @@ export default function Welcome() {
       if (error) throw error;
       setHasReward(true);
       toast.success("Recompensa criada. Sua loja já aparece para os clientes.");
+      setStep(3);
+    } catch (err) {
+      toast.error(techError(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const applyModel = async (n: Niche) => {
+    if (!program) return;
+    setSaving(true);
+    try {
+      if (program.stamps_required !== n.stamps_required) {
+        const { error } = await supabase.from("loyalty_programs").update({ stamps_required: n.stamps_required }).eq("id", program.id);
+        if (error) throw error;
+      }
+      if (suggestNiche(restaurant.category) !== n.id) {
+        const { error } = await supabase.from("restaurants").update({ category: n.category }).eq("id", restaurant.id);
+        if (error) throw error;
+      }
+      const { error } = await supabase.from("rewards").insert(nicheRewardRows(n, restaurant.id, program.id));
+      if (error) throw error;
+      setHasReward(true);
+      toast.success(`Modelo ${n.label} aplicado. Ajuste quando quiser em Recompensas.`);
       setStep(3);
     } catch (err) {
       toast.error(techError(err));
@@ -130,7 +160,32 @@ export default function Welcome() {
             {step === 2 && (
               <form onSubmit={saveReward} noValidate>
                 <h1 className="text-[28px] font-bold leading-tight">Sua primeira recompensa</h1>
-                <p className="mt-1 text-ink-400">O prêmio que o cliente ganha ao completar o cartão.</p>
+                <p className="mt-1 text-ink-400">Comece com um modelo pronto para o seu tipo de negócio, ou crie a sua.</p>
+                <div className="mt-5 flex flex-wrap gap-2" role="radiogroup" aria-label="Modelo pronto">
+                  {[...NICHES.map((n) => ({ id: n.id, label: `${n.emoji} ${n.label}` })), { id: "custom" as const, label: "✏️ Criar a minha" }].map((o) => (
+                    <button key={o.id} type="button" role="radio" aria-checked={niche === o.id} onClick={() => setNiche(o.id)}
+                      className={`min-h-[40px] rounded-full border px-4 text-sm font-semibold ${niche === o.id ? "border-brand-500 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-500 hover:bg-ink-50"}`}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+                {model ? (
+                  <div className="mt-6 rounded-2xl bg-ink-50 p-5">
+                    <p className="text-sm text-ink-500">Cartão de <b>{model.stamps_required} selos</b> · {model.stampRule}</p>
+                    <ul className="mt-3 space-y-2">
+                      {model.rewards.map((rw) => (
+                        <li key={rw.name} className="flex items-center gap-3">
+                          <Gift className="h-4 w-4 shrink-0 text-brand-500" />
+                          <span className="flex-1 font-semibold">{rw.name}</span>
+                          <span className="text-sm text-ink-400">
+                            {rw.stamps_cost} selos{rw.customer_daily_limit ? " · 1 por cliente/dia" : ""}{rw.daily_limit ? ` · até ${rw.daily_limit}/dia` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-3 text-xs text-ink-400">Tudo pode ser mudado depois em Recompensas.</p>
+                  </div>
+                ) : (
                 <div className="mt-6 grid gap-6 sm:grid-cols-2">
                   <div className="space-y-4">
                     <Field label="Nome do prêmio" htmlFor="wn">
@@ -148,9 +203,10 @@ export default function Welcome() {
                     </TicketCard>
                   </div>
                 </div>
+                )}
                 <div className="mt-8 flex gap-3">
                   <Button type="button" variant="ghost" onClick={() => setStep(1)}>Voltar</Button>
-                  <Button type="submit" className="flex-1" size="lg" loading={saving}>Criar recompensa</Button>
+                  <Button type="submit" className="flex-1" size="lg" loading={saving}>{model ? "Usar este modelo" : "Criar recompensa"}</Button>
                 </div>
               </form>
             )}
@@ -158,7 +214,7 @@ export default function Welcome() {
             {step === 3 && (
               <>
                 <h1 className="text-[28px] font-bold leading-tight">Como usar no caixa</h1>
-                <p className="mt-1 text-ink-400">Isso é tudo que muda na sua rotina.</p>
+                <p className="mt-1 text-ink-400">Isso é tudo que muda na sua rotina.{model ? ` Regra sugerida: ${model.stampRule}` : ""}</p>
                 <ol className="mt-6 space-y-4">
                   {HOW.map((h, i) => (
                     <li key={h.text} className="flex items-center gap-3">
