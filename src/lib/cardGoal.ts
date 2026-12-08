@@ -14,3 +14,14 @@ export function cardGoal<R extends Rw>(rewards: R[], balance: number, programSiz
   const goal = next?.stamps_cost ?? top?.stamps_cost ?? (programSize && programSize > 0 ? programSize : 10);
   return { goal, next, missing: next ? next.stamps_cost - balance : 0, allUnlocked: !next && !!top };
 }
+
+/**
+ * Mesma regra de cardGoal para a tela de "selo recebido", que só tem a resposta do servidor
+ * (saldo, quanto falta para a próxima e as liberadas), sem a lista completa de recompensas.
+ */
+export function scanGoal(r: { balance: number; stamps_required: number; next_reward: { missing: number } | null; unlocked_rewards: { stamps_cost: number }[] }) {
+  if (r.next_reward) return r.balance + r.next_reward.missing;
+  const top = Math.max(0, ...r.unlocked_rewards.map((x) => x.stamps_cost));
+  if (top > 0) return top;
+  return r.stamps_required > 0 ? r.stamps_required : 10;
+}

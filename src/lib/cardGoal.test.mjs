@@ -24,3 +24,15 @@ test("sem recompensas: cartela do programa, senão 10", () => {
   assert.equal(cardGoal([], 3, null).goal, 10);
   assert.equal(cardGoal([], 3).allUnlocked, false);
 });
+
+import { scanGoal } from "./cardGoal.ts";
+
+test("tela de selo recebido: meta vem da próxima recompensa, não do tamanho da cartela", () => {
+  // programa com cartela de 10, mas a próxima recompensa custa 5 (o bug mostrava "3 de 10")
+  assert.equal(scanGoal({ balance: 3, stamps_required: 10, next_reward: { name: "Combo", missing: 2 }, unlocked_rewards: [] }), 5);
+  // tudo liberado: grade cheia até a mais cara liberada
+  assert.equal(scanGoal({ balance: 6, stamps_required: 10, next_reward: null, unlocked_rewards: [{ stamps_cost: 3 }, { stamps_cost: 5 }] }), 5);
+  // loja sem recompensas: tamanho da cartela
+  assert.equal(scanGoal({ balance: 2, stamps_required: 8, next_reward: null, unlocked_rewards: [] }), 8);
+  assert.equal(scanGoal({ balance: 2, stamps_required: 0, next_reward: null, unlocked_rewards: [] }), 10);
+});
