@@ -25,7 +25,7 @@ const items = [
   { to: "/restaurant/cardapio", label: "Cardápio", icon: UtensilsCrossed },
   { to: "/restaurant/campanhas", label: "Campanhas", icon: Megaphone },
   { to: "/restaurant/relatorios", label: "Relatórios", icon: FileBarChart },
-  { to: "/restaurant/kit", label: "Kit de balcão", icon: Printer },
+  { to: "/restaurant/kit", label: "Kit de divulgação", icon: Printer },
   { to: "/restaurant/plano", label: "Plano", icon: CreditCard },
   { to: "/restaurant/configuracoes", label: "Configurações", icon: Settings }
 ];
