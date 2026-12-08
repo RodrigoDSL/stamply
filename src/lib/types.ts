@@ -80,6 +80,8 @@ export interface Reward {
   description: string | null;
   stamps_cost: number;
   stock: number | null;
+  daily_limit?: number | null;
+  customer_daily_limit?: number | null;
   is_active: boolean;
   sort_order: number;
   image_url?: string | null;

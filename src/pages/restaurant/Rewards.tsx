@@ -16,8 +16,8 @@ import { TicketCard } from "@/components/Ticket";
 import { Photo } from "@/components/Photo";
 
 // image_url: foto atual no formulário; savedImage: a que está gravada no banco (para limpar arquivos não usados)
-type Draft = { id?: string; name: string; description: string; stamps_cost: number; stock: string; is_active: boolean; image_url: string | null; savedImage: string | null };
-const empty: Draft = { name: "", description: "", stamps_cost: 10, stock: "", is_active: true, image_url: null, savedImage: null };
+type Draft = { id?: string; name: string; description: string; stamps_cost: number; stock: string; daily: string; perCustomer: string; is_active: boolean; image_url: string | null; savedImage: string | null };
+const empty: Draft = { name: "", description: "", stamps_cost: 10, stock: "", daily: "", perCustomer: "", is_active: true, image_url: null, savedImage: null };
 
 export default function Rewards() {
   const { restaurant } = useAuth();
@@ -55,7 +55,11 @@ export default function Rewards() {
     if (draft.name.trim().length < 2) return toast.error("Dê um nome à recompensa.");
     if (draft.stamps_cost < 1 || draft.stamps_cost > 500) return toast.error("O custo deve ficar entre 1 e 500 selos.");
     const stock = draft.stock.trim() === "" ? null : Math.max(0, Math.round(Number(draft.stock)));
-    const body = { name: draft.name.trim(), description: draft.description.trim() || null, stamps_cost: Math.round(draft.stamps_cost), stock, is_active: draft.is_active, image_url: draft.image_url };
+    const daily_limit = draft.daily.trim() === "" ? null : Math.round(Number(draft.daily));
+    const customer_daily_limit = draft.perCustomer.trim() === "" ? null : Math.round(Number(draft.perCustomer));
+    if (daily_limit !== null && !(daily_limit >= 1 && daily_limit <= 10000)) return toast.error("O limite por dia deve ficar entre 1 e 10.000, ou vazio.");
+    if (customer_daily_limit !== null && !(customer_daily_limit >= 1 && customer_daily_limit <= 100)) return toast.error("O limite por cliente deve ficar entre 1 e 100, ou vazio.");
+    const body = { name: draft.name.trim(), description: draft.description.trim() || null, stamps_cost: Math.round(draft.stamps_cost), stock, daily_limit, customer_daily_limit, is_active: draft.is_active, image_url: draft.image_url };
     setSavingR(true);
     const { error } = draft.id
       ? await supabase.from("rewards").update(body).eq("id", draft.id)
@@ -203,11 +207,13 @@ export default function Rewards() {
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {r.is_active ? <Badge tone="ok">Ativa</Badge> : <Badge>Pausada</Badge>}
                             {r.stock !== null && <Badge tone={r.stock === 0 ? "error" : "neutral"}>{r.stock === 0 ? "Esgotada" : `${r.stock} em estoque`}</Badge>}
+                            {r.daily_limit != null && <Badge>Até {r.daily_limit}/dia</Badge>}
+                            {r.customer_daily_limit != null && <Badge>{r.customer_daily_limit === 1 ? "1 por cliente/dia" : `${r.customer_daily_limit} por cliente/dia`}</Badge>}
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <button onClick={() => toggle(r)} className="hidden min-h-[40px] rounded-xl px-3 text-sm font-semibold text-ink-500 hover:bg-ink-50 sm:block">{r.is_active ? "Pausar" : "Ativar"}</button>
-                          <button onClick={() => setDraft({ id: r.id, name: r.name, description: r.description ?? "", stamps_cost: r.stamps_cost, stock: r.stock === null ? "" : String(r.stock), is_active: r.is_active, image_url: r.image_url ?? null, savedImage: r.image_url ?? null })}
+                          <button onClick={() => setDraft({ id: r.id, name: r.name, description: r.description ?? "", stamps_cost: r.stamps_cost, stock: r.stock === null ? "" : String(r.stock), daily: r.daily_limit == null ? "" : String(r.daily_limit), perCustomer: r.customer_daily_limit == null ? "" : String(r.customer_daily_limit), is_active: r.is_active, image_url: r.image_url ?? null, savedImage: r.image_url ?? null })}
                             className="grid h-10 w-10 place-items-center rounded-xl text-ink-500 hover:bg-ink-50" aria-label={`Editar ${r.name}`}><Pencil className="h-4 w-4" /></button>
                         </div>
                       </div>
@@ -228,6 +234,10 @@ export default function Rewards() {
             <div className="grid grid-cols-2 gap-3">
               <Field label="Custo em selos" htmlFor="rc"><input id="rc" type="number" min={1} max={500} className="input" value={draft.stamps_cost} onChange={(e) => setDraft({ ...draft, stamps_cost: Number(e.target.value) })} /></Field>
               <Field label="Estoque" htmlFor="rs" hint="Vazio = ilimitado"><input id="rs" type="number" min={0} className="input" value={draft.stock} onChange={(e) => setDraft({ ...draft, stock: e.target.value })} /></Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Resgates por dia" htmlFor="rl" hint="Todos os clientes. Vazio = sem limite"><input id="rl" type="number" min={1} max={10000} className="input" value={draft.daily} onChange={(e) => setDraft({ ...draft, daily: e.target.value })} /></Field>
+              <Field label="Por cliente, por dia" htmlFor="rp" hint="Vazio = sem limite"><input id="rp" type="number" min={1} max={100} className="input" value={draft.perCustomer} onChange={(e) => setDraft({ ...draft, perCustomer: e.target.value })} /></Field>
             </div>
             <div>
               <p className="label">Foto do prêmio (opcional)</p>

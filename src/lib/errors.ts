@@ -18,6 +18,8 @@ const REDEEM: Record<string, ErrorView> = {
   inactive: { title: "Resgate cancelado", text: "O cliente cancelou este pedido.", tone: "error" },
   insufficient_stamps: { title: "Selos insuficientes", text: "O cliente não tem selos suficientes para esta recompensa. Nada foi descontado.", tone: "error" },
   out_of_stock: { title: "Recompensa esgotada", text: "O estoque desta recompensa acabou. Ajuste em Recompensas.", tone: "error" },
+  daily_limit: { title: "Limite do dia atingido", text: "Esta recompensa já teve todos os resgates permitidos hoje. Nada foi descontado.", tone: "warn" },
+  customer_daily_limit: { title: "Cliente já resgatou hoje", text: "Este cliente atingiu o limite diário desta recompensa. Nada foi descontado.", tone: "warn" },
   not_restaurant: { title: "Sem permissão", text: "Só a conta do restaurante pode validar resgates.", tone: "error" }
 };
 
@@ -30,6 +32,9 @@ const GENERIC: Record<string, string> = {
   not_customer: "Só contas de cliente podem fazer isso.",
   insufficient_stamps: "Você ainda não tem selos suficientes.",
   inactive: "Esta recompensa não está disponível agora.",
+  out_of_stock: "Esta recompensa esgotou.",
+  daily_limit: "Os resgates desta recompensa acabaram por hoje. Volte amanhã!",
+  customer_daily_limit: "Você já atingiu o limite de hoje para esta recompensa. Volte amanhã!",
   not_found: "Não encontrado.",
   already_used: "Já foi feito antes."
 };

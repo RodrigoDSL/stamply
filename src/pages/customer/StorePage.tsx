@@ -27,6 +27,15 @@ export default function StorePage() {
   const { data, loading } = useLoad(() => loadStore(user!.id, slug), [user?.id, slug]);
   const tiers = useLoad(() => rpc<MyTier[]>("my_tiers").catch(() => [] as MyTier[]), [user?.id]);
   const menu = useLoad(() => (data ? loadStoreMenu(data.restaurant.id) : Promise.resolve([])), [data?.restaurant.id]);
+  const limits = useLoad(
+    () => {
+      const ids = (data?.rewards ?? []).filter((x) => x.daily_limit != null || x.customer_daily_limit != null).map((x) => x.id);
+      return ids.length
+        ? rpc<{ reward_id: string; left_today: number | null; my_left_today: number | null }[]>("reward_limits_today", { p_rewards: ids }).catch(() => [])
+        : Promise.resolve([]);
+    },
+    [data?.rewards.map((x) => x.id).join(",")]
+  );
   const [pick, setPick] = useState<Reward | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -62,7 +71,10 @@ export default function StorePage() {
     setBusy(true);
     try {
       const res = await rpc<{ ok: boolean; id?: string; error?: string }>("create_redemption", { p_reward_id: pick.id });
-      if (!res.ok) return toast.error(errorText(res.error ?? ""));
+      if (!res.ok) {
+        limits.reload(true);
+        return toast.error(errorText(res.error ?? ""));
+      }
       nav(`/app/resgate/${res.id}`);
     } catch (e) {
       toast.error(techError(e));
@@ -145,7 +157,9 @@ export default function StorePage() {
           ) : (
             <ul className="space-y-3">
               {rewards.map((rw, i) => {
-                const ok = bal >= rw.stamps_cost && (rw.stock === null || rw.stock > 0);
+                const lim = (limits.data ?? []).find((x) => x.reward_id === rw.id);
+                const blockedToday = lim != null && (lim.left_today === 0 || lim.my_left_today === 0);
+                const ok = bal >= rw.stamps_cost && (rw.stock === null || rw.stock > 0) && !blockedToday;
                 return (
                   <motion.li key={rw.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
                     <div className="ticket-wrap">
@@ -156,13 +170,13 @@ export default function StorePage() {
                         </div>
                         <div className="min-w-0 flex-1 border-l-2 border-dashed border-ink-100 pl-4">
                           <p className="font-semibold">{rw.name}</p>
-                          <p className="text-sm text-ink-400">{plural(rw.stamps_cost, "selo", "selos")}{rw.stock !== null ? ` · ${rw.stock} restantes` : ""}</p>
+                          <p className="text-sm text-ink-400">{plural(rw.stamps_cost, "selo", "selos")}{rw.stock !== null ? ` · ${rw.stock} restantes` : ""}{lim?.left_today != null && lim.left_today > 0 ? ` · ${lim.left_today} hoje` : ""}</p>
                           {!ok && <Progress className="mt-2" value={Math.min(bal, rw.stamps_cost)} max={rw.stamps_cost} color={color} />}
                         </div>
                         {ok ? (
                           <Button size="sm" onClick={() => setPick(rw)}>Resgatar</Button>
                         ) : (
-                          <span className="shrink-0 text-xs font-semibold text-ink-400">{faltam(rw.stamps_cost - bal)}</span>
+                          <span className="shrink-0 text-xs font-semibold text-ink-400">{blockedToday && bal >= rw.stamps_cost ? "Volte amanhã" : faltam(rw.stamps_cost - bal)}</span>
                         )}
                       </div>
                     </div>
