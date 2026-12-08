@@ -54,3 +54,10 @@
 - Banco: `supabase/tests/18_cartela_campanha.sql` (valor mínimo, período, selo normal intacto, vale ao completar, limite por
   cliente, QR repetido, vale alheio, confirmação única, cliente não cria campanha) — todos passam, junto com os 17 conjuntos antigos.
 - Lógica: `stampCampaigns.test.mjs`, `rewardStatus.test.mjs`. Telas: `campaignCards.spec.tsx`, `rewardDetails.spec.tsx`.
+
+## 5. Página da loja organizada em blocos (pedido do usuário)
+- **Ruling 18:** três blocos com título e frase curta: "Seu cartão" (cartela + "Troque seus selos"), "Promoções com prêmio"
+  (cartelas de campanha) e "Desafios". As recompensas ficam dentro de "Seu cartão", porque gastam os selos dele.
+- **Ruling 19:** ordem = o que falta menos para virar prêmio (`sectionOrder`): prêmio já disponível conta como 0; empate
+  mantém cartão, promoções, desafios. Feito com `order` do CSS, sem recarregar dados.
+- **Ruling 20:** renomear o programa e criar a cartela "Ano Novo" são dados da loja: o usuário faz pelo painel (sem SQL em produção).

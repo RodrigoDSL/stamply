@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { StoreChallenges } from "@/components/StoreChallenges";
 import { StoreCampaignCards } from "@/components/StoreCampaignCards";
+import { BlockHeader } from "@/components/StoreBlock";
+import { sectionOrder, type StoreSection } from "@/lib/storeSections";
 import { TierProgress } from "@/components/TierBadge";
 import type { MyTier } from "@/lib/tiers";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -41,6 +43,7 @@ export default function StorePage() {
     [data?.rewards.map((x) => x.id).join(",")]
   );
   const [pick, setPick] = useState<Reward | null>(null);
+  const [miss, setMiss] = useState<Partial<Record<StoreSection, number | null>>>({});
   // detalhes da recompensa ficam na URL (?recompensa=id): o voltar do celular fecha o painel
   const [params, setParams] = useSearchParams();
   const detailId = params.get("recompensa");
@@ -67,6 +70,8 @@ export default function StorePage() {
   const bal = balance?.balance ?? 0;
   // meta única para "N / meta", grade e "Faltam X" (cardGoal)
   const { goal: need, next: nx, missing, allUnlocked } = cardGoal(rewards, bal, program?.stamps_required);
+  // cartão: prêmio já liberado = 0; senão quanto falta para o próximo
+  const order = sectionOrder({ ...miss, card: program ? (allUnlocked || rewards.some((x) => x.stamps_cost <= bal) ? 0 : missing) : null });
   const color = r.brand_color;
   // horário no fuso da LOJA; sem horário estruturado, não mostra selo de aberto/fechado
   const tz = r.timezone || "America/Sao_Paulo";
@@ -127,8 +132,11 @@ export default function StorePage() {
 
         {r.description && <p className="text-ink-600">{r.description}</p>}
 
-        <section>
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Sparkles className="h-5 w-5 text-brand-500" /> {program?.name ?? "Programa de fidelidade"}</h2>
+        {/* blocos: o que está mais perto de virar prêmio aparece primeiro (sectionOrder) */}
+        <div className="flex flex-col gap-8">
+        <section aria-labelledby="card-t" style={{ order: order.indexOf("card") }}>
+          <BlockHeader id="card-t" icon={<Sparkles className="h-5 w-5 text-brand-500" />} title="Seu cartão"
+            text={`Junte selos a cada compra e troque por recompensas${program?.name ? ` · ${program.name}` : ""}.`} />
           {program ? (
             <TicketCard
               tone="ink"
@@ -151,18 +159,8 @@ export default function StorePage() {
           ) : (
             <EmptyState icon={<Gift />} title="Programa em preparação" />
           )}
-        </section>
-
-        <StoreCampaignCards brandId={r.brand_id} userId={user!.id} color={color} />
-
-        <StoreChallenges restaurantId={r.id} />
-
-        {r.referral_enabled && (
-          <ReferFriend slug={r.slug} storeName={r.name} referrerStamps={r.referral_referrer_stamps ?? 2} friendStamps={r.referral_friend_stamps ?? 1} />
-        )}
-
-        <section>
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><TicketIcon className="h-5 w-5 text-brand-500" /> Recompensas</h2>
+          <div>
+            <h3 className="mb-2 mt-5 flex items-center gap-2 font-bold"><TicketIcon className="h-4 w-4 text-brand-500" /> Troque seus selos</h3>
           {rewards.length === 0 ? (
             <EmptyState icon={<Gift />} title="Sem recompensas ativas no momento" />
           ) : (
@@ -198,7 +196,22 @@ export default function StorePage() {
               })}
             </ul>
           )}
+          </div>
         </section>
+
+        <div style={{ order: order.indexOf("promos") }}>
+          <StoreCampaignCards brandId={r.brand_id} userId={user!.id} color={color} onMissing={(n) => setMiss((m) => ({ ...m, promos: n }))} />
+        </div>
+
+        <div style={{ order: order.indexOf("challenges") }}>
+          <StoreChallenges restaurantId={r.id} onMissing={(n) => setMiss((m) => ({ ...m, challenges: n }))} />
+        </div>
+        </div>
+
+        {r.referral_enabled && (
+          <ReferFriend slug={r.slug} storeName={r.name} referrerStamps={r.referral_referrer_stamps ?? 2} friendStamps={r.referral_friend_stamps ?? 1} />
+        )}
+
 
         {(menu.data ?? []).length > 0 && (
           <section>

@@ -2,14 +2,22 @@ import { Flag } from "lucide-react";
 import { rpc } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { endsText, progressPct, type StoreChallenge } from "@/lib/challenges";
+import { useEffect } from "react";
+import { BlockHeader } from "@/components/StoreBlock";
+import { challengesMissing } from "@/lib/storeSections";
 
 /** Cliente: desafios ativos da loja com barra de progresso. */
-export function StoreChallenges({ restaurantId }: { restaurantId: string }) {
+export function StoreChallenges({ restaurantId, onMissing }: { restaurantId: string; onMissing?: (n: number | null) => void }) {
   const { data } = useLoad(() => rpc<StoreChallenge[]>("store_challenges", { p_restaurant_id: restaurantId }).catch(() => []), [restaurantId]);
+  useEffect(() => {
+    if (data) onMissing?.(challengesMissing(data));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
   if (!data?.length) return null;
   return (
-    <section>
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Flag className="h-5 w-5 text-brand-500" /> Desafios</h2>
+    <section aria-labelledby="chal-t">
+      <BlockHeader id="chal-t" icon={<Flag className="h-5 w-5 text-brand-500" />} title="Desafios"
+        text="Visite a loja dentro do prazo e ganhe selos bônus no seu cartão." />
       <ul className="space-y-3">
         {data.map((c) => (
           <li key={c.id} className="card p-4">

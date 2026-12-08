@@ -10,12 +10,14 @@ import { Button, Sheet } from "@/components/ui";
 import { StampGrid } from "@/components/StampGrid";
 import { Countdown } from "@/components/Countdown";
 import { SuccessMark } from "@/components/Celebrate";
+import { BlockHeader } from "@/components/StoreBlock";
+import { promosMissing } from "@/lib/storeSections";
 
 type Code = { id: string; code: string; code_expires_at: string; reward_name: string };
 const fmtDay = (s: string) => new Date(s).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
 /** Cliente: cartelas de campanha da loja, com progresso e os vales ganhos. */
-export function StoreCampaignCards({ brandId, userId, color }: { brandId: string; userId: string; color: string }) {
+export function StoreCampaignCards({ brandId, userId, color, onMissing }: { brandId: string; userId: string; color: string; onMissing?: (n: number | null) => void }) {
   const data = useLoad(async () => {
     const { data: cs } = await supabase.from("stamp_campaigns").select("*").eq("brand_id", brandId).eq("is_active", true).order("created_at");
     const campaigns = (cs ?? []) as StampCampaign[];
@@ -31,6 +33,12 @@ export function StoreCampaignCards({ brandId, userId, color }: { brandId: string
     return { campaigns, balances, vouchers: (v.data ?? []) as CampaignVoucher[] };
   }, [brandId, userId]);
   const [code, setCode] = useState<Code | null>(null);
+  useEffect(() => {
+    if (!data.data) return;
+    const d0 = data.data;
+    onMissing?.(promosMissing(d0.campaigns.map((c) => ({ goal: c.goal, balance: d0.balances[c.id] ?? 0 })), d0.vouchers.length));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.data]);
   const [used, setUsed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -70,7 +78,8 @@ export function StoreCampaignCards({ brandId, userId, color }: { brandId: string
 
   return (
     <section aria-labelledby="camp-t">
-      <h2 id="camp-t" className="mb-3 flex items-center gap-2 text-lg font-bold"><Stamp className="h-5 w-5 text-brand-500" /> Cartelas de campanha</h2>
+      <BlockHeader id="camp-t" icon={<Stamp className="h-5 w-5 text-brand-500" />} title="Promoções com prêmio"
+        text="Compras especiais valem selo extra. Completou a cartela, ganhou o prêmio na hora." />
 
       {d.vouchers.length > 0 && (
         <ul className="mb-3 space-y-2">
