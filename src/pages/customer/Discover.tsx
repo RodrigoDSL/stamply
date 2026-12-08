@@ -3,7 +3,8 @@ import { Link, useOutletContext } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Bell, Clock, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Store, Ticket as TicketIcon } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
-import { loadStores, nextReward } from "@/lib/customerData";
+import { loadStores } from "@/lib/customerData";
+import { cardGoal } from "@/lib/cardGoal";
 import { useLoad } from "@/lib/useLoad";
 import { cn, faltam, plural } from "@/lib/format";
 import { Badge, Button, EmptyState, Page, Segmented, Skeleton } from "@/components/ui";
@@ -295,9 +296,8 @@ export default function Discover() {
             <ul className="space-y-5 pb-4">
               {list.map((s, i) => {
                 const bal = s.balance?.balance ?? 0;
-                const nx = nextReward(s.rewards, bal);
+                const { goal, next: nx } = cardGoal(s.rewards, bal, s.program?.stamps_required);
                 const ready = s.rewards.some((r) => r.stamps_cost <= bal);
-                const goal = nx?.stamps_cost ?? s.program?.stamps_required ?? 10;
                 return (
                   <motion.li key={s.restaurant.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.05 }}>
                     <Link to={`/app/loja/${s.restaurant.slug}`} className="block overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-100 transition hover:shadow-md">

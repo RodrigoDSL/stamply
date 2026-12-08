@@ -8,7 +8,8 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Clock, Gift, Instagram, Lock, MapPin, Phone, Sparkles, Ticket as TicketIcon, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
-import { loadStore, loadStoreMenu, nextReward } from "@/lib/customerData";
+import { loadStore, loadStoreMenu } from "@/lib/customerData";
+import { cardGoal } from "@/lib/cardGoal";
 import { rpc } from "@/lib/supabase";
 import { errorText, techError } from "@/lib/errors";
 import { useLoad } from "@/lib/useLoad";
@@ -56,8 +57,8 @@ export default function StorePage() {
 
   const { restaurant: r, program, rewards, balance } = data;
   const bal = balance?.balance ?? 0;
-  const need = program?.stamps_required ?? 10;
-  const nx = nextReward(rewards, bal);
+  // meta única para "N / meta", grade e "Faltam X" (cardGoal)
+  const { goal: need, next: nx, missing, allUnlocked } = cardGoal(rewards, bal, program?.stamps_required);
   const color = r.brand_color;
   // horário no fuso da LOJA; sem horário estruturado, não mostra selo de aberto/fechado
   const tz = r.timezone || "America/Sao_Paulo";
@@ -131,7 +132,7 @@ export default function StorePage() {
                     <p className="font-display text-3xl font-extrabold text-white">{bal}<span className="text-lg text-white/60"> / {need}</span></p>
                   </div>
                   <div className="text-right text-sm text-white/80">
-                    {nx ? <>{nx.stamps_cost - bal === 1 ? "Falta" : "Faltam"} <b className="text-brand-300">{plural(nx.stamps_cost - bal, "selo", "selos")}</b><br />para {nx.name}</> : rewards.length ? <b className="text-brand-300">Tudo liberado!</b> : null}
+                    {nx ? <>{missing === 1 ? "Falta" : "Faltam"} <b className="text-brand-300">{plural(missing, "selo", "selos")}</b><br />para {nx.name}</> : allUnlocked ? <b className="text-brand-300">Tudo liberado!</b> : null}
                   </div>
                 </div>
               }

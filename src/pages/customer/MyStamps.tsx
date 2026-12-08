@@ -7,7 +7,8 @@ import { rpc, supabase } from "@/lib/supabase";
 import { TierBadge } from "@/components/TierBadge";
 import { progressText, type MyTier } from "@/lib/tiers";
 import { useAuth } from "@/auth/AuthProvider";
-import { loadStores, nextReward, availableRewards, type StoreCard } from "@/lib/customerData";
+import { loadStores, availableRewards, type StoreCard } from "@/lib/customerData";
+import { cardGoal } from "@/lib/cardGoal";
 import { useLoad } from "@/lib/useLoad";
 import { ago, faltam, plural } from "@/lib/format";
 import { errorText, techError } from "@/lib/errors";
@@ -238,8 +239,7 @@ function Section({ icon, title, count, children }: { icon: React.ReactNode; titl
 
 function StampCard({ s, i, tier }: { s: StoreCard; i: number; tier: MyTier | undefined }) {
   const bal = s.balance!.balance;
-  const need = s.program?.stamps_required ?? 10;
-  const nx = nextReward(s.rewards, bal);
+  const { goal: need, next: nx } = cardGoal(s.rewards, bal, s.program?.stamps_required);
   const av = availableRewards(s.rewards, bal);
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 6) * 0.05 }}>
