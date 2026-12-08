@@ -13,7 +13,7 @@ import { QRScanner } from "@/components/QRScanner";
 import { SuccessMark } from "@/components/Celebrate";
 
 type ConfirmRes =
-  | { ok: true; reward_name: string; stamps_cost: number; balance: number; customer_name: string }
+  | { ok: true; reward_name: string; stamps_cost: number; balance: number; customer_name: string; voucher?: boolean }
   | { ok: false; error: string; missing?: number };
 
 type State = { s: "idle" } | { s: "busy" } | { s: "ok"; r: Extract<ConfirmRes, { ok: true }> } | { s: "err"; code: string; tech?: string; missing?: number };
@@ -52,7 +52,12 @@ export default function ValidateRedemption() {
     lock.current = true;
     setSt({ s: "busy" });
     try {
-      const r = await rpc<ConfirmRes>("confirm_redemption", { p_code: value });
+      let r = await rpc<ConfirmRes>("confirm_redemption", { p_code: value });
+      // não é resgate de selos: pode ser vale de cartela de campanha (código de 7 letras)
+      if (!r.ok && r.error === "not_found") {
+        const v = await rpc<ConfirmRes>("confirm_campaign_voucher", { p_code: value });
+        if (v.ok || v.error !== "not_found") r = v;
+      }
       if (r.ok) {
         if (navigator.vibrate) navigator.vibrate([50, 60, 120]);
         setSt({ s: "ok", r });
@@ -77,7 +82,7 @@ export default function ValidateRedemption() {
 
   return (
     <Page>
-      <PageHeader title="Validar resgate" subtitle="Leia o QR de resgate do cliente ou digite o código de 6 letras. Os selos são descontados uma única vez." />
+      <PageHeader title="Validar resgate" subtitle="Leia o QR de resgate do cliente ou digite o código (6 letras; vales de cartela de campanha têm 7). Os selos são descontados uma única vez." />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section className="card p-5 sm:p-6">
@@ -115,7 +120,7 @@ export default function ValidateRedemption() {
                   <Gift className="mx-auto h-8 w-8 text-brand-500" />
                   <p className="mt-2 font-display text-xl font-bold">{st.r.reward_name}</p>
                   <p className="text-ink-600">para <b>{st.r.customer_name}</b></p>
-                  <p className="mt-2 text-sm text-ink-500">{plural(st.r.stamps_cost, "selo descontado", "selos descontados")} · saldo agora: {st.r.balance}</p>
+                  <p className="mt-2 text-sm text-ink-500">{st.r.voucher ? "Vale da cartela de campanha: nenhum selo descontado" : <>{plural(st.r.stamps_cost, "selo descontado", "selos descontados")} · saldo agora: {st.r.balance}</>}</p>
                 </div>
                 <p className="mt-4 text-sm text-ink-400">O cliente já está vendo a confirmação na tela dele.</p>
                 <Button className="mt-6" variant="dark" onClick={reset} icon={<RotateCcw className="h-5 w-5" />}>Validar outro</Button>

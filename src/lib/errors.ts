@@ -36,7 +36,11 @@ const GENERIC: Record<string, string> = {
   daily_limit: "Os resgates desta recompensa acabaram por hoje. Volte amanhã!",
   customer_daily_limit: "Você já atingiu o limite de hoje para esta recompensa. Volte amanhã!",
   not_found: "Não encontrado.",
-  already_used: "Já foi feito antes."
+  already_used: "Já foi feito antes.",
+  expired: "Este vale venceu.",
+  campaign_invalid: "Esta cartela de campanha não está ativa nesta loja.",
+  campaign_not_today: "Esta cartela de campanha não vale hoje (fora dos dias ou do período).",
+  campaign_min_amount: "Informe o valor da venda: a cartela de campanha só vale acima do valor mínimo."
 };
 
 export const saleError = (code: string): ErrorView =>

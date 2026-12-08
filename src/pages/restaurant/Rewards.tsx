@@ -14,6 +14,7 @@ import { Badge, Button, EmptyState, Field, Page, PageHeader, Sheet, Skeleton, Sw
 import { StampGrid } from "@/components/StampGrid";
 import { TicketCard } from "@/components/Ticket";
 import { Photo } from "@/components/Photo";
+import { CampaignCardsSection } from "@/components/CampaignCardsSection";
 
 // image_url: foto atual no formulário; savedImage: a que está gravada no banco (para limpar arquivos não usados)
 type Draft = { id?: string; name: string; description: string; stamps_cost: number; stock: string; daily: string; perCustomer: string; is_active: boolean; image_url: string | null; savedImage: string | null };
@@ -225,6 +226,8 @@ export default function Rewards() {
           )}
         </section>
       </div>
+
+      <CampaignCardsSection />
 
       <Sheet open={!!draft} onClose={closeSheet} title={draft?.id ? "Editar recompensa" : "Nova recompensa"}>
         {draft && (

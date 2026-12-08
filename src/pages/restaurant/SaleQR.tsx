@@ -14,6 +14,7 @@ import { brl, cn, plural, when } from "@/lib/format";
 import type { SaleQr } from "@/lib/types";
 import { Badge, Button, Field, Page, PageHeader } from "@/components/ui";
 import { Countdown } from "@/components/Countdown";
+import { campaignConditions, campaignProblem, type StampCampaign } from "@/lib/stampCampaigns";
 import { SuccessMark } from "@/components/Celebrate";
 
 type Active = { id: string; token: string; short_code: string; stamps: number; expires_at: string; created_at: string; status: SaleQr["status"]; used_by?: string | null };
@@ -38,6 +39,13 @@ export default function SaleQR() {
   const [qr, setQr] = useState<Active | null>(null);
   const [usedName, setUsedName] = useState<string | null>(null);
   const [full, setFull] = useState(false);
+  const [campaignId, setCampaignId] = useState<string | null>(null);
+
+  // cartelas de campanha ativas da marca (o caixa marca quando a compra vale)
+  const campaigns = useLoad(async () => {
+    const { data } = await supabase.from("stamp_campaigns").select("*").eq("brand_id", restaurant!.brand_id).eq("is_active", true).order("name");
+    return (data ?? []) as StampCampaign[];
+  }, [restaurant?.brand_id]);
 
   const recent = useLoad(async () => {
     const { data, error } = await supabase.from("sale_qr_codes").select("*").eq("restaurant_id", restaurant!.id).order("created_at", { ascending: false }).limit(20);
@@ -83,12 +91,14 @@ export default function SaleQR() {
         p_stamps: stamps,
         p_ttl_minutes: ttl,
         p_note: note.trim() || null,
-        p_amount: v && v > 0 ? v : null
+        p_amount: v && v > 0 ? v : null,
+        p_campaign_id: campaignId
       });
       if (!r.ok) return toast.error(errorText(r.error ?? ""));
       setQr({ ...r, status: "active" });
       setAmount("");
       setNote("");
+      setCampaignId(null);
       recent.reload(true);
     } catch (e) {
       toast.error(techError(e));
@@ -184,6 +194,36 @@ export default function SaleQR() {
               <input id="amt" className="input" inputMode="decimal" placeholder="R$ 0,00" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d,.]/g, ""))} />
             </Field>
           </div>
+          {(campaigns.data ?? []).length > 0 && (() => {
+            const value = amount ? Number(amount.replace(",", ".")) : null;
+            const tz = restaurant?.timezone || "America/Sao_Paulo";
+            return (
+              <fieldset className="mt-4">
+                <legend className="label">Esta compra vale também (cartela de campanha)</legend>
+                <div className="space-y-2">
+                  {campaigns.data!.map((c) => {
+                    const prob = campaignProblem(c, value && value > 0 ? value : null, new Date(), tz);
+                    const off = prob === "campaign_not_today" || prob === "campaign_invalid";
+                    const on = campaignId === c.id;
+                    return (
+                      <button key={c.id} type="button" aria-pressed={on} disabled={off} onClick={() => setCampaignId(on ? null : c.id)}
+                        className={cn("flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left ring-1 disabled:opacity-50",
+                          on ? "bg-brand-50 ring-brand-400" : "bg-white ring-ink-100")}>
+                        <span className="min-w-0">
+                          <span className="block font-semibold">{c.name}</span>
+                          <span className="block text-xs text-ink-500">{off ? "Não vale hoje" : campaignConditions(c) || c.rule_text}</span>
+                        </span>
+                        <span className={cn("h-5 w-5 shrink-0 rounded-full border-2", on ? "border-brand-500 bg-brand-500" : "border-ink-200")} aria-hidden />
+                      </button>
+                    );
+                  })}
+                </div>
+                {campaignId && campaigns.data!.find((c) => c.id === campaignId)?.min_amount != null && (
+                  <p className="mt-2 text-xs text-ink-500">Informe o valor da venda: a cartela só vale acima do mínimo.</p>
+                )}
+              </fieldset>
+            );
+          })()}
           <div className="mt-4">
             <Field label="Observação (opcional)" htmlFor="nt"><input id="nt" className="input" maxLength={140} placeholder="Ex.: mesa 4" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           </div>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { StoreChallenges } from "@/components/StoreChallenges";
+import { StoreCampaignCards } from "@/components/StoreCampaignCards";
 import { TierProgress } from "@/components/TierBadge";
 import type { MyTier } from "@/lib/tiers";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -151,6 +152,8 @@ export default function StorePage() {
             <EmptyState icon={<Gift />} title="Programa em preparação" />
           )}
         </section>
+
+        <StoreCampaignCards brandId={r.brand_id} userId={user!.id} color={color} />
 
         <StoreChallenges restaurantId={r.id} />
 

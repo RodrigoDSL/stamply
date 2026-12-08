@@ -27,3 +27,30 @@
 - `docs/superpowers/specs/2026-12-08-stamply-detalhe-recompensa-design.md`
 - `docs/superpowers/specs/2026-12-08-stamply-selo-compra-especifica-design.md`
 - **Ruling 6:** nenhum código das funções novas antes da aprovação dos dois documentos.
+
+## 4. Implementação (designs aprovados; opção A para o selo por compra específica)
+
+### Detalhes da recompensa (commit dcd5c97)
+- **Ruling 7:** painel `RewardDetails` reaproveita o `Sheet` (sobe de baixo no celular, janela no computador) e a URL `?recompensa=<id>`.
+- **Ruling 8:** a situação da recompensa (faltam, esgotada, limite do dia) sai de uma função só (`rewardStatus`), usada na lista e no painel.
+- **Ruling 9:** validade de recompensa não foi criada (sem coluna no banco); o painel mostra a validade do código (15 min).
+
+### Cartela de campanha (opção A)
+- **Ruling 10:** usuário respondeu "sim aprovo" sem escolher a letra; segui a recomendação (A).
+- **Ruling 11:** cada campanha é uma tabela própria (`stamp_campaigns`), não um segundo `loyalty_program`: evita mexer em
+  saldo, níveis, resgates e telas que assumem um programa padrão por marca.
+- **Ruling 12:** o selo de campanha entra por gatilho em `stamp_movements` (como o bônus de nível), sem reescrever
+  `claim_sale_qr`. `create_sale_qr` ganha `p_campaign_id` e confere a regra (valor mínimo, dias, período no fuso da loja).
+- **Ruling 13:** 1 selo de campanha por compra marcada, mesmo que o QR dê vários selos normais.
+- **Ruling 14:** contra prêmio dobrado: `campaign_stamps` com chave (campanha, QR); saldo travado com `for update`;
+  vale com `unique (campanha, cliente, ciclo)`; limite opcional "uma vez por cliente"; confirmação do vale trava a linha.
+- **Ruling 15:** vale tem código de 7 letras (resgate de selos tem 6). O caixa usa a mesma tela "Validar resgate": se o código
+  não é resgate, tenta vale de campanha.
+- **Ruling 16:** "produto específico" fica pela regra escrita + decisão do caixa (marcar a compra), como o selo normal;
+  sem lançamento de itens (isso é a opção B).
+- **Ruling 17:** migration `20261208170000_stamply_cartela_campanha.sql` não foi aplicada em produção.
+
+### Testes
+- Banco: `supabase/tests/18_cartela_campanha.sql` (valor mínimo, período, selo normal intacto, vale ao completar, limite por
+  cliente, QR repetido, vale alheio, confirmação única, cliente não cria campanha) — todos passam, junto com os 17 conjuntos antigos.
+- Lógica: `stampCampaigns.test.mjs`, `rewardStatus.test.mjs`. Telas: `campaignCards.spec.tsx`, `rewardDetails.spec.tsx`.
