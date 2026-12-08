@@ -3,6 +3,7 @@ import { ChallengesSection } from "@/components/ChallengesSection";
 import { AnimatePresence, motion } from "framer-motion";
 import { BarChart3, CalendarDays, Mail, Megaphone, MessageCircle, Pencil, Plus, Send, Smartphone, Sparkles, Target, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { rpc, supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
@@ -43,6 +44,15 @@ export default function Campaigns() {
   const { restaurant } = useAuth();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [sending, setSending] = useState<Campaign | null>(null);
+  // vindo de Clientes ("Chamar de volta"): abre uma campanha já com o público escolhido
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const pub = params.get("publico");
+    if (pub && pub in AUDIENCES) {
+      setDraft({ ...blank, audience: pub as Audience, title: pub === "inactive_30" ? "Sentimos sua falta" : "" });
+      setParams({}, { replace: true });
+    }
+  }, []);
   const list = useLoad(async () => {
     const { data, error } = await supabase.from("campaigns").select("*").eq("restaurant_id", restaurant!.id).neq("status", "archived").order("created_at", { ascending: false });
     if (error) throw error;

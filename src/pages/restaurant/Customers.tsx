@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { returnPanel, segmentOf, SEGMENT_ORDER, SEGMENTS, type Segment } from "@/lib/segments";
 import { Download, Gift, Mail, Phone, Search, Star, Users } from "lucide-react";
 import { rpc, supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
@@ -17,14 +19,18 @@ export default function Customers() {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
   const [tier, setTier] = useState<Tier | "">("");
+  const [seg, setSeg] = useState<Segment | "">("");
   const tiersOn = Boolean(restaurant?.tiers_enabled);
   const [open, setOpen] = useState<CustomerRow | null>(null);
   const { data, loading } = useLoad(() => rpc<CustomerRow[]>("restaurant_customers"), []);
+  const now = useMemo(() => new Date(), [data]);
+  const panel = useMemo(() => returnPanel(data ?? [], now), [data, now]);
 
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     const rows = (data ?? []).filter((c) => !t || [c.full_name, c.email ?? "", c.phone ?? ""].some((v) => v.toLowerCase().includes(t)))
-      .filter((c) => !tier || c.tier === tier);
+      .filter((c) => !tier || c.tier === tier)
+      .filter((c) => !seg || segmentOf(c, now) === seg);
     const by: Record<Sort, (a: CustomerRow, b: CustomerRow) => number> = {
       recent: (a, b) => (b.last_visit_at ?? "").localeCompare(a.last_visit_at ?? ""),
       stamps: (a, b) => b.balance - a.balance,
@@ -32,13 +38,13 @@ export default function Customers() {
       name: (a, b) => a.full_name.localeCompare(b.full_name)
     };
     return [...rows].sort(by[sort]);
-  }, [data, q, sort, tier]);
+  }, [data, q, sort, tier, seg, now]);
 
   const exportCsv = () =>
     downloadCsv(
       `clientes-${restaurant?.slug ?? "stamply"}-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Nome", "E-mail", "Celular", "Aceita ofertas", "Saldo de selos", "Selos ganhos", "Selos usados", "Visitas", "Resgates", "Primeira visita", "Última visita"],
-      list.map((c) => [c.full_name, c.email, c.phone, c.marketing_opt_in ? "Sim" : "Não", c.balance, c.lifetime_earned, c.lifetime_spent, c.visits, c.redemptions, shortDate(c.first_visit_at), shortDate(c.last_visit_at)])
+      ["Nome", "Grupo", "E-mail", "Celular", "Aceita ofertas", "Saldo de selos", "Selos ganhos", "Selos usados", "Visitas", "Resgates", "Primeira visita", "Última visita"],
+      list.map((c) => [c.full_name, SEGMENTS[segmentOf(c, now)].label, c.email, c.phone, c.marketing_opt_in ? "Sim" : "Não", c.balance, c.lifetime_earned, c.lifetime_spent, c.visits, c.redemptions, shortDate(c.first_visit_at), shortDate(c.last_visit_at)])
     );
 
   return (
@@ -48,6 +54,41 @@ export default function Customers() {
         subtitle={data ? `${num(data.length)} clientes no seu programa` : undefined}
         actions={<Button variant="outline" icon={<Download className="h-5 w-5" />} onClick={exportCsv} disabled={!list.length}>Exportar CSV</Button>}
       />
+
+      {data && data.length > 0 && (
+        <section aria-label="Painel de retorno" className="mb-5">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="card p-4">
+              <p className="text-sm text-ink-400">Taxa de retorno</p>
+              <p className="font-display text-3xl font-bold">{panel.returnRate}%</p>
+              <p className="text-xs text-ink-400">clientes que voltaram pelo menos uma vez</p>
+            </div>
+            <div className="card p-4">
+              <p className="text-sm text-ink-400">Voltaram nos últimos 30 dias</p>
+              <p className="font-display text-3xl font-bold">{num(panel.cameBack30)}</p>
+              <p className="text-xs text-ink-400">clientes antigos que apareceram de novo</p>
+            </div>
+            <div className="card p-4">
+              <p className="text-sm text-ink-400">Sumiram ou em risco</p>
+              <p className="font-display text-3xl font-bold text-amber-600">{num(panel.counts.sumido + panel.counts.em_risco)}</p>
+              <Link to="/restaurant/campanhas?publico=inactive_30" className="text-xs font-semibold text-brand-600">Chamar de volta com uma campanha →</Link>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por grupo">
+            <button type="button" onClick={() => setSeg("")} aria-pressed={seg === ""}
+              className={`min-h-[38px] rounded-full border px-3.5 text-sm font-semibold ${seg === "" ? "border-ink-800 bg-ink-800 text-white" : "border-ink-200 text-ink-500"}`}>
+              Todos · {num(panel.total)}
+            </button>
+            {SEGMENT_ORDER.map((s) => (
+              <button key={s} type="button" title={SEGMENTS[s].hint} onClick={() => setSeg(seg === s ? "" : s)} aria-pressed={seg === s}
+                className={`min-h-[38px] rounded-full border px-3.5 text-sm font-semibold ${seg === s ? "border-ink-800 bg-ink-800 text-white" : "border-ink-200 text-ink-500"}`}>
+                {SEGMENTS[s].label} · {num(panel.counts[s])}
+              </button>
+            ))}
+          </div>
+          {seg && <p className="mt-2 text-xs text-ink-400">{SEGMENTS[seg].hint}.</p>}
+        </section>
+      )}
 
       <div className="mb-4 flex flex-wrap gap-3">
         <label className="relative min-w-[220px] flex-1">
@@ -107,7 +148,7 @@ export default function Customers() {
               <tbody>
                 {list.map((c) => (
                   <tr key={c.customer_id} onClick={() => setOpen(c)} className="cursor-pointer border-t border-dashed border-ink-100 hover:bg-brand-50/40">
-                    <td className="px-5 py-3"><p className="flex items-center gap-2 font-semibold">{c.full_name}{tiersOn && c.tier && <TierBadge tier={c.tier} />}</p><p className="text-xs text-ink-400">desde {shortDate(c.first_visit_at)}</p></td>
+                    <td className="px-5 py-3"><p className="flex items-center gap-2 font-semibold">{c.full_name}{tiersOn && c.tier && <TierBadge tier={c.tier} />}</p><p className="flex items-center gap-2 text-xs text-ink-400">desde {shortDate(c.first_visit_at)} <Badge tone={SEGMENTS[segmentOf(c, now)].tone}>{SEGMENTS[segmentOf(c, now)].label}</Badge></p></td>
                     <td className="px-3 py-3 text-right font-display font-bold tabular-nums text-brand-600">{c.balance}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{c.visits}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{c.redemptions}</td>

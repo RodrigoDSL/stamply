@@ -7,6 +7,7 @@ vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => ({ restaurant: { id: "r1"
 
 import { TierProgress } from "@/components/TierBadge";
 import Customers from "@/pages/restaurant/Customers";
+import { MemoryRouter } from "react-router-dom";
 
 const row = (id: string, name: string, tier: string) => ({
   customer_id: id, full_name: name, phone: null, email: null, marketing_opt_in: false, balance: 1, lifetime_earned: 1,
@@ -22,7 +23,7 @@ describe("Níveis", () => {
 
   it("dono filtra clientes por nível", async () => {
     m.rpc.mockResolvedValue([row("a", "Ana", "gold"), row("b", "Beto", "bronze")]);
-    render(<Customers />);
+    render(<MemoryRouter><Customers /></MemoryRouter>);
     await waitFor(() => expect(screen.getByText("Ana")).toBeTruthy());
     fireEvent.change(screen.getByLabelText("Filtrar por nível"), { target: { value: "gold" } });
     expect(screen.getByText("Ana")).toBeTruthy();
