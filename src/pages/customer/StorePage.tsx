@@ -2,7 +2,9 @@ import { useState } from "react";
 import { StoreChallenges } from "@/components/StoreChallenges";
 import { TierProgress } from "@/components/TierBadge";
 import type { MyTier } from "@/lib/tiers";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { RewardDetails } from "@/components/RewardDetails";
+import { rewardStatus } from "@/lib/rewardStatus";
 import { ReferFriend } from "@/components/ReferFriend";
 import { motion } from "framer-motion";
 import { ArrowLeft, Clock, Gift, Instagram, Lock, MapPin, Phone, Sparkles, Ticket as TicketIcon, UtensilsCrossed } from "lucide-react";
@@ -38,6 +40,11 @@ export default function StorePage() {
     [data?.rewards.map((x) => x.id).join(",")]
   );
   const [pick, setPick] = useState<Reward | null>(null);
+  // detalhes da recompensa ficam na URL (?recompensa=id): o voltar do celular fecha o painel
+  const [params, setParams] = useSearchParams();
+  const detailId = params.get("recompensa");
+  const openDetails = (id: string) => setParams((p) => { p.set("recompensa", id); return p; });
+  const closeDetails = () => (window.history.state?.idx > 0 ? nav(-1) : setParams((p) => { p.delete("recompensa"); return p; }, { replace: true }));
   const [busy, setBusy] = useState(false);
 
   if (loading && !data)
@@ -159,12 +166,14 @@ export default function StorePage() {
             <ul className="space-y-3">
               {rewards.map((rw, i) => {
                 const lim = (limits.data ?? []).find((x) => x.reward_id === rw.id);
-                const blockedToday = lim != null && (lim.left_today === 0 || lim.my_left_today === 0);
-                const ok = bal >= rw.stamps_cost && (rw.stock === null || rw.stock > 0) && !blockedToday;
+                const st = rewardStatus(rw, bal, lim);
+                const ok = st.ok;
                 return (
                   <motion.li key={rw.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
                     <div className="ticket-wrap">
-                      <div className="ticket flex items-center gap-4 bg-white p-4" style={{ ["--notch" as string]: "10px" }}>
+                      <div className="ticket relative flex items-center gap-4 bg-white p-4" style={{ ["--notch" as string]: "10px" }}>
+                        <button type="button" onClick={() => openDetails(rw.id)} aria-label={`Ver detalhes de ${rw.name}`}
+                          className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500" />
                         <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl">
                           <Photo src={rw.image_url} alt={rw.name} color={ok ? color : "#9AA3B2"}
                             fallback={ok ? <Gift className="h-6 w-6" /> : <Lock className="h-5 w-5" />} />
@@ -175,9 +184,9 @@ export default function StorePage() {
                           {!ok && <Progress className="mt-2" value={Math.min(bal, rw.stamps_cost)} max={rw.stamps_cost} color={color} />}
                         </div>
                         {ok ? (
-                          <Button size="sm" onClick={() => setPick(rw)}>Resgatar</Button>
+                          <Button size="sm" className="relative z-10" onClick={() => setPick(rw)}>Resgatar</Button>
                         ) : (
-                          <span className="shrink-0 text-xs font-semibold text-ink-400">{blockedToday && bal >= rw.stamps_cost ? "Volte amanhã" : faltam(rw.stamps_cost - bal)}</span>
+                          <span className="shrink-0 text-xs font-semibold text-ink-400">{st.block === "daily_limit" || st.block === "customer_daily_limit" ? "Volte amanhã" : st.block === "out_of_stock" ? "Esgotada" : faltam(st.missing)}</span>
                         )}
                       </div>
                     </div>
@@ -236,6 +245,16 @@ export default function StorePage() {
           </section>
         )}
       </div>
+
+      <RewardDetails
+        reward={pick ? null : rewards.find((x) => x.id === detailId) ?? null}
+        balance={bal}
+        limit={(limits.data ?? []).find((x) => x.reward_id === detailId) ?? undefined}
+        color={color}
+        rules={program?.description}
+        onClose={closeDetails}
+        onRedeem={(x) => setPick(x)}
+      />
 
       <Sheet open={!!pick} onClose={() => setPick(null)} title="Resgatar recompensa">
         {pick && (
