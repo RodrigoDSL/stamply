@@ -6,3 +6,4 @@ Plano: docs/superpowers/plans/2026-12-08-carteira-google.md
 - Ruling: sem logo da loja, a classe usa /icons/icon-512.png — o Google exige programLogo — custo se errado: classe recusada pelo Google.
 - Ruling: meta do cartão = próximo prêmio > maior liberado > cartela (walletGoal), igual à tela de selo — consistência — custo se errado: número diferente do app.
 - Task 1: complete (walletRules, 6/6 testes)
+- Task 2: complete (googleJwt, 2/2 testes)
