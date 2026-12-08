@@ -1,3 +1,4 @@
+import { reportError } from "../_shared/monitor.ts";
 // Envia um push (Web Push) para um cliente e registra o aviso em `notifications` (aba Avisos).
 //
 // POST { customer_id, restaurant_id, title?, body?, url? }  →  { sent, removed, skipped? }
@@ -107,6 +108,7 @@ Deno.serve(async (req) => {
     return json({ ok: true, sent: res.sent, removed: res.removed.length, failed: res.failed });
   } catch (e) {
     console.error("send-push", e);
+    await reportError(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), "send-push", e);
     return json({ ok: false, message: "Não foi possível enviar o aviso agora." }, 500);
   }
 });

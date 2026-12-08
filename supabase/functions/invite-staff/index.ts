@@ -1,3 +1,4 @@
+import { reportError } from "../_shared/monitor.ts";
 // Convida um funcionário (caixa ou gerente) por e-mail. Só o DONO da loja pode chamar (gerente não).
 // A chave de serviço (SUPABASE_SERVICE_ROLE_KEY) é fornecida pelo Supabase às funções; nunca vai para o app.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
@@ -55,7 +56,8 @@ Deno.serve(async (req) => {
     }
     return json({ ok: true, existing_account: existing });
   } catch (e) {
-    console.error(e);
+    console.error("invite-staff", e);
+    await reportError(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), "invite-staff", e);
     return json({ ok: false, message: "Não foi possível enviar o convite agora." }, 500);
   }
 });

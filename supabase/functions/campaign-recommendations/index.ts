@@ -1,3 +1,4 @@
+import { reportError } from "../_shared/monitor.ts";
 // Recomendações de campanha com IA.
 // Usa os objetivos do restaurante + os números reais dos últimos 30 dias
 // (get_restaurant_stats) e devolve 3 campanhas. Nenhum número pode ser
@@ -210,6 +211,7 @@ ${JSON.stringify(metrics, null, 2)}`;
   } catch (e) {
     const err = e as Error & { code?: number };
     console.error("campaign-recommendations", err);
+    await reportError(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), "campaign-recommendations", err);
     return json({ ok: false, message: err.message ?? "Erro inesperado." }, err.code === 429 || err.code === 402 ? err.code : 200);
   }
 });

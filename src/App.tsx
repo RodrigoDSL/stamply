@@ -10,6 +10,7 @@ import AuthPage from "./pages/auth/AuthPage";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 import RedeemInfo from "./pages/RedeemInfo";
+const Status = lazy(() => import("./pages/Status"));
 
 const Discover = lazy(() => import("./pages/customer/Discover"));
 const StorePage = lazy(() => import("./pages/customer/StorePage"));
@@ -69,6 +70,7 @@ export default function App() {
         <Route path="/redefinir-senha" element={<ResetPassword />} />
         <Route path="/scan" element={<ScanLink />} />
         <Route path="/r/:token" element={<RedeemInfo />} />
+        <Route path="/status" element={<Status />} />
         <Route path="/loja/:slug" element={<LegacyStore />} />
 
         <Route element={<RequireRole role="customer" />}>

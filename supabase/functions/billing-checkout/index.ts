@@ -1,3 +1,4 @@
+import { reportError } from "../_shared/monitor.ts";
 // Assinatura do Stamply no Asaas. Só o DONO da loja chama (gerente não).
 // POST { action: "subscribe", plan, document } | { action: "change", plan } | { action: "cancel" } | { action: "sync" }
 // A assinatura fica na unidade principal. Pro: preço do plano + R$ 49 por unidade extra.
@@ -113,6 +114,7 @@ Deno.serve(async (req) => {
     return json({ ok: false, message: "Ação inválida." }, 400);
   } catch (e) {
     console.error("billing-checkout", e);
+    await reportError(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), "billing-checkout", e);
     return json({ ok: false, message: "Não foi possível falar com a cobrança agora. Tente de novo em instantes." }, 500);
   }
 });

@@ -1,3 +1,4 @@
+import { reportError } from "../_shared/monitor.ts";
 // Envia uma campanha de e-mail (via Resend) para clientes que aceitaram
 // receber ofertas e marca a campanha como enviada (avisos no app incluídos).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
@@ -63,6 +64,7 @@ Deno.serve(async (req) => {
     return json({ ok: true, sent, failed, in_app: d?.recipients ?? 0 });
   } catch (e) {
     console.error("send-campaign", e);
+    await reportError(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), "send-campaign", e);
     return json({ ok: false, message: (e as Error).message ?? "Erro inesperado." });
   }
 });

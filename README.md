@@ -64,7 +64,9 @@ Para rodar os testes num PostgreSQL 15+ local, use `npm run test:db` (com `PGHOS
    supabase secrets set LOVABLE_API_KEY=...        # ou OPENAI_API_KEY=...  (IA)
    supabase secrets set RESEND_API_KEY=... RESEND_FROM="Stamply <ofertas@seudominio.com.br>"   # e-mail
    supabase secrets set PUBLIC_APP_URL=https://stamply.seudominio.com.br
+   supabase secrets set ALERT_EMAIL=voce@seudominio.com.br   # alerta diário quando algo quebra (vários: separe por vírgula)
    ```
+   Status da plataforma: página pública `/status`. Erros do app e das funções ficam 30 dias em `app_errors`.
    Sem chave de IA, a tela de recomendações mostra um aviso. Sem Resend, só o envio de e-mail fica indisponível; push e WhatsApp continuam funcionando.
 
 ### 2. App

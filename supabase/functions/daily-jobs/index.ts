@@ -8,6 +8,7 @@ import { corsHeaders, json } from "../_shared/cors.ts";
 import { deliverAll, sendPush, type VapidKeys } from "../_shared/webpush.ts";
 import { plan, sameSecret, type AutomationItem } from "../_shared/automationRules.ts";
 import { campaignHtml, chunk } from "../_shared/campaignRules.ts";
+import { alertHtml, reportError, shouldAlert, type Digest, type Status } from "../_shared/monitor.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -15,8 +16,12 @@ Deno.serve(async (req) => {
   if (!sameSecret(req.headers.get("x-cron-secret"), Deno.env.get("CRON_SECRET"))) {
     return json({ ok: false, message: "Sem permissão." }, 401);
   }
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  // registra a rodada: a página /status mostra se a tarefa diária rodou e se deu certo
+  const { data: run } = await admin.from("job_runs").insert({ job: "daily-jobs" }).select("id").single();
+  const finish = (ok: boolean, detail: unknown) =>
+    run ? admin.from("job_runs").update({ ok, detail, finished_at: new Date().toISOString() }).eq("id", run.id) : Promise.resolve();
   try {
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const body = await req.json().catch(() => ({})) as { date?: string };
     const args = body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? { p_today: body.date } : {};
     const { data, error } = await admin.rpc("run_daily_automations", args);
@@ -94,15 +99,42 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({
-      ok: true,
+    const summary = {
       trial_reminders: trialReminders,
       birthdays: items.filter((i) => i.kind === "birthday").length,
       reactivations: items.filter((i) => i.kind === "reactivation").length,
       pushed, emailed
-    });
+    };
+    await finish(true, summary);
+    const alerted = await alertTeam(admin, key, from);
+    await admin.rpc("prune_monitoring");
+    return json({ ok: true, ...summary, alerted });
   } catch (e) {
     console.error("daily-jobs", e);
+    await finish(false, { message: (e as Error)?.message ?? String(e) });
+    await reportError(admin, "daily-jobs", e, "job");
+    await alertTeam(admin, Deno.env.get("RESEND_API_KEY"), Deno.env.get("RESEND_FROM")).catch(() => false);
     return json({ ok: false, message: "Falha na rodada diária." }, 500);
   }
 });
+
+// Avisa o time (ALERT_EMAIL) quando a plataforma não está bem ou quando houve muitos erros no dia.
+async function alertTeam(admin: ReturnType<typeof createClient>, key: string | undefined, from: string | undefined): Promise<boolean> {
+  const to = Deno.env.get("ALERT_EMAIL");
+  if (!to || !key || !from) return false;
+  const { data: status } = await admin.rpc("platform_status");
+  if (!status || !shouldAlert(status as Status)) return false;
+  const { data: digest } = await admin.rpc("error_digest", { p_hours: 24 });
+  const appUrl = Deno.env.get("PUBLIC_APP_URL") ?? "https://stamply.app";
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from, to: to.split(",").map((x) => x.trim()).filter(Boolean),
+      subject: `Stamply: alerta (${(status as Status).status})`,
+      html: alertHtml(status as Status, (digest ?? []) as Digest, appUrl)
+    })
+  });
+  if (!r.ok) console.error("daily-jobs alerta", r.status, await r.text());
+  return r.ok;
+}

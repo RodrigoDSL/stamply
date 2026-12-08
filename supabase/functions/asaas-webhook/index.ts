@@ -1,3 +1,4 @@
+import { reportError } from "../_shared/monitor.ts";
 // Recebe os avisos de pagamento do Asaas (pagamento recebido/confirmado, assinatura removida).
 // Sem JWT: a autenticação é o cabeçalho asaas-access-token = ASAAS_WEBHOOK_TOKEN,
 // o mesmo token cadastrado no painel do Asaas ao criar o webhook.
@@ -29,6 +30,7 @@ Deno.serve(async (req) => {
     return json(data ?? { ok: true });
   } catch (e) {
     console.error("asaas-webhook", e);
+    await reportError(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), "asaas-webhook", e);
     // 500 faz o Asaas tentar de novo mais tarde
     return json({ ok: false }, 500);
   }

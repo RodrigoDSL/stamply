@@ -1,3 +1,4 @@
+import { reportError } from "../_shared/monitor.ts";
 // Recebe os eventos de e-mail do Resend (entregue, aberto, devolvido, spam).
 // Sem JWT: a autenticação é a assinatura Svix com RESEND_WEBHOOK_SECRET.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
@@ -33,6 +34,7 @@ Deno.serve(async (req) => {
     return json(data ?? { ok: true });
   } catch (e) {
     console.error("resend-webhook", e);
+    await reportError(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), "resend-webhook", e);
     // 500 faz o Resend tentar de novo mais tarde
     return json({ ok: false }, 500);
   }
