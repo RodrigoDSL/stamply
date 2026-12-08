@@ -119,7 +119,8 @@ Deno.serve(async (req) => {
 });
 
 // Avisa o time (ALERT_EMAIL) quando a plataforma não está bem ou quando houve muitos erros no dia.
-async function alertTeam(admin: ReturnType<typeof createClient>, key: string | undefined, from: string | undefined): Promise<boolean> {
+// deno-lint-ignore no-explicit-any
+async function alertTeam(admin: any, key: string | undefined, from: string | undefined): Promise<boolean> {
   const to = Deno.env.get("ALERT_EMAIL");
   if (!to || !key || !from) return false;
   const { data: status } = await admin.rpc("platform_status");
