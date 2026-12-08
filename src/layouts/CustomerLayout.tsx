@@ -64,7 +64,7 @@ export function CustomerLayout() {
                 className={({ isActive }) =>
                   cn(
                     "relative flex min-h-[52px] w-full flex-col items-center justify-end gap-1 text-[11px] font-semibold",
-                    isActive ? "text-brand-600" : "text-ink-400"
+                    isActive ? "text-ink-800" : "text-ink-500"
                   )
                 }
               >
@@ -73,7 +73,7 @@ export function CustomerLayout() {
                     <>
                       <motion.span
                         whileTap={{ scale: 0.92 }}
-                        className="-mt-9 grid h-[66px] w-[66px] place-items-center rounded-full bg-ink-800 text-white shadow-[0_12px_28px_-10px_rgba(31,42,68,.7)] ring-[6px] ring-ink-50"
+                        className="-mt-9 grid h-[66px] w-[66px] place-items-center rounded-full bg-ink-800 text-white shadow-[0_12px_28px_-10px_rgba(31,42,68,.7)] ring-[6px] ring-ink-50 outline outline-2 outline-offset-[-2px] outline-brand-500"
                       >
                         <it.icon className="h-7 w-7" />
                       </motion.span>
@@ -81,8 +81,10 @@ export function CustomerLayout() {
                     </>
                   ) : (
                     <>
-                      {isActive && <motion.span layoutId="cnav" className="absolute -top-2 h-1 w-8 rounded-full bg-brand-500" />}
-                      <it.icon className="h-6 w-6" />
+                      <span className="relative grid h-9 w-9 place-items-center">
+                        {isActive && <motion.span layoutId="cnav" className="absolute inset-0 rounded-full bg-brand-500" />}
+                        <it.icon className={cn("relative h-5 w-5", isActive && "text-ink-800")} />
+                      </span>
                       {it.label}
                     </>
                   )

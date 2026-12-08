@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { Bell, ChevronRight, Clock, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Store } from "lucide-react";
+import { Bell, ChevronRight, Clock, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Star, Store } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { loadStores, type StoreCard } from "@/lib/customerData";
 import { useLoad } from "@/lib/useLoad";
@@ -132,20 +132,23 @@ export default function Discover() {
   const shownPrizes = allPrizes ? prizes : prizes.slice(0, PRIZES_SHOWN);
 
   return (
-    <Page>
-      {/* Topo claro com a logo do Stamply */}
-      <header className="px-5 pb-2 pt-6 safe-t">
+    <Page className="bg-dots">
+      {/* Faixa laranja (Laranja Brasa) com bolinhas; texto Azul Marinho para contraste 5,5:1 */}
+      <header className="relative overflow-hidden rounded-b-[2rem] bg-brand-500 px-5 pb-6 pt-6 safe-t">
+        <div className="bg-dots-dark pointer-events-none absolute inset-0" aria-hidden />
+        <div className="relative">
         <div className="flex items-center justify-between">
           <span role="img" aria-label="Stamply"><Logo /></span>
-          <Link to="/app/avisos" className="relative grid h-11 w-11 place-items-center rounded-2xl bg-white ring-1 ring-ink-100" aria-label={`Avisos${unread ? `, ${unread} novos` : ""}`}>
+          <Link to="/app/avisos" className="relative grid h-11 w-11 place-items-center rounded-2xl bg-white/90 text-ink-800" aria-label={`Avisos${unread ? `, ${unread} novos` : ""}`}>
             <Bell className="h-5 w-5" />
             {unread > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-ink-800 px-1 text-[11px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>
             )}
           </Link>
         </div>
-        <h1 className="mt-4 text-[26px] font-bold leading-tight">{first ? `Olá, ${first}!` : "Descobrir"}</h1>
-        <p className="text-sm text-ink-500">Junte selos e troque por prêmios nos lugares perto de você.</p>
+        <h1 className="mt-4 text-[26px] font-bold leading-tight text-ink-800">{first ? `Olá, ${first}!` : "Descobrir"}</h1>
+        <p className="text-sm font-medium text-ink-800">Junte selos e troque por prêmios nos lugares perto de você.</p>
+        </div>
       </header>
 
       {/* Localização: navegador ou CEP; nada disso é salvo */}
@@ -207,10 +210,10 @@ export default function Discover() {
             const label = id === ALL ? "Todas" : SYSTEM_CATEGORIES.find((c) => c.id === id)!.label;
             return (
               <button key={id} type="button" aria-pressed={active} onClick={() => setCat(id)} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5">
-                <span className={cn("grid h-16 w-16 place-items-center rounded-full transition", CATEGORY_ICON[id].bg, active && "ring-2 ring-brand-500 ring-offset-2")}>
-                  <CategoryIcon id={id} />
+                <span className={cn("grid h-16 w-16 place-items-center rounded-full transition", active ? "bg-brand-500 shadow-glow" : CATEGORY_ICON[id].bg)}>
+                  {active ? <CategoryIcon id={id} className="h-7 w-7 !text-ink-800" /> : <CategoryIcon id={id} />}
                 </span>
-                <span className={cn("w-full text-center text-xs font-semibold leading-tight", active ? "text-brand-600" : "text-ink-600")}>{label}</span>
+                <span className={cn("w-full text-center text-xs leading-tight", active ? "font-bold text-ink-800" : "font-semibold text-ink-500")}>{label}</span>
               </button>
             );
           })}
@@ -219,36 +222,43 @@ export default function Discover() {
 
       <div className="mt-4 flex flex-wrap gap-2 px-5" role="group" aria-label="Filtros">
         <button type="button" aria-pressed={openNow} onClick={() => setOpenNow((v) => !v)}
-          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", openNow ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-600 ring-ink-100")}>
+          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", openNow ? "bg-brand-500 text-ink-800 ring-brand-500" : "bg-white text-ink-700 ring-ink-100")}>
           <Clock className="h-4 w-4" /> Aberto agora
         </button>
         <button type="button" aria-pressed={withReward} onClick={() => setWithReward((v) => !v)}
-          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", withReward ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-600 ring-ink-100")}>
-          <Gift className="h-4 w-4" /> Com prêmio
+          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", withReward ? "bg-brand-500 text-ink-800 ring-brand-500" : "bg-white text-ink-700 ring-ink-100")}>
+          <Star className={cn("h-4 w-4", withReward ? "fill-ink-800" : "fill-brand-500 text-brand-500")} aria-hidden /> Com prêmio
         </button>
       </div>
 
+      <div className="dash-brand mx-5 mt-6" aria-hidden />
+
       {/* Seus prêmios: só lojas onde o cliente tem selos, em linhas */}
       {showPrizes && (
-        <section aria-labelledby="prizes-t" className="mt-6 px-5">
+        <section aria-labelledby="prizes-t" className="mt-5 px-5">
           <h2 id="prizes-t" className="text-lg font-bold">Seus prêmios</h2>
           <p className="mb-2 text-sm text-ink-500">O que você já pode resgatar e o que está quase lá.</p>
-          <ul className="divide-y divide-ink-100 overflow-hidden rounded-3xl bg-white ring-1 ring-ink-100">
+          <div className="stripe-top overflow-hidden rounded-3xl bg-white ring-1 ring-ink-100">
+          <CornerStars />
+          <ul className="divide-y divide-ink-100 pt-1.5">
             {shownPrizes.map((p) => (
               <li key={p.reward.id}><RewardLine slug={p.store.restaurant.slug} reward={p.reward} status={p.status} missing={p.missing}
                 color={p.store.restaurant.brand_color} storeName={p.store.restaurant.name} /></li>
             ))}
           </ul>
+          </div>
           {prizes.length > PRIZES_SHOWN && (
-            <button type="button" className="mt-2 w-full rounded-2xl py-2 text-sm font-semibold text-brand-600" onClick={() => setAllPrizes((v) => !v)}>
+            <button type="button" className="mt-2 w-full rounded-2xl py-2 text-sm font-semibold text-brand-700" onClick={() => setAllPrizes((v) => !v)}>
               {allPrizes ? "Ver menos" : `Ver todos (${prizes.length})`}
             </button>
           )}
         </section>
       )}
 
+      {showPrizes && <div className="dash-brand mx-5 mt-6" aria-hidden />}
+
       {/* Lugares: cada loja em um bloco, com as recompensas dela */}
-      <section aria-labelledby="places-t" className="mt-6 px-5 pb-6">
+      <section aria-labelledby="places-t" className="mt-5 px-5 pb-6">
         <div className="mb-3 flex items-baseline justify-between">
           <h2 id="places-t" className="text-lg font-bold">Lugares</h2>
           {data && <span className="text-sm text-ink-400">{plural(list.length, "lugar", "lugares")}</span>}
@@ -289,8 +299,9 @@ function PlaceBlock({ s, now }: { s: Place; now: Date }) {
   const { rows, more } = storeRewardRows(s, s.hitIds);
   const st = r.opening_schedule ? openStatus(r.opening_schedule, now, r.timezone || "America/Sao_Paulo") : null;
   return (
-    <article aria-label={r.name} className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-100">
-      <Link to={`/app/loja/${r.slug}`} className="flex items-center gap-3 p-4">
+    <article aria-label={r.name} className="stripe-top overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-100">
+      <CornerStars />
+      <Link to={`/app/loja/${r.slug}`} className="flex items-center gap-3 p-4 pt-5">
         <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl ring-1 ring-ink-100">
           <Photo src={r.logo_url} alt={`Logo ${r.name}`} color={r.brand_color} className="object-contain p-1"
             fallback={<span className="font-display text-sm font-bold">{initials(r.name)}</span>} />
@@ -313,7 +324,7 @@ function PlaceBlock({ s, now }: { s: Place; now: Date }) {
           </li>
         ))}
       </ul>
-      {more > 0 && <Link to={`/app/loja/${r.slug}`} className="block border-t border-ink-100 px-4 py-2.5 text-sm font-semibold text-brand-600">+{plural(more, "recompensa", "recompensas")}</Link>}
+      {more > 0 && <Link to={`/app/loja/${r.slug}`} className="block border-t border-ink-100 px-4 py-2.5 text-sm font-semibold text-brand-700">+{plural(more, "recompensa", "recompensas")}</Link>}
     </article>
   );
 }
@@ -323,7 +334,7 @@ function RewardLine({ slug, reward, status, missing, color, storeName }: {
   slug: string; reward: Reward; status: RewardStatus; missing: number | null; color: string; storeName?: string;
 }) {
   const state = status === "out_of_stock" ? { t: "Esgotada", c: "text-ink-400" }
-    : status === "ready" && missing !== null ? { t: "Pode resgatar", c: "text-emerald-600" }
+    : status === "ready" && missing !== null ? { t: "Pode resgatar", c: "text-emerald-700" }
     : missing !== null ? { t: missing === 1 ? "Falta 1 selo" : `Faltam ${missing} selos`, c: "text-ink-500" }
     : { t: "Junte selos para ganhar", c: "text-ink-400" };
   return (
@@ -338,5 +349,15 @@ function RewardLine({ slug, reward, status, missing, color, storeName }: {
       </div>
       <span className="shrink-0 rounded-full bg-ink-50 px-2.5 py-1 text-xs font-bold text-ink-700">{plural(reward.stamps_cost, "selo", "selos")}</span>
     </Link>
+  );
+}
+
+/** Estrelas do selo, pequenas, nos cantos de cima do card (decorativas). */
+function CornerStars() {
+  return (
+    <>
+      <Star className="pointer-events-none absolute right-3 top-3 h-3 w-3 fill-brand-500 text-brand-500" aria-hidden />
+      <Star className="pointer-events-none absolute right-7 top-5 h-2 w-2 fill-brand-300 text-brand-300" aria-hidden />
+    </>
   );
 }
