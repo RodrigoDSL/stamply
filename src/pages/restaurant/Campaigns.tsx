@@ -369,6 +369,8 @@ function CampaignForm({ draft, onDone }: { draft: Draft; onDone: () => void }) {
 }
 
 /* ---------------- Envio ---------------- */
+type WaUsage = { ok: boolean; cap_cents: number; spent_cents: number; price_cents: number; remaining_messages: number; sent: number; delivered: number; failed: number };
+
 function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
   const { restaurant } = useAuth();
   const { data, loading } = useLoad(() => rpc<AudienceRow[]>("campaign_audience", { p_audience: c.audience }), [c.id]);
@@ -403,6 +405,42 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
       if (!r?.ok) throw new Error(r?.message ?? "Falha no envio.");
       if (r.failed) toast.warning(`E-mail enviado para ${num(r.sent)} clientes; ${num(r.failed)} falharam.`);
       else toast.success(`E-mail enviado para ${num(r.sent)} clientes.`);
+      onDone();
+    } catch (e) {
+      toast.error(techError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const usage = useLoad(
+    () => (c.channel === "whatsapp" ? rpc<WaUsage>("my_whatsapp_usage") : Promise.resolve(null)),
+    [c.id]
+  );
+  const [cap, setCap] = useState("");
+  useEffect(() => {
+    if (usage.data?.ok) setCap(String(Math.round(usage.data.cap_cents / 100)));
+  }, [usage.data?.cap_cents]);
+
+  const saveCap = async () => {
+    const reais = Math.round(Number(cap.replace(",", ".")));
+    if (!Number.isFinite(reais) || reais < 0 || reais > 100000) return toast.error("Informe um limite entre R$ 0 e R$ 100.000.");
+    setBusy(true);
+    const { error } = await supabase.from("restaurants").update({ whatsapp_monthly_cap_cents: reais * 100 }).eq("id", restaurant!.id);
+    setBusy(false);
+    if (error) return toast.error(techError(error));
+    toast.success(reais ? `Limite do mês: ${brl(reais)}.` : "Envio automático desligado.");
+    usage.reload(true);
+  };
+
+  const sendWhatsappAuto = async () => {
+    setBusy(true);
+    try {
+      const { data: r, error } = await supabase.functions.invoke("send-whatsapp", { body: { campaign_id: c.id } });
+      if (error) throw error;
+      if (!r?.ok) throw new Error(r?.message ?? "Falha no envio.");
+      const extra = [r.failed ? `${num(r.failed)} falharam (sem custo)` : "", r.skipped_budget ? `${num(r.skipped_budget)} ficaram fora pelo limite do mês` : ""].filter(Boolean).join("; ");
+      (extra ? toast.warning : toast.success)(`WhatsApp enviado para ${num(r.sent)} clientes.${extra ? " " + extra + "." : ""}`);
       onDone();
     } catch (e) {
       toast.error(techError(e));
@@ -448,7 +486,41 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
         <Button className="mt-6 w-full" size="lg" loading={busy} icon={<Mail className="h-5 w-5" />} onClick={sendEmail}>Enviar e-mails</Button>
       ) : (
         <>
-          <p className="mt-5 text-sm text-ink-500">Abra cada conversa e envie pelo seu WhatsApp. Depois marque a campanha como enviada.</p>
+          {usage.data?.ok && (() => {
+            const u = usage.data;
+            const fits = Math.min(reach.length, u.remaining_messages);
+            return (
+              <div className="mt-5 rounded-2xl ring-1 ring-ink-100 p-4">
+                <p className="font-semibold">Envio automático (WhatsApp oficial)</p>
+                <p className="mt-1 text-sm text-ink-500">
+                  {brl(u.price_cents / 100)} por mensagem entregue. Neste mês: {brl(u.spent_cents / 100)} de {brl(u.cap_cents / 100)}
+                  {u.sent ? ` · ${num(u.delivered)} de ${num(u.sent)} entregues` : ""}.
+                </p>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-ink-100" aria-hidden>
+                  <div className="h-full bg-emerald-500" style={{ width: `${u.cap_cents ? Math.min(100, (u.spent_cents / u.cap_cents) * 100) : 0}%` }} />
+                </div>
+                <div className="mt-3 flex items-end gap-2">
+                  <Field label="Limite de gasto por mês (R$)" htmlFor="wacap" hint="0 = automático desligado. Nunca passamos deste valor.">
+                    <input id="wacap" className="input" inputMode="numeric" value={cap} onChange={(e) => setCap(e.target.value.replace(/[^0-9]/g, ""))} />
+                  </Field>
+                  <Button variant="outline" className="mb-[22px]" loading={busy} onClick={saveCap}>Salvar</Button>
+                </div>
+                {u.cap_cents > 0 && (
+                  <>
+                    <p className="text-sm text-ink-600">
+                      {fits === reach.length
+                        ? <>Custo estimado: <b>{brl((fits * u.price_cents) / 100)}</b> para {num(fits)} clientes.</>
+                        : <>O limite cobre <b>{num(fits)}</b> de {num(reach.length)} clientes ({brl((fits * u.price_cents) / 100)}). Os demais ficam de fora.</>}
+                    </p>
+                    <Button className="mt-3 w-full" size="lg" loading={busy} disabled={fits === 0} icon={<MessageCircle className="h-5 w-5" />} onClick={sendWhatsappAuto}>
+                      {fits === 0 ? "Limite do mês atingido" : "Enviar automático"}
+                    </Button>
+                  </>
+                )}
+              </div>
+            );
+          })()}
+          <p className="mt-5 text-sm text-ink-500">{usage.data?.ok && usage.data.cap_cents > 0 ? "Ou envie manualmente, sem custo: abra" : "Abra"} cada conversa e envie pelo seu WhatsApp. Depois marque a campanha como enviada.</p>
           <ul className="mt-3 max-h-64 divide-y divide-ink-100 overflow-y-auto rounded-2xl ring-1 ring-ink-100">
             {reach.map((r) => (
               <li key={r.customer_id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">

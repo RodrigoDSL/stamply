@@ -26,3 +26,10 @@ verify_jwt = false
 
 [functions.billing-checkout]
 verify_jwt = true
+
+[functions.send-whatsapp]
+verify_jwt = true
+
+# a Meta chama sem JWT; a função confere a assinatura X-Hub-Signature-256
+[functions.whatsapp-webhook]
+verify_jwt = false

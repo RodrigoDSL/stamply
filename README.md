@@ -125,7 +125,13 @@ Se o seu projeto Lovable está ligado ao GitHub, envie este código para o repos
 
 ## Observações
 - **Push** é o aviso dentro do app (aba Avisos, com toast em tempo real). Notificação nativa do sistema, com o app fechado, precisa de Web Push (chaves VAPID e um provedor); isso não está incluído.
-- **WhatsApp** abre a conversa de cada cliente com a mensagem pronta (wa.me). Envio automático em massa exige a API oficial do WhatsApp Business.
+- **WhatsApp** tem dois modos. Manual (sem custo): abre a conversa de cada cliente com a mensagem pronta (wa.me). Automático (plano Pro): envia pela API oficial do WhatsApp Business com **limite de gasto mensal por loja**. Cada mensagem reserva o preço (`app_settings.whatsapp_price_cents`, padrão R$ 0,35) e nunca passa do limite; se o WhatsApp avisar que não entregou, o valor volta.
+  Configurar (uma vez, para a plataforma):
+  1. Na Meta, crie um modelo de mensagem de marketing em pt_BR com 3 variáveis no corpo: `{{1}}` loja, `{{2}}` título, `{{3}}` mensagem. Espere a aprovação.
+  2. `supabase functions deploy send-whatsapp` e `supabase functions deploy whatsapp-webhook`
+  3. `supabase secrets set WHATSAPP_TOKEN=... WHATSAPP_PHONE_ID=... WHATSAPP_TEMPLATE=nome_do_modelo WHATSAPP_VERIFY_TOKEN=<segredo> WHATSAPP_APP_SECRET=...`
+  4. No app da Meta, aponte o webhook para `https://<projeto>.supabase.co/functions/v1/whatsapp-webhook` com o mesmo `WHATSAPP_VERIFY_TOKEN` e assine o campo `messages`.
+  Preço: ajuste com `update app_settings set value = '40' where key = 'whatsapp_price_cents';` quando a tabela da Meta mudar.
 - E-mail e celular só aparecem para o restaurante quando o cliente aceitou receber ofertas (LGPD).
 - A câmera exige HTTPS (ou `localhost`).
 
