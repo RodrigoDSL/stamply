@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
+import { syncWallet } from "@/lib/wallet";
 import { ArrowLeft, Clock, Gift, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase, rpc } from "@/lib/supabase";
@@ -60,6 +61,7 @@ export default function RedeemScreen() {
   useEffect(() => {
     if (row?.status !== "confirmed") return;
     if (navigator.vibrate) navigator.vibrate([60, 80, 160]);
+    syncWallet(row.restaurant_id);
     supabase.from("stamp_balances").select("balance").eq("program_id", row.program_id).eq("customer_id", row.customer_id).maybeSingle()
       .then(({ data }) => setBalance((data as { balance: number } | null)?.balance ?? null));
   }, [row?.status, row?.program_id, row?.customer_id]);

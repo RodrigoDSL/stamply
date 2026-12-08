@@ -7,6 +7,7 @@ import { rpc } from "@/lib/supabase";
 import { saleError, techError } from "@/lib/errors";
 import { faltam, plural } from "@/lib/format";
 import { QRScanner } from "@/components/QRScanner";
+import { syncWallet } from "@/lib/wallet";
 import { Button, Spinner } from "@/components/ui";
 import { StampGrid } from "@/components/StampGrid";
 import { Confetti, SuccessMark } from "@/components/Celebrate";
@@ -63,6 +64,7 @@ export default function Scan() {
         localStorage.setItem("stamply.hasStamp", "1");
         // prêmio liberado: aviso no celular (o servidor confere o saldo e o limite de 1 por dia)
         if (r.reward_unlocked && user) notifyRewardUnlocked(user.id, r.restaurant.id);
+        syncWallet(r.restaurant.id);
         setSt({ s: "ok", r });
       } else setSt({ s: "err", code: r.error, usedByYou: r.used_by_you });
     } catch (e) {

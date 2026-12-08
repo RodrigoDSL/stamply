@@ -16,6 +16,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { loadStore, loadStoreMenu } from "@/lib/customerData";
 import { cardGoal } from "@/lib/cardGoal";
 import { rpc } from "@/lib/supabase";
+import { GoogleWalletButton } from "@/components/GoogleWalletButton";
 import { errorText, techError } from "@/lib/errors";
 import { useLoad } from "@/lib/useLoad";
 import { brl, faltam, plural } from "@/lib/format";
@@ -127,6 +128,7 @@ export default function StorePage() {
               const t = tiers.data?.find((x) => x.restaurant_id === r.id && x.enabled);
               return t ? <div className="mt-3"><TierProgress t={t} /></div> : null;
             })()}
+            {user && <div className="mt-4"><GoogleWalletButton restaurantId={r.id} /></div>}
           </div>
         </div>
 

@@ -1,0 +1,41 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+const m = vi.hoisted(() => ({ invoke: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({ supabase: { functions: { invoke: m.invoke } } }));
+
+import { GoogleWalletButton } from "@/components/GoogleWalletButton";
+import { syncWallet } from "@/lib/wallet";
+
+beforeEach(() => { m.invoke.mockReset(); vi.stubEnv("VITE_GOOGLE_WALLET", "1"); });
+
+describe("Google Wallet", () => {
+  it("botão pede o link e abre o Google", async () => {
+    m.invoke.mockResolvedValue({ data: { ok: true, url: "https://pay.google.com/gp/v/save/abc" }, error: null });
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    render(<GoogleWalletButton restaurantId="r1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar ao Google Wallet" }));
+    await waitFor(() => expect(open).toHaveBeenCalledWith("https://pay.google.com/gp/v/save/abc", "_blank", "noopener"));
+    expect(m.invoke).toHaveBeenCalledWith("wallet-google", { body: { action: "save", restaurant_id: "r1" } });
+  });
+
+  it("503 (carteira não configurada) esconde o botão", async () => {
+    m.invoke.mockResolvedValue({ data: null, error: { context: { status: 503 } } });
+    render(<GoogleWalletButton restaurantId="r1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar ao Google Wallet" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Adicionar ao Google Wallet" })).toBeNull());
+  });
+
+  it("sem a chave de ativação o botão não aparece", () => {
+    vi.stubEnv("VITE_GOOGLE_WALLET", "");
+    render(<GoogleWalletButton restaurantId="r1" />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("sync nunca lança erro", async () => {
+    m.invoke.mockRejectedValue(new Error("rede"));
+    expect(() => syncWallet("r1")).not.toThrow();
+    await Promise.resolve();
+    expect(m.invoke).toHaveBeenCalledWith("wallet-google", { body: { action: "sync", restaurant_id: "r1" } });
+  });
+});
