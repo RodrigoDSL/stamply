@@ -17,3 +17,4 @@ Plano: docs/superpowers/plans/2026-12-08-carteira-google.md
 - Ruling: sem screenshot nesta etapa — o botão fica escondido até a variável existir; coberto por testes — custo se errado: ajuste visual depois.
 - Task 5: complete (wallet.spec 4/4; npm test 208 + 76; tsc e vite build ok)
 - Final review: self-review (sem subagente; o usuário não pediu)
+- Task 6: complete (passo a passo em docs/superpowers/progress/2026-12-08-configurar-wallet-email.md)

@@ -65,4 +65,4 @@
 - [ ] `npm test` e `npx vite build` passam; screenshot 375px claro/escuro da StorePage; commit.
 
 ### Task 6: Instruções para o usuário
-- [ ] Passo a passo (sem valores): criar emissor no Pay & Wallet Console, conta de serviço no Google Cloud com acesso ao emissor, `supabase secrets set` dos dois nomes, `functions deploy wallet-google`, aplicar migração. Registrar Rulings no progresso.
+- [x] Passo a passo (sem valores): criar emissor no Pay & Wallet Console, conta de serviço no Google Cloud com acesso ao emissor, `supabase secrets set` dos dois nomes, `functions deploy wallet-google`, aplicar migração. Registrar Rulings no progresso.
