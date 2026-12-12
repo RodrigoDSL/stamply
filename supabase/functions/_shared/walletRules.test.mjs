@@ -22,6 +22,11 @@ test("objeto mostra X de Y selos, prêmio e link da loja", () => {
   assert.deepEqual(o.barcode, { type: "QR_CODE", value: "https://stamply.app/app/loja/cafe-sao" });
 });
 
+test("com código do cartão, o QR leva ?cartao= para o caixa reconhecer o cliente", () => {
+  const o = buildLoyaltyObject({ ...base, cardCode: "ab12" });
+  assert.equal(o.barcode.value, "https://stamply.app/app/loja/cafe-sao?cartao=ab12");
+});
+
 test("sem selos e sem prêmio ativo", () => {
   const o = buildLoyaltyObject({ ...base, balance: 0, goal: 10, nextRewardName: null });
   assert.equal(o.loyaltyPoints.balance.string, "0 de 10 selos");

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Camera, Gift, Keyboard, RotateCcw, XCircle } from "lucide-react";
+import { AlertTriangle, Camera, Gift, Keyboard, RotateCcw, Stamp, XCircle } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { supabase, rpc } from "@/lib/supabase";
 import { redeemError, techError } from "@/lib/errors";
 import { useLoad, useNow } from "@/lib/useLoad";
 import { loadNames } from "@/lib/restaurantData";
 import { faltam, plural } from "@/lib/format";
+import { scanKind } from "@/lib/scanKind";
 import type { Redemption } from "@/lib/types";
 import { Button, Page, PageHeader, Segmented, Spinner } from "@/components/ui";
 import { QRScanner } from "@/components/QRScanner";
@@ -16,7 +17,13 @@ type ConfirmRes =
   | { ok: true; reward_name: string; stamps_cost: number; balance: number; customer_name: string; voucher?: boolean }
   | { ok: false; error: string; missing?: number };
 
-type State = { s: "idle" } | { s: "busy" } | { s: "ok"; r: Extract<ConfirmRes, { ok: true }> } | { s: "err"; code: string; tech?: string; missing?: number };
+type CardInfo = { customer_name: string; balance: number; stamped_today: boolean; pending: { code: string; reward_name: string; expires_at: string }[] };
+type LookupRes = ({ ok: true } & CardInfo) | { ok: false; error: string };
+type StampRes = { ok: true; balance: number; customer_name: string } | { ok: false; error: string };
+
+type State = { s: "idle" } | { s: "busy" }
+  | { s: "card"; text: string; info: CardInfo; asking: boolean }
+  | { s: "stamped"; name: string; balance: number } | { s: "ok"; r: Extract<ConfirmRes, { ok: true }> } | { s: "err"; code: string; tech?: string; missing?: number };
 
 export default function ValidateRedemption() {
   const { restaurant } = useAuth();
@@ -70,6 +77,42 @@ export default function ValidateRedemption() {
     }
   };
 
+  // câmera: o QR pode ser um resgate, o cartão da carteira ou outra coisa
+  const onScan = async (text: string) => {
+    const k = scanKind(text);
+    if (k.kind === "redeem") return confirm(k.code);
+    if (k.kind === "unknown") return setSt({ s: "err", code: "unknown_qr" });
+    if (k.kind === "old_card") return setSt({ s: "err", code: "old_card" });
+    if (lock.current) return;
+    lock.current = true;
+    setSt({ s: "busy" });
+    try {
+      const r = await rpc<LookupRes>("lookup_wallet_card", { p_text: text });
+      setSt(r.ok ? { s: "card", text, info: r, asking: false } : { s: "err", code: r.error });
+    } catch (e) {
+      setSt({ s: "err", code: "tech", tech: techError(e) });
+    } finally {
+      lock.current = false;
+    }
+  };
+
+  const giveStamp = async (text: string) => {
+    if (lock.current) return;
+    lock.current = true;
+    setSt({ s: "busy" });
+    try {
+      const r = await rpc<StampRes>("give_stamp_from_card", { p_text: text });
+      if (r.ok) {
+        if (navigator.vibrate) navigator.vibrate([50, 60, 120]);
+        setSt({ s: "stamped", name: r.customer_name, balance: r.balance });
+      } else setSt({ s: "err", code: r.error });
+    } catch (e) {
+      setSt({ s: "err", code: "tech", tech: techError(e) });
+    } finally {
+      lock.current = false;
+    }
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (code.trim().length >= 4) confirm(code.trim());
@@ -82,7 +125,7 @@ export default function ValidateRedemption() {
 
   return (
     <Page>
-      <PageHeader title="Validar resgate" subtitle="Leia o QR de resgate do cliente ou digite o código (6 letras; vales de cartela de campanha têm 7). Os selos são descontados uma única vez." />
+      <PageHeader title="Validar resgate" subtitle="Leia o QR de resgate ou o QR do cartão na carteira do celular, ou digite o código (6 letras; vales de cartela de campanha têm 7). Os selos são descontados uma única vez." />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section className="card p-5 sm:p-6">
@@ -91,7 +134,7 @@ export default function ValidateRedemption() {
               <motion.div key="in" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <Segmented value={mode} onChange={setMode} options={[{ value: "camera", label: "Câmera" }, { value: "code", label: "Digitar código" }]} />
                 {mode === "camera" ? (
-                  <QRScanner className="mt-5" onResult={confirm} />
+                  <QRScanner className="mt-5" onResult={onScan} />
                 ) : (
                   <form onSubmit={submit} className="mt-5">
                     <label htmlFor="rc" className="label">Código do resgate</label>
@@ -110,6 +153,57 @@ export default function ValidateRedemption() {
             {st.s === "busy" && (
               <motion.div key="b" className="grid h-[360px] place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <Spinner className="h-10 w-10" />
+              </motion.div>
+            )}
+            {st.s === "card" && (
+              <motion.div key="card" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="py-2">
+                <p className="text-sm font-semibold uppercase tracking-wide text-ink-400">Cartão da carteira</p>
+                <h2 className="mt-1 text-2xl font-bold">{st.info.customer_name}</h2>
+                <p className="text-ink-500">Saldo: {plural(st.info.balance, "selo", "selos")}</p>
+
+                <div className="mt-5 rounded-2xl bg-ink-50 p-4">
+                  {st.info.stamped_today ? (
+                    <p className="text-sm text-ink-500">Este cliente já ganhou o selo pelo cartão hoje. Para mais selos, use o QR de venda.</p>
+                  ) : st.asking ? (
+                    <>
+                      <p className="font-semibold">Dar 1 selo para {st.info.customer_name}?</p>
+                      <p className="text-sm text-ink-500">Confirme só se o cliente fez uma compra agora. Vale 1 por dia pelo cartão.</p>
+                      <div className="mt-3 flex gap-2">
+                        <Button variant="dark" onClick={() => giveStamp(st.text)}>Confirmar selo</Button>
+                        <Button variant="ghost" onClick={() => setSt({ ...st, asking: false })}>Cancelar</Button>
+                      </div>
+                    </>
+                  ) : (
+                    <Button variant="dark" icon={<Stamp className="h-5 w-5" />} onClick={() => setSt({ ...st, asking: true })}>Dar 1 selo</Button>
+                  )}
+                </div>
+
+                <h3 className="mt-5 font-bold">Resgate pendente</h3>
+                {st.info.pending.length === 0 ? (
+                  <p className="text-sm text-ink-400">Nenhum resgate aberto por este cliente.</p>
+                ) : (
+                  <ul className="mt-2 space-y-2">
+                    {st.info.pending.map((p) => (
+                      <li key={p.code} className="flex items-center gap-3 rounded-2xl bg-brand-50 p-3">
+                        <Gift className="h-5 w-5 shrink-0 text-brand-500" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">{p.reward_name}</p>
+                          <p className="font-mono text-sm text-ink-500">{p.code}</p>
+                        </div>
+                        <Button size="sm" variant="dark" aria-label={`Confirmar resgate de ${p.reward_name}`} onClick={() => confirm(p.code)}>Confirmar</Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Button className="mt-6" variant="ghost" onClick={reset} icon={<RotateCcw className="h-5 w-5" />}>Ler outro QR</Button>
+              </motion.div>
+            )}
+            {st.s === "stamped" && (
+              <motion.div key="stamped" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="py-4 text-center">
+                <div className="flex justify-center"><SuccessMark size={100} /></div>
+                <h2 className="mt-4 text-2xl font-bold">Selo dado</h2>
+                <p className="mt-2 text-ink-600">para <b>{st.name}</b> · saldo agora: {st.balance}</p>
+                <Button className="mt-6" variant="dark" onClick={reset} icon={<RotateCcw className="h-5 w-5" />}>Ler outro QR</Button>
               </motion.div>
             )}
             {st.s === "ok" && (

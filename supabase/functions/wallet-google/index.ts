@@ -8,7 +8,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { accessToken, signRs256 } from "../_shared/googleJwt.ts";
-import { buildLoyaltyClass, buildLoyaltyObject, parseWalletInput, saveJwtClaims, walletGoal } from "../_shared/walletRules.ts";
+import { buildLoyaltyClass, buildLoyaltyObject, objectId, parseWalletInput, saveJwtClaims, walletGoal } from "../_shared/walletRules.ts";
 
 const API = "https://walletobjects.googleapis.com/walletobjects/v1";
 
@@ -52,27 +52,29 @@ Deno.serve(async (req) => {
     const next = rewards.filter((r) => r.stamps_cost > balance).sort((a, b) => a.stamps_cost - b.stamps_cost)[0]
       ?? rewards.sort((a, b) => b.stamps_cost - a.stamps_cost)[0];
 
-    const obj = buildLoyaltyObject({ issuer, customerId, store, balance, goal, nextRewardName: next?.name ?? null, appUrl });
+    // save: registra o cartão (o banco cria o card_code na primeira vez e o mantém depois).
+    // sync: só se o cliente já salvou o cartão.
+    const key = { customer_id: customerId, restaurant_id: store.id, provider: "google" };
+    const { data: pass } = input.action === "save"
+      ? await admin.from("wallet_passes").upsert({ ...key, object_id: objectId(issuer, customerId, store.id) },
+          { onConflict: "customer_id,restaurant_id,provider" }).select("card_code").single()
+      : await admin.from("wallet_passes").select("card_code").match(key).maybeSingle();
+    if (input.action === "sync" && !pass) return json({ ok: true, synced: false });
+    const obj = buildLoyaltyObject({ issuer, customerId, store, balance, goal, nextRewardName: next?.name ?? null, appUrl, cardCode: pass?.card_code ?? null });
     const sa = JSON.parse(saRaw) as { client_email: string; private_key: string };
 
     if (input.action === "save") {
       const cls = buildLoyaltyClass({ issuer, store, appUrl });
       const jwt = await signRs256(saveJwtClaims(sa.client_email, appUrl, cls, obj, Math.floor(Date.now() / 1000)), sa.private_key);
-      await admin.from("wallet_passes").upsert(
-        { customer_id: customerId, restaurant_id: store.id, provider: "google", object_id: obj.id },
-        { onConflict: "customer_id,restaurant_id,provider" });
       return json({ ok: true, url: `https://pay.google.com/gp/v/save/${jwt}` });
     }
 
     // sync: só se o cliente já salvou o cartão
-    const { data: pass } = await admin.from("wallet_passes").select("object_id")
-      .eq("customer_id", customerId).eq("restaurant_id", store.id).eq("provider", "google").maybeSingle();
-    if (!pass) return json({ ok: true, synced: false });
     const token = await accessToken(sa);
     const r = await fetch(`${API}/loyaltyObject/${encodeURIComponent(obj.id)}`, {
       method: "PATCH",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ loyaltyPoints: obj.loyaltyPoints, textModulesData: obj.textModulesData }),
+      body: JSON.stringify({ loyaltyPoints: obj.loyaltyPoints, textModulesData: obj.textModulesData, barcode: obj.barcode }),
     });
     // 404: o cliente ainda não confirmou no Google; não é erro para o app
     return json({ ok: true, synced: r.ok });

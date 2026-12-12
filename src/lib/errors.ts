@@ -20,7 +20,13 @@ const REDEEM: Record<string, ErrorView> = {
   out_of_stock: { title: "Recompensa esgotada", text: "O estoque desta recompensa acabou. Ajuste em Recompensas.", tone: "error" },
   daily_limit: { title: "Limite do dia atingido", text: "Esta recompensa já teve todos os resgates permitidos hoje. Nada foi descontado.", tone: "warn" },
   customer_daily_limit: { title: "Cliente já resgatou hoje", text: "Este cliente atingiu o limite diário desta recompensa. Nada foi descontado.", tone: "warn" },
-  not_restaurant: { title: "Sem permissão", text: "Só a conta do restaurante pode validar resgates.", tone: "error" }
+  not_restaurant: { title: "Sem permissão", text: "Só a conta do restaurante pode validar resgates.", tone: "error" },
+  // QR do cartão da carteira
+  other_store: { title: "Este QR é de outra loja", text: "O cartão lido é de outra loja do Stamply. Peça o cartão desta loja.", tone: "error" },
+  unknown_qr: { title: "QR não reconhecido", text: "Leia o QR de resgate do app do cliente ou o QR do cartão na carteira do celular.", tone: "error" },
+  card_not_found: { title: "Cartão não reconhecido", text: "Este cartão não está cadastrado. Peça ao cliente para adicionar o cartão de novo pelo app.", tone: "error" },
+  old_card: { title: "Cartão desatualizado", text: "Este cartão foi salvo antes da leitura no caixa. Peça ao cliente para tocar em \"Adicionar ao Google Wallet\" de novo no app.", tone: "warn" },
+  card_daily_limit: { title: "Selo pelo cartão já dado hoje", text: "Cada cliente recebe 1 selo pelo cartão por dia. Para mais selos, use o QR de venda.", tone: "warn" }
 };
 
 const GENERIC: Record<string, string> = {
