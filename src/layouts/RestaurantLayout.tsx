@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -30,7 +30,7 @@ const items = [
   { to: "/restaurant/configuracoes", label: "Configurações", icon: Settings }
 ];
 
-function NavItems({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+function NavItems({ collapsed, onNavigate, animated = true }: { collapsed?: boolean; onNavigate?: () => void; animated?: boolean }) {
   const { role } = useAuth();
   // funcionário vê só as telas do caixa
   const visible = items.filter((it) => canOpen(role, it.to));
@@ -53,7 +53,10 @@ function NavItems({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?:
           >
             {({ isActive }) => (
               <>
-                {isActive && (
+                {isActive && !animated && <span className="absolute inset-0 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-400 shadow-glow" />}
+                {/* layoutId só na lateral do desktop: no menu do celular, o destaque animado surgindo no item novo
+                    enquanto o menu sai impedia o AnimatePresence de remover a camada (fixed inset-0), que bloqueava os toques */}
+                {isActive && animated && (
                   <motion.span layoutId="rnav" className="absolute inset-0 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-400 shadow-glow" transition={{ type: "spring", stiffness: 400, damping: 34 }} />
                 )}
                 <it.icon className="relative h-5 w-5 shrink-0" />
@@ -73,6 +76,8 @@ export function RestaurantLayout() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const nav = useNavigate();
+  // fecha o menu em qualquer troca de rota, inclusive pelo voltar do celular
+  useEffect(() => setOpen(false), [pathname]);
   const current = items.find((i) => (i.end ? pathname === i.to : pathname.startsWith(i.to)));
 
   const out = async () => {
@@ -123,7 +128,7 @@ export function RestaurantLayout() {
 
       <AnimatePresence>
         {open && (
-          <div className="fixed inset-0 z-50 lg:hidden">
+          <div key="menu-celular" className="fixed inset-0 z-50 lg:hidden">
             <motion.div className="absolute inset-0 bg-ink-950/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
             <motion.aside
               className="absolute inset-y-0 left-0 flex w-[86%] max-w-[320px] flex-col bg-white"
@@ -133,7 +138,7 @@ export function RestaurantLayout() {
                 <Logo />
                 <button onClick={() => setOpen(false)} className="grid h-11 w-11 place-items-center rounded-xl hover:bg-ink-50" aria-label="Fechar menu"><X className="h-5 w-5" /></button>
               </div>
-              <div className="flex-1 overflow-y-auto p-4"><NavItems onNavigate={() => setOpen(false)} /></div>
+              <div className="flex-1 overflow-y-auto p-4"><NavItems animated={false} onNavigate={() => setOpen(false)} /></div>
               <div className="flex items-center gap-3 border-t border-ink-100 p-4 safe-b">
                 <StoreAvatar name={restaurant?.name ?? "S"} color={restaurant?.brand_color} size={40} className="rounded-xl" />
                 <p className="min-w-0 flex-1 truncate text-sm font-semibold">{restaurant?.name}</p>
