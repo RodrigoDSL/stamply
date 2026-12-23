@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { Spinner } from "@/components/ui";
 import { toast } from "sonner";
 import { applyTheme } from "@/lib/theme";
+import { CustomerIntro } from "@/components/CustomerIntro";
 
 const items = [
   { to: "/app", label: "Descobrir", icon: Compass, end: true },
@@ -58,6 +59,7 @@ export function CustomerLayout() {
 
   return (
     <div className="min-h-[100svh] bg-canvas text-fg">
+      <CustomerIntro />
       <main className={cn("mx-auto w-full max-w-xl", fullBleed ? "" : "pb-28")}>
         <Suspense fallback={<div className="grid h-[60svh] place-items-center"><Spinner /></div>}>
           <Outlet context={{ unread, setUnread }} />
@@ -74,7 +76,7 @@ export function CustomerLayout() {
                 className={({ isActive }) =>
                   cn(
                     "relative flex min-h-[52px] w-full flex-col items-center justify-end gap-1 text-[11px] font-semibold",
-                    isActive ? "text-fg" : "text-muted"
+                    isActive ? "text-brand-600 dark:text-brand-400" : "text-muted"
                   )
                 }
               >
@@ -83,17 +85,17 @@ export function CustomerLayout() {
                     <>
                       <motion.span
                         whileTap={{ scale: 0.92 }}
-                        className="-mt-9 grid h-[66px] w-[66px] place-items-center rounded-full bg-head text-white shadow-[0_12px_28px_-10px_rgba(31,42,68,.7)] ring-[6px] ring-canvas outline outline-2 outline-offset-[-2px] outline-brand-500"
+                        className="-mt-8 grid h-[62px] w-[62px] place-items-center rounded-full bg-gradient-to-br from-brand-500 to-rose-500 text-white shadow-glow ring-[5px] ring-surface"
                       >
                         <it.icon className="h-7 w-7" />
                       </motion.span>
-                      <span className={isActive ? "text-fg" : "text-muted"}>{it.label}</span>
+                      <span className={isActive ? "text-brand-600 dark:text-brand-400" : "text-muted"}>{it.label}</span>
                     </>
                   ) : (
                     <>
                       <span className="relative grid h-9 w-9 place-items-center">
-                        {isActive && <motion.span layoutId="cnav" className="absolute inset-0 rounded-full bg-brand-500" />}
-                        <it.icon className={cn("relative h-5 w-5", isActive && "text-navy")} />
+                        <it.icon className="relative h-[22px] w-[22px]" strokeWidth={isActive ? 2.5 : 2} />
+                        {isActive && <motion.span layoutId="cnav" className="absolute -top-2 h-[3px] w-6 rounded-full bg-brand-500" />}
                       </span>
                       {it.label}
                     </>

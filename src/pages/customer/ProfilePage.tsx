@@ -1,15 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, Cake, ChevronRight, KeyRound, LogOut, Mail } from "lucide-react";
+import { Bell, Cake, ChevronRight, Download, FileText, KeyRound, LogOut, Mail, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
-import { supabase } from "@/lib/supabase";
+import { rpc, supabase } from "@/lib/supabase";
 import { techError } from "@/lib/errors";
 import { initials, shortDate } from "@/lib/format";
 import { birthDateProblem, birthdayLabel } from "@/lib/automations";
 import { Button, Field, Page, Sheet, Switch } from "@/components/ui";
 import { InstallApp } from "@/components/InstallApp";
 import { Appearance } from "@/components/Appearance";
+import { Achievements } from "@/components/Achievements";
 
 export default function ProfilePage() {
   const { user, profile, refresh, signOut } = useAuth();
@@ -81,6 +82,42 @@ export default function ProfilePage() {
     setPwOpen(false);
   };
 
+  const [delOpen, setDelOpen] = useState(false);
+  const [delText, setDelText] = useState("");
+  const [delBusy, setDelBusy] = useState(false);
+  const [expBusy, setExpBusy] = useState(false);
+
+  // LGPD: cópia de tudo o que o Stamply guarda sobre o cliente
+  const exportData = async () => {
+    setExpBusy(true);
+    try {
+      const data = await rpc("export_my_data");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const a = Object.assign(document.createElement("a"), { href: url, download: "meus-dados-stamply.json" });
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success("Seus dados foram baixados.");
+    } catch (e) {
+      toast.error(techError(e));
+    } finally {
+      setExpBusy(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    setDelBusy(true);
+    try {
+      const r = await rpc<{ ok: boolean; error?: string }>("delete_my_account");
+      if (!r.ok) throw new Error(r.error === "not_customer" ? "Contas de loja são encerradas pelo suporte." : "Não foi possível excluir a conta.");
+      try { await signOut(); } catch { /* a conta já foi apagada; sair localmente basta */ }
+      toast.success("Sua conta foi excluída.");
+      nav("/", { replace: true });
+    } catch (e) {
+      toast.error(techError(e));
+      setDelBusy(false);
+    }
+  };
+
   const out = async () => {
     await signOut();
     nav("/login", { replace: true });
@@ -89,7 +126,7 @@ export default function ProfilePage() {
   return (
     <Page className="px-5 pt-8 safe-t">
       <div className="ticket-wrap">
-        <div className="ticket flex items-center gap-4 bg-head p-5 text-white" style={{ ["--notch" as string]: "11px" }}>
+        <div className="ticket flex items-center gap-4 bg-gradient-to-br from-brand-600 to-rose-600 p-5 text-white" style={{ ["--notch" as string]: "11px" }}>
           <div className="grid h-16 w-16 place-items-center rounded-2xl bg-brand-500 font-display text-2xl font-bold">{initials(profile?.full_name ?? "")}</div>
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-bold text-white">{profile?.full_name || "Meu perfil"}</h1>
@@ -98,6 +135,8 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {user && <Achievements userId={user.id} />}
 
       <div className="mt-6"><Appearance /></div>
 
@@ -136,8 +175,23 @@ export default function ProfilePage() {
       <div className="card mt-4 divide-y divide-line overflow-hidden">
         <Link to="/app/avisos" className="flex min-h-[56px] items-center gap-3 px-5 font-medium"><Bell className="h-5 w-5 text-brand-500" /> <span className="flex-1">Avisos das lojas</span><ChevronRight className="h-5 w-5 text-muted/70" /></Link>
         <button onClick={() => setPwOpen(true)} className="flex min-h-[56px] w-full items-center gap-3 px-5 text-left font-medium"><KeyRound className="h-5 w-5 text-brand-500" /> <span className="flex-1">Alterar senha</span><ChevronRight className="h-5 w-5 text-muted/70" /></button>
-        <a href="mailto:suporte@stamply.app" className="flex min-h-[56px] items-center gap-3 px-5 font-medium"><Mail className="h-5 w-5 text-brand-500" /> <span className="flex-1">Ajuda e privacidade</span><ChevronRight className="h-5 w-5 text-muted/70" /></a>
+        <Link to="/ajuda" className="flex min-h-[56px] items-center gap-3 px-5 font-medium"><Mail className="h-5 w-5 text-brand-500" /> <span className="flex-1">Central de ajuda</span><ChevronRight className="h-5 w-5 text-muted/70" /></Link>
       </div>
+
+      <section className="card mt-4 divide-y divide-line overflow-hidden" aria-labelledby="priv-title">
+        <div className="flex items-center gap-2 px-5 pt-4 pb-3">
+          <ShieldCheck className="h-5 w-5 text-brand-500" />
+          <h2 id="priv-title" className="text-lg font-bold">Privacidade e meus dados</h2>
+        </div>
+        <button onClick={exportData} disabled={expBusy} className="flex min-h-[56px] w-full items-center gap-3 px-5 text-left font-medium disabled:opacity-60">
+          <Download className="h-5 w-5 text-brand-500" /> <span className="flex-1">{expBusy ? "Preparando..." : "Baixar meus dados"}</span><ChevronRight className="h-5 w-5 text-muted/70" />
+        </button>
+        <Link to="/privacidade" className="flex min-h-[56px] items-center gap-3 px-5 font-medium"><FileText className="h-5 w-5 text-brand-500" /> <span className="flex-1">Política de privacidade</span><ChevronRight className="h-5 w-5 text-muted/70" /></Link>
+        <Link to="/termos" className="flex min-h-[56px] items-center gap-3 px-5 font-medium"><FileText className="h-5 w-5 text-brand-500" /> <span className="flex-1">Termos de uso</span><ChevronRight className="h-5 w-5 text-muted/70" /></Link>
+        <button onClick={() => { setDelText(""); setDelOpen(true); }} className="flex min-h-[56px] w-full items-center gap-3 px-5 text-left font-medium text-bad">
+          <Trash2 className="h-5 w-5" /> <span className="flex-1">Excluir minha conta</span><ChevronRight className="h-5 w-5 opacity-60" />
+        </button>
+      </section>
 
       <div className="mt-4 space-y-3">
         <InstallApp />
@@ -149,6 +203,20 @@ export default function ProfilePage() {
           <Field label="Nova senha" htmlFor="np" hint="Mínimo de 8 caracteres"><input id="np" type="password" autoComplete="new-password" className="input" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
           <Button type="submit" className="w-full" loading={pwBusy}>Salvar nova senha</Button>
         </form>
+      </Sheet>
+      <Sheet open={delOpen} onClose={() => !delBusy && setDelOpen(false)} title="Excluir minha conta">
+        <div className="space-y-4">
+          <p className="text-sm text-muted">
+            Isso apaga sua conta, seus selos em todas as lojas, cartões, prêmios não usados, avisos e avaliações. <b className="text-fg">Não dá para desfazer.</b>
+          </p>
+          <p className="text-sm text-muted">Se quiser uma cópia antes, use "Baixar meus dados".</p>
+          <Field label='Para confirmar, digite EXCLUIR' htmlFor="delc">
+            <input id="delc" className="input" autoComplete="off" value={delText} onChange={(e) => setDelText(e.target.value)} />
+          </Field>
+          <Button variant="danger" className="w-full" loading={delBusy} disabled={delText.trim().toUpperCase() !== "EXCLUIR"} onClick={deleteAccount}>
+            Excluir conta para sempre
+          </Button>
+        </div>
       </Sheet>
     </Page>
   );

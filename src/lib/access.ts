@@ -2,7 +2,7 @@
 export type AppRole = "customer" | "restaurant" | "manager" | "staff";
 
 export const STAFF_HOME = "/restaurant/qr-venda";
-const STAFF_PATHS = new Set([STAFF_HOME, "/restaurant/validar"]);
+const STAFF_PATHS = new Set([STAFF_HOME, "/restaurant/validar", "/restaurant/caixa"]);
 
 export function canOpen(role: AppRole | null, path: string): boolean {
   const p = path.replace(/\/+$/, "") || "/";

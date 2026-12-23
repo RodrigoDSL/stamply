@@ -13,6 +13,23 @@ Stack: React 18 + TypeScript + Vite + Tailwind + Framer Motion, com Supabase (Po
 
 **Indique um amigo** (ligar em Configurações → Automações): o cliente compartilha um link `/cadastro?ref=CODIGO&loja=slug`; quando o amigo ganha o primeiro selo no caixa, os dois ganham selos bônus (padrão 2 e 1). Funcionários e donos não contam, e cada cliente ganha no máximo 10 bônus por mês em cada loja.
 
+**Privacidade (LGPD)**: no Perfil, "Privacidade e meus dados" baixa um JSON com tudo o que o Stamply guarda do cliente (`export_my_data`) e exclui a conta depois de digitar EXCLUIR (`delete_my_account`, só para clientes; o histórico de vendas da loja fica sem apontar para a pessoa). Páginas `/termos` e `/privacidade` (texto-base: revise com um advogado e preencha razão social e CNPJ).
+
+**Lojas favoritas**: coração na página da loja e filtro "Favoritas" em Descobrir (tabela `customer_favorites`, cada cliente vê só as suas).
+
+**Painel da plataforma** (`/admin`): receita mensal, lojas, clientes, selos e uma tabela de lojas com cobrança (pagante, teste, vencida) e saúde ("parada" = 14+ dias sem selo). Só abre para quem está em `platform_admins`. Para se incluir, no SQL Editor do Supabase:
+`insert into public.platform_admins (user_id) select id from auth.users where email = 'seu@email';`
+
+**Selos com validade** (Recompensas → Validade dos selos): nunca vencem (padrão) ou vencem após N meses sem visita. A rodada diária (`daily-jobs` → `expire_stamps`) avisa o cliente 7 dias antes e zera o saldo vencido, registrando no histórico.
+
+**Meta do mês** (Início): o dono define quantos selos quer dar no mês e vê a barra de progresso com o ritmo esperado.
+
+**Modo Caixa** (`/restaurant/caixa`): tela para o tablet do balcão com "Dar selos", "Validar resgate", relógio e selos do dia. Funcionários também abrem.
+
+**Conquistas** (Perfil do cliente): 8 conquistas calculadas pelo histórico (primeiro selo, 5 lojas, cliente fiel, 50 selos...).
+
+**Ajuda e suporte**: Central de ajuda em `/ajuda` (perguntas de clientes e de lojas, com busca), link no Perfil, no rodapé e no topo do Portal do Parceiro. Com `VITE_SUPPORT_WHATSAPP` (ex.: 5511999990000) aparece o botão de WhatsApp; sem ele, só o e-mail. Uma faixa vermelha avisa quando o aparelho fica sem internet.
+
 **Contas**
 - Login e cadastro separados: `/login` (cliente) e `/restaurant/login` (restaurante), com "Esqueci minha senha" e redefinição.
 - O papel fica em `user_roles`, uma tabela que nenhum usuário consegue escrever. O tipo de conta escolhido no cadastro é lido uma única vez, quando a conta nasce; editar os metadados depois não muda nada.

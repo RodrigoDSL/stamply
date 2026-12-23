@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { usePartnerArea } from "@/lib/area";
 import { readReferral } from "@/lib/referral";
 import { safeNext } from "@/lib/safeNext";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
@@ -91,42 +92,8 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
     }
   };
 
-  return (
-    <div className={isRest ? "min-h-[100svh] bg-ink-800" : "min-h-[100svh] bg-ink-50"}>
-      <div className="mx-auto grid min-h-[100svh] max-w-6xl lg:grid-cols-2">
-        <div className={`hidden flex-col justify-between p-12 lg:flex ${isRest ? "text-white" : ""}`}>
-          <Link to="/"><Logo light={isRest} /></Link>
-          <div>
-            <h2 className={`text-5xl font-extrabold leading-[1.05] ${isRest ? "text-white" : ""}`}>
-              {isRest ? "Clientes que voltam, medidos de verdade." : "Seus selos, sempre no bolso."}
-            </h2>
-            <p className={`mt-4 max-w-md text-lg ${isRest ? "text-white/70" : "text-ink-500"}`}>
-              {isRest
-                ? "Gere QR de venda, valide resgates em segundos e acompanhe retorno, horários e campanhas."
-                : "Escaneie o QR no caixa, acompanhe cada cartão e resgate prêmios sem papel."}
-            </p>
-          </div>
-          <p className={isRest ? "text-white/40" : "text-ink-300"}>© Stamply</p>
-        </div>
-
-        <div className="flex items-center justify-center p-4 sm:p-8">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
-            <div className="mb-6 flex items-center justify-between lg:hidden">
-              <Link to="/"><Logo light={isRest} /></Link>
-            </div>
-            <div className="ticket-wrap">
-              <div className="ticket bg-white p-6 sm:p-8" style={{ ["--notch-y" as string]: "112px" }}>
-                <div className="flex h-[64px] items-start gap-3">
-                  <div className={`grid h-12 w-12 place-items-center rounded-2xl ${isRest ? "bg-ink-800 text-white" : "bg-brand-50 text-brand-600"}`}>
-                    {isRest ? <Store className="h-6 w-6" /> : <UserRound className="h-6 w-6" />}
-                  </div>
-                  <div>
-                    <h1 className="text-2xl font-bold">{isRest ? "Área do restaurante" : "Área do cliente"}</h1>
-                    <p className="text-sm text-ink-400">{mode === "login" ? "Entre na sua conta" : "Crie sua conta em 1 minuto"}</p>
-                  </div>
-                </div>
-                <div className="-mx-6 mb-6 mt-4 border-t-2 border-dashed border-ink-100 sm:-mx-8" />
-
+  const formBody = (
+    <>
                 {sent ? (
                   <div className="py-4 text-center">
                     <p className="font-display text-xl font-bold">Confira seu e-mail</p>
@@ -190,9 +157,14 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
                         </label>
                       )}
                       {err && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{err}</p>}
-                      <Button type="submit" size="lg" className="w-full" loading={busy} variant={isRest ? "dark" : "primary"}>
+                      <Button type="submit" size="lg" className="w-full" loading={busy} variant="primary">
                         {mode === "login" ? "Entrar" : isRest ? "Criar restaurante" : "Criar conta"}
                       </Button>
+                      {mode === "signup" && (
+                        <p className="text-center text-xs text-ink-400">
+                          Ao criar a conta você aceita os <Link to="/termos" className="underline">Termos de uso</Link> e a <Link to="/privacidade" className="underline">Política de privacidade</Link>.
+                        </p>
+                      )}
                       {mode === "login" && (
                         <Link to={`/esqueci-senha?tipo=${kind}`} className="block text-center text-sm font-semibold text-brand-600 hover:underline">
                           Esqueci minha senha
@@ -201,16 +173,108 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
                     </form>
                   </>
                 )}
-              </div>
+    </>
+  );
+
+  if (isRest) return <PartnerShell mode={mode}>{formBody}</PartnerShell>;
+  return <CustomerShell mode={mode}>{formBody}</CustomerShell>;
+}
+
+/** App do cliente: cara de app de consumo, colorido, pensado para o celular. */
+function CustomerShell({ mode, children }: { mode: Mode; children: ReactNode }) {
+  return (
+    <div className="min-h-[100svh] bg-white lg:grid lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative overflow-hidden bg-gradient-to-br from-brand-600 via-brand-600 to-rose-600 px-6 pb-16 pt-8 text-white lg:flex lg:flex-col lg:justify-between lg:p-14">
+        <div className="bg-dots-head absolute inset-0 opacity-60" aria-hidden />
+        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10" aria-hidden />
+        <div className="absolute -bottom-24 -left-10 h-72 w-72 rounded-full bg-rose-600/30" aria-hidden />
+        <Link to="/" className="relative"><Logo light /></Link>
+        <div className="relative mt-8 lg:mt-0">
+          <h2 className="text-[34px] font-extrabold leading-[1.05] text-white lg:text-6xl">
+            {mode === "login" ? "Que bom te ver de novo!" : "Ganhe prêmios nas lojas que você ama."}
+          </h2>
+          <p className="mt-3 max-w-md text-white/85 lg:text-lg">Junte selos no caixa, acompanhe seus cartões e resgate sem papel.</p>
+          <ul className="mt-6 hidden gap-3 lg:flex">
+            {[["☕", "Cafés"], ["🍕", "Pizzarias"], ["🍔", "Lanches"], ["🍦", "Doces"]].map(([e, t]) => (
+              <li key={t} className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/15 px-4 py-3 text-sm font-semibold backdrop-blur">
+                <span className="text-2xl" aria-hidden>{e}</span>{t}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative hidden text-white/60 lg:block">© Stamply</p>
+      </div>
+
+      <div className="relative -mt-8 rounded-t-[28px] bg-white px-5 pb-10 pt-7 lg:mt-0 lg:flex lg:items-center lg:justify-center lg:rounded-none lg:p-12">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-md">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-600"><UserRound className="h-5 w-5" /></div>
+            <div>
+              <h1 className="text-2xl font-bold">Área do cliente</h1>
+              <p className="text-sm text-ink-400">{mode === "login" ? "Entre na sua conta" : "Crie sua conta em 1 minuto"}</p>
             </div>
-            <p className={`mt-6 text-center text-sm ${isRest ? "text-white/70" : "text-ink-500"}`}>
-              {isRest ? (
-                <>É cliente? <Link to="/login" className="font-semibold text-brand-400">Entre no app do cliente</Link></>
-              ) : (
-                <>Tem um restaurante? <Link to="/restaurant/login" className="font-semibold text-brand-600">Acesse o painel</Link></>
-              )}
-            </p>
-          </motion.div>
+          </div>
+          {children}
+          <p className="mt-8 text-center text-sm text-ink-500">
+            Tem um restaurante? <Link to="/restaurant/login" className="font-semibold text-brand-600">Acesse o Portal do Parceiro</Link>
+          </p>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+/** Portal do Parceiro: ferramenta de trabalho, sóbria, com o que o negócio ganha ao lado. */
+function PartnerShell({ mode, children }: { mode: Mode; children: ReactNode }) {
+  usePartnerArea();
+  return (
+    <div className="min-h-[100svh] bg-white lg:grid lg:grid-cols-[1fr_1.05fr]">
+      <div className="flex min-h-[100svh] flex-col px-5 py-8 sm:px-10 lg:px-16">
+        <Link to="/" className="inline-flex items-center gap-2.5">
+          <img src="/icons/icon.svg" alt="" className="h-8 w-8" />
+          <span className="font-display text-lg font-extrabold">Stamply</span>
+          <span className="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-brand-700">Parceiros</span>
+        </Link>
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto my-auto w-full max-w-[420px] py-10">
+          <div className="mb-6 flex items-center gap-3">
+            <div className="grid h-11 w-11 place-items-center rounded-lg bg-ink-900 text-white"><Store className="h-5 w-5" /></div>
+            <div>
+              <h1 className="text-2xl font-bold">Área do restaurante</h1>
+              <p className="text-sm text-ink-400">{mode === "login" ? "Acesse o painel da sua loja" : "Cadastre sua loja e comece hoje"}</p>
+            </div>
+          </div>
+          {children}
+          <p className="mt-8 text-center text-sm text-ink-500">
+            É cliente? <Link to="/login" className="font-semibold text-brand-600">Entre no app do cliente</Link>
+          </p>
+        </motion.div>
+        <p className="text-xs text-ink-300">© Stamply · Portal do Parceiro</p>
+      </div>
+
+      <div className="relative hidden overflow-hidden bg-ink-950 p-14 text-white lg:flex lg:flex-col lg:justify-center">
+        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-600/30 blur-3xl" aria-hidden />
+        <div className="absolute -bottom-40 left-0 h-96 w-96 rounded-full bg-brand-400/10 blur-3xl" aria-hidden />
+        <div className="relative max-w-lg">
+          <p className="text-sm font-bold uppercase tracking-[.18em] text-brand-300">Fidelidade que dá resultado</p>
+          <h2 className="mt-3 text-5xl font-extrabold leading-[1.05] text-white">Clientes que voltam, medidos de verdade.</h2>
+          <p className="mt-4 text-lg text-ink-300">Gere QR de venda, valide resgates em segundos e acompanhe retorno, horários e campanhas.</p>
+          {/* vitrine ilustrativa do painel (não são dados reais) */}
+          <div className="mt-10 rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur" aria-hidden>
+            <div className="grid grid-cols-3 gap-3">
+              {[["Selos hoje", "128"], ["Clientes ativos", "1.240"], ["Taxa de retorno", "38%"]].map(([l, v]) => (
+                <div key={l} className="rounded-lg bg-white/5 p-3">
+                  <p className="text-[11px] text-ink-400">{l}</p>
+                  <p className="mt-1 font-display text-2xl font-bold">{v}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex h-24 items-end gap-1.5">
+              {[30, 45, 38, 60, 52, 75, 68, 90, 72, 84, 96, 80].map((h, n) => (
+                <span key={n} className="flex-1 rounded-t bg-gradient-to-t from-brand-600 to-brand-400" style={{ height: `${h}%` }} />
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-ink-500">Exemplo de painel</p>
+          </div>
         </div>
       </div>
     </div>

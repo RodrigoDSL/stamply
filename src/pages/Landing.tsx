@@ -99,7 +99,12 @@ export default function Landing() {
               Cadastrar restaurante <ArrowRight className="h-5 w-5" />
             </Link>
           </div>
-          <p className="mt-8 text-center text-sm text-ink-400"><Link to="/status" className="hover:text-ink-700">Status da plataforma</Link></p>
+          <p className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-center text-sm text-ink-400">
+            <Link to="/status" className="hover:text-ink-700">Status da plataforma</Link>
+            <Link to="/ajuda" className="hover:text-ink-700">Ajuda</Link>
+            <Link to="/termos" className="hover:text-ink-700">Termos de uso</Link>
+            <Link to="/privacidade" className="hover:text-ink-700">Privacidade</Link>
+          </p>
         </div>
       </section>
     </div>

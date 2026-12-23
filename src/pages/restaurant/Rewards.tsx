@@ -44,7 +44,9 @@ export default function Rewards() {
     if (p.stamps_required < 1 || p.stamps_required > 100) return toast.error("A cartela deve ter entre 1 e 100 selos.");
     setSavingP(true);
     const { error } = await supabase.from("loyalty_programs").update({
-      name: p.name.trim() || "Programa Principal", description: p.description?.trim() || null, stamps_required: p.stamps_required, is_active: p.is_active
+      name: p.name.trim() || "Programa Principal", description: p.description?.trim() || null, stamps_required: p.stamps_required, is_active: p.is_active,
+      // só envia a validade se o banco já tem a coluna (veio na leitura)
+      ...(p.stamps_expire_months !== undefined ? { stamps_expire_months: p.stamps_expire_months } : {})
     }).eq("id", p.id);
     setSavingP(false);
     if (error) return toast.error(techError(error));
@@ -153,6 +155,15 @@ export default function Rewards() {
                 <input id="ps" type="number" min={1} max={100} className="input" value={p.stamps_required} onChange={(e) => setP({ ...p, stamps_required: Math.round(Number(e.target.value) || 0) })} />
               </Field>
               <Field label="Regras para o cliente" htmlFor="pd"><textarea id="pd" rows={3} className="input py-3" maxLength={400} placeholder="Ex.: 1 selo a cada café. Selos não expiram." value={p.description ?? ""} onChange={(e) => setP({ ...p, description: e.target.value })} /></Field>
+              {p.stamps_expire_months !== undefined && (
+                <Field label="Validade dos selos" htmlFor="pv" hint="O cliente recebe um aviso 7 dias antes. Qualquer visita renova a validade.">
+                  <select id="pv" className="input" value={p.stamps_expire_months ?? ""}
+                    onChange={(e) => setP({ ...p, stamps_expire_months: e.target.value ? Number(e.target.value) : null })}>
+                    <option value="">Nunca vencem</option>
+                    {[3, 6, 9, 12, 18, 24].map((n) => <option key={n} value={n}>Vencem após {n} meses sem visita</option>)}
+                  </select>
+                </Field>
+              )}
               <Switch id="pa" checked={p.is_active} onChange={(v) => setP({ ...p, is_active: v })} label="Programa ativo (pausar bloqueia novos QRs)" />
               <Button type="submit" loading={savingP} className="w-full">Salvar programa</Button>
             </form>

@@ -12,6 +12,7 @@ import type { Movement } from "@/lib/types";
 import { Button, EmptyState, Page, PageHeader, Segmented, Skeleton } from "@/components/ui";
 import { StatCard } from "@/components/StatCard";
 import { FirstSteps } from "@/components/FirstSteps";
+import { MonthlyGoal } from "@/components/MonthlyGoal";
 import { hasAddressOf, onboardingSteps, shouldShowWizard, WIZARD_SKIP_KEY, type OnboardingInput } from "@/lib/onboarding";
 import { Bars, HBars } from "@/components/Charts";
 
@@ -73,7 +74,7 @@ export default function Dashboard() {
     <Page>
       <PageHeader
         title="Início"
-        subtitle={`${restaurant?.name} · visão geral`}
+        subtitle={`${restaurant?.name} · desempenho do programa de fidelidade`}
         actions={
           <>
             <Segmented value={days} onChange={setDays} options={[{ value: "7", label: "7 dias" }, { value: "30", label: "30 dias" }, { value: "90", label: "90 dias" }]} />
@@ -83,6 +84,8 @@ export default function Dashboard() {
       />
 
       {setup.data && <FirstSteps steps={onboardingSteps(setup.data)} />}
+
+      <MonthlyGoal />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {!s ? (
@@ -177,15 +180,15 @@ export default function Dashboard() {
           </section>
 
           <section className="grid grid-cols-2 gap-3">
-            <div className="rounded-3xl bg-white p-4 ring-1 ring-ink-100">
+            <div className="rounded-3xl bg-surface p-4 ring-1 ring-line">
               <p className="font-display text-2xl font-bold">{s ? num(s.near_reward_customers) : "—"}</p>
               <p className="text-sm text-ink-400">perto de um prêmio (até 2 selos)</p>
             </div>
-            <div className="rounded-3xl bg-white p-4 ring-1 ring-ink-100">
+            <div className="rounded-3xl bg-surface p-4 ring-1 ring-line">
               <p className="font-display text-2xl font-bold">{s ? num(s.inactive_customers) : "—"}</p>
               <p className="text-sm text-ink-400">sem visita no período</p>
             </div>
-            <Link to="/restaurant/validar" className="col-span-2 flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-ink-800 font-semibold text-white">
+            <Link to="/restaurant/validar" className="col-span-2 flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-brand-600 font-semibold text-white hover:bg-brand-700">
               <ScanLine className="h-5 w-5" /> Validar resgate
             </Link>
           </section>

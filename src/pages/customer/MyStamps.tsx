@@ -100,7 +100,7 @@ export default function MyStamps() {
       ) : (
         <div className="mt-5 space-y-7">
           {/* Resumo do mês */}
-          <section aria-labelledby="sum-t" className="rounded-3xl bg-head p-5 text-white">
+          <section aria-labelledby="sum-t" className="rounded-3xl bg-gradient-to-br from-brand-600 to-rose-600 p-5 text-white">
             <div className="flex items-center justify-between">
               <h2 id="sum-t" className="text-sm font-semibold text-white/70">Seus últimos 30 dias</h2>
               <Link to="/app/historico" className="flex items-center gap-1 text-xs font-semibold text-white/70 hover:text-white"><History className="h-3.5 w-3.5" /> Histórico</Link>

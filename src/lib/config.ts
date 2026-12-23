@@ -50,3 +50,10 @@ export const CHANNELS: Record<string, string> = {
   whatsapp: "WhatsApp",
   email: "E-mail"
 };
+
+/** Contato do suporte. WhatsApp só aparece com VITE_SUPPORT_WHATSAPP definido. */
+export const SUPPORT_EMAIL = "suporte@stamply.app";
+export function supportWhatsApp(text: string, raw = import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined): string | null {
+  const n = (raw ?? "").replace(/\D/g, "");
+  return n.length >= 12 ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;
+}

@@ -42,3 +42,7 @@ test("gerente abre todo o painel, menos as boas-vindas do dono", () => {
   assert.equal(isAdmin("restaurant"), true);
   assert.equal(isAdmin("staff"), false);
 });
+
+test("funcionário abre o Modo Caixa", () => {
+  assert.equal(canOpen("staff", "/restaurant/caixa"), true);
+});

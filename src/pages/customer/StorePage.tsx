@@ -10,9 +10,11 @@ import { RewardDetails } from "@/components/RewardDetails";
 import { rewardStatus } from "@/lib/rewardStatus";
 import { ReferFriend } from "@/components/ReferFriend";
 import { motion } from "framer-motion";
-import { ArrowLeft, Clock, Gift, Instagram, Lock, MapPin, Phone, Sparkles, Ticket as TicketIcon, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, Clock, Heart, Navigation, Share2, Gift, Instagram, Lock, MapPin, Phone, Sparkles, Ticket as TicketIcon, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
+import { useFavorites } from "@/lib/favorites";
+import { directionsUrl, storeShareUrl } from "@/lib/storeLinks";
 import { loadStore, loadStoreMenu } from "@/lib/customerData";
 import { cardGoal } from "@/lib/cardGoal";
 import { rpc } from "@/lib/supabase";
@@ -27,9 +29,20 @@ import { TicketCard } from "@/components/Ticket";
 import type { Reward } from "@/lib/types";
 import { DAY_LONG, dayHoursText, openStatus, WEEK_DISPLAY, weekdayIn } from "@/lib/openStatus";
 
+async function share(name: string, slug: string) {
+  const url = storeShareUrl(location.origin, slug);
+  const text = `Junte selos e ganhe prêmios na ${name} pelo Stamply.`;
+  try {
+    if (navigator.share) return void (await navigator.share({ title: name, text, url }));
+    await navigator.clipboard.writeText(url);
+    toast.success("Link da loja copiado.");
+  } catch { /* a pessoa fechou o compartilhamento */ }
+}
+
 export default function StorePage() {
   const { slug = "" } = useParams();
   const { user } = useAuth();
+  const fav = useFavorites(user?.id);
   const nav = useNavigate();
   const { data, loading } = useLoad(() => loadStore(user!.id, slug), [user?.id, slug]);
   const tiers = useLoad(() => rpc<MyTier[]>("my_tiers").catch(() => [] as MyTier[]), [user?.id]);
@@ -102,6 +115,14 @@ export default function StorePage() {
     <Page>
       <div className="sticky top-0 z-20 flex h-14 items-center bg-subtle/90 px-2 backdrop-blur safe-t">
         <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 font-medium text-muted"><ArrowLeft className="h-5 w-5" /> Voltar</button>
+        <button onClick={() => share(r.name, r.slug)} aria-label="Compartilhar loja"
+          className="ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-subtle">
+          <Share2 className="h-5 w-5" />
+        </button>
+        <button onClick={() => fav.toggle(r.id)} aria-pressed={fav.isFav(r.id)} aria-label={fav.isFav(r.id) ? "Remover dos favoritos" : "Salvar nos favoritos"}
+          className="grid h-11 w-11 place-items-center rounded-full text-rose-500 hover:bg-rose-500/10">
+          <Heart className="h-6 w-6" fill={fav.isFav(r.id) ? "currentColor" : "none"} />
+        </button>
       </div>
 
       <div className="space-y-6 px-5 pb-6">
@@ -239,6 +260,12 @@ export default function StorePage() {
         {(r.address || r.opening_hours || schedule || r.phone || r.instagram) && (
           <section className="card space-y-3 p-5 text-sm">
             {r.address && <p className="flex gap-3"><MapPin className="h-5 w-5 shrink-0 text-brand-500" /> {r.address}</p>}
+            {directionsUrl(r) && (
+              <a href={directionsUrl(r)!} target="_blank" rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-brand-500/10 px-4 text-sm font-semibold text-accent">
+                <Navigation className="h-4 w-4" /> Como chegar
+              </a>
+            )}
             {schedule ? (
               <div className="flex gap-3">
                 <Clock className="h-5 w-5 shrink-0 text-brand-500" />

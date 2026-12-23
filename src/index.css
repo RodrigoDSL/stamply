@@ -4,7 +4,10 @@
 
 @layer base {
   /* Tokens do manual. Claro: fundo F2F4F8, card FFF, texto 1F2A44, apoio 4B5670, borda E3E7EF */
+  /* Paleta da marca. Cliente: laranja Stamply. Portal do Parceiro (html.area-partner): índigo. */
   :root {
+    --brand-50: 255 244 234; --brand-100: 255 228 204; --brand-200: 255 201 153; --brand-300: 255 169 92; --brand-400: 255 143 46;
+    --brand-500: 255 122 0; --brand-600: 224 106 0; --brand-700: 184 86 0; --brand-800: 143 67 0; --brand-900: 107 50 0;
     --c-bg: 242 244 248; --c-card: 255 255 255; --c-subtle: 242 244 248; --c-fg: 31 42 68; --c-muted: 75 86 112;
     --c-line: 227 231 239; --c-accent: 184 86 0; --c-ok: 4 120 87; --c-bad: 185 28 28; --c-head: 31 42 68;
     --c-dot: rgba(255, 255, 255, .13); --c-page-dot: rgba(31, 42, 68, .06);
@@ -17,10 +20,15 @@
     --c-dot: rgba(184, 194, 214, .16); --c-page-dot: rgba(184, 194, 214, .05);
     color-scheme: dark;
   }
+  .area-partner {
+    --brand-50: 238 242 255; --brand-100: 224 231 255; --brand-200: 199 210 254; --brand-300: 165 180 252; --brand-400: 129 140 248;
+    --brand-500: 99 102 241; --brand-600: 79 70 229; --brand-700: 67 56 202; --brand-800: 55 48 163; --brand-900: 49 46 129;
+    --c-accent: 79 70 229; --c-bg: 246 247 251;
+  }
   html { -webkit-tap-highlight-color: transparent; }
   body { @apply bg-canvas text-fg font-sans antialiased; }
   h1, h2, h3 { @apply font-display tracking-tight text-fg; }
-  :focus-visible { outline: 3px solid #FF7A00; outline-offset: 2px; }
+  :focus-visible { outline: 3px solid rgb(var(--brand-500)); outline-offset: 2px; }
   input, select, textarea { font-size: 16px; }
 }
 
@@ -59,6 +67,19 @@
     @apply w-full min-h-[48px] rounded-2xl border border-line bg-subtle/60 px-4 text-fg placeholder:text-muted/70
            transition focus:bg-surface focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/20;
   }
+  /* Portal do Parceiro: visual de sistema de gestão (cantos menores, sombras discretas) */
+  .area-partner .card { @apply rounded-xl shadow-[0_1px_2px_rgba(16,24,40,.06),0_1px_3px_rgba(16,24,40,.08)]; }
+  .area-partner .input { @apply rounded-lg; }
+  /* Telas do portal: cantos de sistema, sombras leves, tabelas com cabeçalho e linhas zebradas suaves */
+  .area-partner main .rounded-3xl { border-radius: .875rem; }
+  .area-partner main .rounded-2xl { border-radius: .625rem; }
+  .area-partner main .shadow-ticket { box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08); }
+  .area-partner main .ticket-wrap { filter: none; }
+  .area-partner main .divide-dashed > * + * { border-style: solid; }
+  .area-partner main .dash-y, .area-partner main .dash-box { border-style: solid; border-width: 1px; }
+  .area-partner main h1 { font-size: 1.625rem; font-weight: 700; letter-spacing: -.01em; }
+  .area-partner main table thead th { @apply bg-subtle text-[11px] font-bold uppercase tracking-wider text-muted; }
+  .area-partner main table tbody tr { @apply transition-colors hover:bg-brand-50/40; }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold; }
   .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 12px); }
   .safe-t { padding-top: max(env(safe-area-inset-top), 0px); }

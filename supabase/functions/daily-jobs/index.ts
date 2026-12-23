@@ -99,8 +99,14 @@ Deno.serve(async (req) => {
       }
     }
 
+    // selos com validade: aviso 7 dias antes e vencimento (os avisos ficam na aba Avisos do app)
+    const { data: expiry, error: xErr } = await admin.rpc("expire_stamps");
+    if (xErr) console.error("daily-jobs expire_stamps", xErr);
+
     const summary = {
       trial_reminders: trialReminders,
+      stamps_warned: (expiry as { warned?: number } | null)?.warned ?? 0,
+      stamps_expired: (expiry as { expired?: number } | null)?.expired ?? 0,
       birthdays: items.filter((i) => i.kind === "birthday").length,
       reactivations: items.filter((i) => i.kind === "reactivation").length,
       pushed, emailed

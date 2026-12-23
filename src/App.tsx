@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { RequireRole } from "./auth/guards";
 import { FullScreenLoader } from "./components/ui";
+import { OfflineBanner } from "./components/OfflineBanner";
 import { CustomerLayout } from "./layouts/CustomerLayout";
 import { RestaurantLayout } from "./layouts/RestaurantLayout";
 import { supabaseConfigured } from "./lib/supabase";
@@ -11,6 +12,10 @@ import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 import RedeemInfo from "./pages/RedeemInfo";
 const Status = lazy(() => import("./pages/Status"));
+const Legal = lazy(() => import("./pages/Legal"));
+const Help = lazy(() => import("./pages/Help"));
+const AdminPanel = lazy(() => import("./pages/admin/AdminPanel"));
+const CashierMode = lazy(() => import("./pages/restaurant/CashierMode"));
 
 const Discover = lazy(() => import("./pages/customer/Discover"));
 const StorePage = lazy(() => import("./pages/customer/StorePage"));
@@ -60,6 +65,7 @@ export default function App() {
 
   return (
     <Suspense fallback={<FullScreenLoader />}>
+      <OfflineBanner />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<AuthPage kind="customer" />} />
@@ -71,6 +77,10 @@ export default function App() {
         <Route path="/scan" element={<ScanLink />} />
         <Route path="/r/:token" element={<RedeemInfo />} />
         <Route path="/status" element={<Status />} />
+        <Route path="/ajuda" element={<Help />} />
+        <Route path="/admin" element={<AdminPanel />} />
+        <Route path="/termos" element={<Legal kind="termos" />} />
+        <Route path="/privacidade" element={<Legal kind="privacidade" />} />
         <Route path="/loja/:slug" element={<LegacyStore />} />
 
         <Route element={<RequireRole role="customer" />}>
@@ -91,6 +101,7 @@ export default function App() {
           <Route element={<RestaurantLayout />}>
             <Route path="/restaurant" element={<Dashboard />} />
             <Route path="/restaurant/qr-venda" element={<SaleQR />} />
+            <Route path="/restaurant/caixa" element={<CashierMode />} />
             <Route path="/restaurant/validar" element={<ValidateRedemption />} />
             <Route path="/restaurant/resgates" element={<Redemptions />} />
             <Route path="/restaurant/clientes" element={<Customers />} />

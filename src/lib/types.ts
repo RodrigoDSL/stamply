@@ -37,6 +37,8 @@ export interface Restaurant {
   logo_url?: string | null;
   opening_hours: string | null;
   opening_schedule?: OpeningSchedule | null;
+  /** meta de selos do mês, mostrada no Início */
+  monthly_stamp_goal?: number | null;
   timezone: string;
   is_active: boolean;
   /** Fase B: automações (reativação e aniversário). */
@@ -69,6 +71,8 @@ export interface Program {
   name: string;
   description: string | null;
   stamps_required: number;
+  /** selos zeram após N meses sem visita; null = nunca vencem */
+  stamps_expire_months?: number | null;
   stamp_label: string;
   is_default: boolean;
   is_active: boolean;

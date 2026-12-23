@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useDraft } from "@/lib/useDraft";
 import { Link, useOutletContext } from "react-router-dom";
-import { Bell, ChevronRight, Clock, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Star, Store } from "lucide-react";
+import { Bell, ChevronRight, Heart, Clock, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Star, Store } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
+import { useFavorites } from "@/lib/favorites";
 import { loadStores, type StoreCard } from "@/lib/customerData";
 import { useLoad } from "@/lib/useLoad";
 import { cn, plural } from "@/lib/format";
@@ -46,6 +47,8 @@ export default function Discover() {
   const [showCep, setShowCep] = useState(false);
   const [openNow, setOpenNow] = useState(false);
   const [withReward, setWithReward] = useState(false);
+  const [onlyFav, setOnlyFav] = useState(false);
+  const fav = useFavorites(user?.id);
   // "agora" atualizado a cada minuto, para o filtro "Aberto agora" não ficar velho
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -116,17 +119,19 @@ export default function Discover() {
   }, [data, q, origin]);
 
   const filters: DiscoverFilters = { openNow, category: cat === ALL ? null : cat, withReward, maxKm: origin ? Number(radius) : null };
-  const list = useMemo(() => filterAndSort(searched, filters, now),
+  const keepFav = <T extends { id: string }>(xs: T[]) => (onlyFav ? xs.filter((x) => fav.ids.has(x.id)) : xs);
+  const list0 = useMemo(() => filterAndSort(searched, filters, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [searched, openNow, cat, withReward, origin, radius, now]);
+  const list = keepFav(list0);
 
   // fora do raio ou sem endereço no mapa: aparecem abaixo, em vez de sumir
   const withoutRadius = useMemo(() => filterAndSort(searched, { ...filters, maxKm: null }, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [searched, openNow, cat, withReward, now]);
-  const farther = origin ? withoutRadius.filter((s) => !list.includes(s)) : [];
-  const anyFilter = openNow || withReward || cat !== ALL || !!q;
-  const clearFilters = () => { setOpenNow(false); setWithReward(false); setCat(ALL); setQ(""); };
+  const farther = origin ? keepFav(withoutRadius.filter((s) => !list0.includes(s))) : [];
+  const anyFilter = openNow || withReward || onlyFav || cat !== ALL || !!q;
+  const clearFilters = () => { setOpenNow(false); setWithReward(false); setOnlyFav(false); setCat(ALL); setQ(""); };
 
   const first = (profile?.full_name ?? "").split(" ")[0];
   const showPrizes = prizes.length > 0 && cat === ALL && !q;
@@ -134,8 +139,8 @@ export default function Discover() {
 
   return (
     <Page className="bg-dots">
-      {/* Cabeçalho Azul Marinho com malha de pontos discreta; texto branco (14:1) */}
-      <header className="relative overflow-hidden rounded-b-[2rem] bg-head px-5 pb-6 pt-6 text-white safe-t">
+      {/* Cabeçalho em degradê quente (app de consumo) com malha de pontos; texto branco */}
+      <header className="relative overflow-hidden rounded-b-[2rem] bg-gradient-to-br from-brand-600 to-rose-600 px-5 pb-6 pt-6 text-white safe-t">
         <div className="bg-dots-head pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative">
         <div className="flex items-center justify-between">
@@ -230,6 +235,12 @@ export default function Discover() {
           className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", withReward ? "bg-brand-500 text-navy ring-brand-500" : "bg-surface text-fg ring-line")}>
           <Star className={cn("h-4 w-4", withReward ? "fill-navy" : "fill-brand-500 text-brand-500")} aria-hidden /> Com prêmio
         </button>
+        {fav.ids.size > 0 && (
+          <button type="button" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)}
+            className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", onlyFav ? "bg-rose-500 text-white ring-rose-500" : "bg-surface text-fg ring-line")}>
+            <Heart className={cn("h-4 w-4", onlyFav ? "fill-white" : "fill-rose-500 text-rose-500")} aria-hidden /> Favoritas
+          </button>
+        )}
       </div>
 
       <div className="dash-brand mx-5 mt-6" aria-hidden />
