@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ supabase: { functions: { invoke: m.invoke } } }));
 
 import { GoogleWalletButton } from "@/components/GoogleWalletButton";
-import { syncWallet } from "@/lib/wallet";
+import { syncWallet, syncWalletCard } from "@/lib/wallet";
 
 beforeEach(() => { m.invoke.mockReset(); vi.stubEnv("VITE_GOOGLE_WALLET", "1"); });
 
@@ -30,6 +30,13 @@ describe("Google Wallet", () => {
     vi.stubEnv("VITE_GOOGLE_WALLET", "");
     render(<GoogleWalletButton restaurantId="r1" />);
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("caixa pede a atualização pelo cartão lido, sem lançar erro", async () => {
+    m.invoke.mockRejectedValue(new Error("rede"));
+    expect(() => syncWalletCard("r1", "ab12")).not.toThrow();
+    await Promise.resolve();
+    expect(m.invoke).toHaveBeenCalledWith("wallet-google", { body: { action: "sync_card", restaurant_id: "r1", card: "ab12" } });
   });
 
   it("sync nunca lança erro", async () => {

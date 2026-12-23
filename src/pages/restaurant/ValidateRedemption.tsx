@@ -8,6 +8,7 @@ import { useLoad, useNow } from "@/lib/useLoad";
 import { loadNames } from "@/lib/restaurantData";
 import { faltam, plural } from "@/lib/format";
 import { scanKind } from "@/lib/scanKind";
+import { syncWalletCard } from "@/lib/wallet";
 import type { Redemption } from "@/lib/types";
 import { Button, Page, PageHeader, Segmented, Spinner } from "@/components/ui";
 import { QRScanner } from "@/components/QRScanner";
@@ -54,7 +55,7 @@ export default function ValidateRedemption() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurant?.id]);
 
-  const confirm = async (value: string) => {
+  const confirm = async (value: string, card?: string) => {
     if (lock.current) return; // um clique por vez; o banco também garante débito único
     lock.current = true;
     setSt({ s: "busy" });
@@ -67,6 +68,7 @@ export default function ValidateRedemption() {
       }
       if (r.ok) {
         if (navigator.vibrate) navigator.vibrate([50, 60, 120]);
+        if (card && restaurant) syncWalletCard(restaurant.id, card);
         setSt({ s: "ok", r });
       } else setSt({ s: "err", code: r.error, missing: r.missing });
       pending.reload(true);
@@ -104,6 +106,7 @@ export default function ValidateRedemption() {
       const r = await rpc<StampRes>("give_stamp_from_card", { p_text: text });
       if (r.ok) {
         if (navigator.vibrate) navigator.vibrate([50, 60, 120]);
+        if (restaurant) syncWalletCard(restaurant.id, text);
         setSt({ s: "stamped", name: r.customer_name, balance: r.balance });
       } else setSt({ s: "err", code: r.error });
     } catch (e) {
@@ -190,7 +193,7 @@ export default function ValidateRedemption() {
                           <p className="truncate font-semibold">{p.reward_name}</p>
                           <p className="font-mono text-sm text-ink-500">{p.code}</p>
                         </div>
-                        <Button size="sm" variant="dark" aria-label={`Confirmar resgate de ${p.reward_name}`} onClick={() => confirm(p.code)}>Confirmar</Button>
+                        <Button size="sm" variant="dark" aria-label={`Confirmar resgate de ${p.reward_name}`} onClick={() => confirm(p.code, st.text)}>Confirmar</Button>
                       </li>
                     ))}
                   </ul>

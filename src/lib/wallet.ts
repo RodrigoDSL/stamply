@@ -15,6 +15,14 @@ export async function saveToGoogleWallet(restaurantId: string): Promise<SaveResu
   }
 }
 
+// Caixa: atualiza o cartão do cliente que acabou de ser lido (selo dado ou resgate). Nunca bloqueia nem lança erro.
+export function syncWalletCard(restaurantId: string, card: string): void {
+  if (!googleWalletOn()) return;
+  Promise.resolve()
+    .then(() => supabase.functions.invoke("wallet-google", { body: { action: "sync_card", restaurant_id: restaurantId, card } }))
+    .catch(() => undefined);
+}
+
 // Atualiza o cartão salvo depois de selo ou resgate. Nunca bloqueia nem lança erro.
 export function syncWallet(restaurantId: string): void {
   if (!googleWalletOn()) return;

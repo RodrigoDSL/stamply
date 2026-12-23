@@ -17,12 +17,15 @@ vi.mock("@/components/QRScanner", () => ({
   QRScanner: ({ onResult }: { onResult: (t: string) => void }) => <button onClick={() => onResult(m.scan.text)}>simular leitura</button>
 }));
 
+const w = vi.hoisted(() => ({ syncWalletCard: vi.fn() }));
+vi.mock("@/lib/wallet", () => w);
+
 import ValidateRedemption from "@/pages/restaurant/ValidateRedemption";
 
 const open = () => render(<MemoryRouter><ValidateRedemption /></MemoryRouter>);
 
 describe("Validar resgate", () => {
-  beforeEach(() => { m.rpc.mockReset(); m.scan.text = "RESG01"; });
+  beforeEach(() => { m.rpc.mockReset(); w.syncWalletCard.mockReset(); m.scan.text = "RESG01"; });
 
   it("confirmação mostra o prêmio e o cliente", async () => {
     m.rpc.mockResolvedValue({ ok: true, reward_name: "Café grátis", stamps_cost: 10, balance: 2, customer_name: "Ana" });
@@ -90,6 +93,7 @@ describe("Validar resgate", () => {
       await userEvent.click(screen.getByRole("button", { name: "Confirmar selo" }));
       expect(await screen.findByText("Selo dado")).toBeTruthy();
       expect(m.rpc).toHaveBeenCalledWith("give_stamp_from_card", { p_text: CARD });
+      expect(w.syncWalletCard).toHaveBeenCalledWith("r1", CARD); // cartão no celular do cliente
     });
 
     it("resgate pendente do cliente confirma pelo código", async () => {
@@ -105,6 +109,7 @@ describe("Validar resgate", () => {
       await userEvent.click(screen.getByRole("button", { name: "Confirmar resgate de Café" }));
       expect(await screen.findByText("Resgate confirmado")).toBeTruthy();
       expect(m.rpc).toHaveBeenCalledWith("confirm_redemption", { p_code: "QWE123" });
+      expect(w.syncWalletCard).toHaveBeenCalledWith("r1", CARD);
     });
 
     it("cartão de outra loja", async () => {

@@ -120,11 +120,19 @@ Cada restaurante novo ganha 14 dias de teste com tudo liberado (os que já exist
 
 Atraso: 7 dias de carência com aviso; depois o painel não gera QR novo, não envia campanha e não convida funcionário. **O cliente nunca perde selos nem prêmios**, e o caixa continua validando resgates.
 
+### 2.4 Cartão no Google Wallet
+
+O cliente salva o cartão no celular e o caixa lê o QR dele em "Validar resgate" (saldo, resgates abertos e 1 selo por dia).
+Passo a passo em `docs/superpowers/progress/2026-12-08-configurar-wallet-email.md`. Resumo:
+1. Segredos `GOOGLE_WALLET_ISSUER_ID` e `GOOGLE_WALLET_SA_JSON` nas funções do Supabase. A chave JSON nunca entra no projeto.
+2. `supabase db push` e `supabase functions deploy wallet-google`.
+3. `VITE_GOOGLE_WALLET=1` na hospedagem do app e novo deploy.
+
 ### 3. No Lovable
 Se o seu projeto Lovable está ligado ao GitHub, envie este código para o repositório conectado: o Lovable sincroniza nos dois sentidos. Depois, rode a migration no Supabase do projeto e defina `VITE_PUBLIC_APP_URL` com o domínio publicado.
 
 ## Observações
-- **Push** é o aviso dentro do app (aba Avisos, com toast em tempo real). Notificação nativa do sistema, com o app fechado, precisa de Web Push (chaves VAPID e um provedor); isso não está incluído.
+- **Push** aparece no app (aba Avisos) e, para quem aceitou, como notificação do celular com o app fechado (Web Push). Gere as chaves com `node scripts/gen-vapid.mjs`: a pública vai em `VITE_VAPID_PUBLIC_KEY`; `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` vão nos segredos das funções. Sem elas, o aviso sai só dentro do app.
 - **WhatsApp** tem dois modos. Manual (sem custo): abre a conversa de cada cliente com a mensagem pronta (wa.me). Automático (plano Pro): envia pela API oficial do WhatsApp Business com **limite de gasto mensal por loja**. Cada mensagem reserva o preço (`app_settings.whatsapp_price_cents`, padrão R$ 0,35) e nunca passa do limite; se o WhatsApp avisar que não entregou, o valor volta.
   Configurar (uma vez, para a plataforma):
   1. Na Meta, crie um modelo de mensagem de marketing em pt_BR com 3 variáveis no corpo: `{{1}}` loja, `{{2}}` título, `{{3}}` mensagem. Espere a aprovação.

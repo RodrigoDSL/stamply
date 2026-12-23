@@ -37,6 +37,14 @@ describe("Escanear QR de venda", () => {
     expect(m.notify).not.toHaveBeenCalled();
   });
 
+  it("selos de bônus aparecem separados dos selos da compra", async () => {
+    m.rpc.mockResolvedValue(ok({ stamps_added: 1, bonus_stamps: 2 }));
+    open();
+    await userEvent.click(screen.getByText("simular leitura"));
+    expect(await screen.findByText("+1 selo")).toBeTruthy();
+    expect(screen.getByText("+2 selos de bônus")).toBeTruthy();
+  });
+
   it("prêmio liberado mostra a recompensa e dispara o aviso", async () => {
     m.rpc.mockResolvedValue(ok({ reward_unlocked: true, unlocked_rewards: [{ id: "w", name: "Café grátis", stamps_cost: 10 }], next_reward: null }));
     open();

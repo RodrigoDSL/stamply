@@ -66,3 +66,9 @@ test("entrada da função: action e restaurant_id", () => {
   assert.deepEqual(parseWalletInput({ action: "save" }), { error: "Informe restaurant_id." });
   assert.deepEqual(parseWalletInput(null), { error: "action inválida" });
 });
+
+test("caixa: sync_card aceita a URL do QR ou o código", () => {
+  assert.deepEqual(parseWalletInput({ action: "sync_card", restaurant_id: "r1", card: "https://x.app/app/loja/a?cartao=ab12" }), { action: "sync_card", restaurantId: "r1", cardCode: "ab12" });
+  assert.deepEqual(parseWalletInput({ action: "sync_card", restaurant_id: "r1", card: "ab12" }), { action: "sync_card", restaurantId: "r1", cardCode: "ab12" });
+  assert.deepEqual(parseWalletInput({ action: "sync_card", restaurant_id: "r1", card: "https://google.com" }), { error: "Informe o cartão." });
+});

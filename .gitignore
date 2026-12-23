@@ -8,3 +8,5 @@ dev-dist
 .env.*
 !.env.example
 .superpowers/
+# chaves de conta de serviço do Google
+stamply-*.json

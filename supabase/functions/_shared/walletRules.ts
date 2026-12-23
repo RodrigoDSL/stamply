@@ -54,12 +54,26 @@ export function saveJwtClaims(saEmail: string, origin: string, cls: object, obj:
   };
 }
 
-export type WalletInput = { action: "save" | "sync"; restaurantId: string } | { error: string };
+export type WalletInput =
+  | { action: "save" | "sync"; restaurantId: string }
+  | { action: "sync_card"; restaurantId: string; cardCode: string }
+  | { error: string };
+
+/** Código do cartão a partir da URL do QR (…?cartao=<código>) ou do código puro. */
+export function cardCodeOf(text: unknown): string | null {
+  if (typeof text !== "string") return null;
+  const t = text.trim();
+  return t.match(/[?&]cartao=([A-Za-z0-9]+)/)?.[1] ?? (/^[A-Za-z0-9]{1,64}$/.test(t) ? t : null);
+}
 
 export function parseWalletInput(b: unknown): WalletInput {
   const o = (b && typeof b === "object" ? b : {}) as Record<string, unknown>;
-  if (o.action !== "save" && o.action !== "sync") return { error: "action inválida" };
+  if (o.action !== "save" && o.action !== "sync" && o.action !== "sync_card") return { error: "action inválida" };
   const id = typeof o.restaurant_id === "string" ? o.restaurant_id.trim().slice(0, 64) : "";
   if (!id) return { error: "Informe restaurant_id." };
+  if (o.action === "sync_card") {
+    const cardCode = cardCodeOf(o.card);
+    return cardCode ? { action: "sync_card", restaurantId: id, cardCode } : { error: "Informe o cartão." };
+  }
   return { action: o.action, restaurantId: id };
 }

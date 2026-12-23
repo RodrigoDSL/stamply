@@ -107,7 +107,8 @@ export default function Plan() {
       </div>
 
       {s.is_owner && s.has_subscription && (
-        <div className="mt-8">
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Button variant="outline" loading={busy === "invoice"} onClick={() => run("invoice", { action: "invoice" }, "Abrimos a página de pagamento.")}>Ver fatura em aberto</Button>
           <Button variant="ghost" loading={busy === "cancel"} onClick={() => {
             if (confirm("Cancelar a assinatura? O painel continua liberado até o fim do período pago.")) {
               run("cancel", { action: "cancel" }, "Assinatura cancelada.");

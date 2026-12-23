@@ -52,3 +52,23 @@ test("valor mensal: Pro soma R$ 49 por unidade extra; Essencial não", () => {
   assert.equal(monthlyValue("essencial", 7900, 3), 79);
   assert.equal(monthlyValue("pro", 14900, 0), 149);
 });
+
+import { firstDueDate, openInvoice, statusOnSubscribe } from "./billingRules.ts";
+const NOW = new Date("2026-12-23T12:00:00Z");
+test("assinar de novo depois de cancelar deixa de ser cancelado (evita assinatura dupla)", () => {
+  assert.equal(statusOnSubscribe({ status: "canceled", paid_until: "2026-11-01T00:00:00Z", trial_ends_at: "2026-10-01T00:00:00Z" }, NOW), "active");
+  assert.equal(statusOnSubscribe({ status: "canceled", paid_until: null, trial_ends_at: "2026-10-01T00:00:00Z" }, NOW), "active");
+  assert.equal(statusOnSubscribe({ status: "canceled", paid_until: null, trial_ends_at: "2026-12-30T00:00:00Z" }, NOW), "trialing");
+  assert.equal(statusOnSubscribe({ status: "trialing", trial_ends_at: "2026-12-30T00:00:00Z" }, NOW), "trialing");
+  assert.equal(statusOnSubscribe(null, NOW), "trialing");
+});
+test("primeira cobrança respeita o teste e o período já pago", () => {
+  assert.equal(firstDueDate({ status: "trialing", trial_ends_at: "2026-12-30T00:00:00Z" }, NOW), "2026-12-30");
+  assert.equal(firstDueDate({ status: "canceled", paid_until: "2027-01-10T00:00:00Z", trial_ends_at: "2026-10-01T00:00:00Z" }, NOW), "2027-01-10");
+  assert.equal(firstDueDate({ status: "canceled", paid_until: "2026-11-01T00:00:00Z" }, NOW), "2026-12-23");
+  assert.equal(firstDueDate(null, NOW), "2026-12-23");
+});
+test("fatura em aberto: a mais antiga pendente ou vencida", () => {
+  assert.equal(openInvoice([{ status: "RECEIVED", dueDate: "2026-10-01", invoiceUrl: "a" }, { status: "PENDING", dueDate: "2027-01-01", invoiceUrl: "c" }, { status: "OVERDUE", dueDate: "2026-12-01", invoiceUrl: "b" }]), "b");
+  assert.equal(openInvoice([{ status: "RECEIVED", invoiceUrl: "a" }]), null);
+});

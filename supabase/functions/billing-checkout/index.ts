@@ -1,11 +1,11 @@
 import { reportError } from "../_shared/monitor.ts";
 // Assinatura do Stamply no Asaas. Só o DONO da loja chama (gerente não).
-// POST { action: "subscribe", plan, document } | { action: "change", plan } | { action: "cancel" } | { action: "sync" }
+// POST { action: "subscribe", plan, document } | { action: "change", plan } | { action: "cancel" } | { action: "sync" } | { action: "invoice" }
 // A assinatura fica na unidade principal. Pro: preço do plano + R$ 49 por unidade extra.
 // Segredos: ASAAS_API_KEY, ASAAS_ENV (sandbox | production). Nunca vão para o app.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { asaasBase, monthlyValue, PLAN_IDS, validDocument, type PlanId } from "../_shared/billingRules.ts";
+import { asaasBase, firstDueDate, monthlyValue, openInvoice, PLAN_IDS, statusOnSubscribe, validDocument, type PlanId } from "../_shared/billingRules.ts";
 
 type Body = { action?: string; plan?: string; document?: string };
 
@@ -61,12 +61,10 @@ Deno.serve(async (req) => {
       const customerId = (sub?.asaas_customer_id as string | null) ?? (await asaas("/customers", "POST", {
         name: rest?.name ?? "Restaurante", cpfCnpj: doc, email: caller.email, externalReference: rid
       })).id as string;
-      // durante o teste, a primeira cobrança vence no fim do teste
-      const today = new Date().toISOString().slice(0, 10);
-      const trialEnd = sub?.status === "trialing" && sub.trial_ends_at ? String(sub.trial_ends_at).slice(0, 10) : today;
       const created = await asaas("/subscriptions", "POST", {
         customer: customerId, billingType: "UNDEFINED", value: valueFor(plan, p!.price_cents),
-        nextDueDate: trialEnd > today ? trialEnd : today, cycle: "MONTHLY",
+        // durante o teste (ou o período já pago), a primeira cobrança vence no fim dele
+        nextDueDate: firstDueDate(sub), cycle: "MONTHLY",
         description: `Stamply ${p!.name}`, externalReference: rid
       });
       const payments = await asaas(`/subscriptions/${created.id}/payments`);
@@ -74,8 +72,7 @@ Deno.serve(async (req) => {
 
       const { error } = await admin.from("subscriptions").upsert({
         restaurant_id: rid, plan, asaas_customer_id: customerId, asaas_subscription_id: created.id as string,
-        // continua em teste até o primeiro pagamento; quem já estava cancelado volta a "active" pelo webhook
-        status: sub?.status === "trialing" ? "trialing" : (sub?.status ?? "trialing"),
+        status: statusOnSubscribe(sub),
         trial_ends_at: sub?.trial_ends_at ?? new Date().toISOString()
       });
       if (error) throw error;
@@ -101,6 +98,14 @@ Deno.serve(async (req) => {
       const { data: p } = await admin.from("plans").select("price_cents").eq("id", sub!.plan).single();
       await asaas(`/subscriptions/${sub!.asaas_subscription_id}`, "POST", { value: valueFor(sub!.plan as PlanId, p!.price_cents), updatePendingPayments: true });
       return json({ ok: true, synced: true });
+    }
+
+    if (b.action === "invoice") {
+      // reabre a página de pagamento (a pessoa fechou a aba, perdeu o e-mail ou está em atraso)
+      if (!active) return json({ ok: false, message: "A loja não tem assinatura ativa." }, 409);
+      const payments = await asaas(`/subscriptions/${sub!.asaas_subscription_id}/payments`);
+      const invoice = openInvoice((payments.data ?? []) as { status?: string; dueDate?: string; invoiceUrl?: string }[]);
+      return invoice ? json({ ok: true, invoice_url: invoice }) : json({ ok: false, message: "Não há fatura em aberto." });
     }
 
     if (b.action === "cancel") {

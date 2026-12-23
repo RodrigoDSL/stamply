@@ -60,3 +60,28 @@ export function monthlyValue(plan: PlanId, priceCents: number, units: number): n
   const extra = plan === "pro" ? Math.max(0, units - 1) * EXTRA_UNIT_CENTS : 0;
   return (priceCents + extra) / 100;
 }
+
+type SubRow = { status?: string | null; trial_ends_at?: string | null; paid_until?: string | null } | null | undefined;
+const future = (iso: string | null | undefined, now: Date) => !!iso && new Date(iso) > now;
+
+/**
+ * Ao assinar (ou assinar de novo). Quem cancelou volta a ter assinatura já aqui, antes do pagamento:
+ * se continuasse "canceled", um segundo clique criaria outra assinatura no Asaas (cobrança dupla).
+ * O acesso continua dependendo de trial_ends_at/paid_until (subscription_state no banco).
+ */
+export function statusOnSubscribe(sub: SubRow, now = new Date()): "trialing" | "active" {
+  if (sub?.status !== "canceled") return sub?.status === "active" ? "active" : "trialing";
+  return !sub.paid_until && future(sub.trial_ends_at, now) ? "trialing" : "active";
+}
+
+/** Primeira cobrança: no fim do teste ou do período já pago; senão, hoje. (AAAA-MM-DD) */
+export function firstDueDate(sub: SubRow, now = new Date()): string {
+  const iso = future(sub?.paid_until, now) ? sub!.paid_until! : !sub?.paid_until && future(sub?.trial_ends_at, now) ? sub!.trial_ends_at! : null;
+  return (iso ? new Date(iso) : now).toISOString().slice(0, 10);
+}
+
+/** Link da fatura em aberto (a mais antiga); null = nada a pagar. */
+export function openInvoice(payments: { status?: string; dueDate?: string; invoiceUrl?: string }[]): string | null {
+  return payments.filter((p) => (p.status === "PENDING" || p.status === "OVERDUE") && p.invoiceUrl)
+    .sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""))[0]?.invoiceUrl ?? null;
+}

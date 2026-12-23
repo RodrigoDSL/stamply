@@ -19,6 +19,7 @@ import { notifyRewardUnlocked } from "@/lib/push";
 interface ClaimOk {
   ok: true;
   stamps_added: number;
+  bonus_stamps?: number;
   balance: number;
   stamps_required: number;
   restaurant: { id: string; name: string; brand_color: string };
@@ -142,17 +143,18 @@ export default function Scan() {
                   <div className="flex h-[196px] flex-col items-center justify-center px-6 text-center">
                     <SuccessMark size={76} />
                     <p className="mt-3 font-display text-3xl font-extrabold text-accent">+{plural(st.r.stamps_added, "selo", "selos")}</p>
+                    {!!st.r.bonus_stamps && <p className="text-sm font-semibold text-accent">+{plural(st.r.bonus_stamps, "selo", "selos")} de bônus</p>}
                     <p className="text-muted">em {st.r.restaurant.name}</p>
                   </div>
                   <div className="mx-6 border-t-2 border-dashed border-line" />
                   <div className="p-6">
-                    <StampGrid total={scanGoal(st.r)} filled={st.r.balance} fresh={st.r.stamps_added} color={st.r.restaurant.brand_color} />
+                    <StampGrid total={scanGoal(st.r)} filled={st.r.balance} fresh={st.r.stamps_added + (st.r.bonus_stamps ?? 0)} color={st.r.restaurant.brand_color} />
                     <p className="mt-4 text-center font-semibold">Agora você tem {st.r.balance} de {scanGoal(st.r)} selos</p>
                     {st.r.reward_unlocked ? (
                       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className="mt-4 rounded-2xl bg-brand-500 p-4 text-center text-navy">
                         <Gift className="mx-auto h-7 w-7" />
                         <p className="mt-1 font-display text-lg font-bold">Recompensa liberada!</p>
-                        <p className="text-sm text-white/90">{st.r.unlocked_rewards.map((r) => r.name).join(", ")}</p>
+                        <p className="text-sm">{st.r.unlocked_rewards.map((r) => r.name).join(", ")}</p>
                       </motion.div>
                     ) : st.r.next_reward ? (
                       <p className="mt-1 text-center text-sm text-muted">{faltam(st.r.next_reward.missing)} para {st.r.next_reward.name}</p>

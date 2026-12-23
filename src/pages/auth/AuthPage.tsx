@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { readReferral } from "@/lib/referral";
+import { safeNext } from "@/lib/safeNext";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Store, UserRound } from "lucide-react";
@@ -19,7 +20,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
   const isRest = kind === "restaurant";
   const [mode, setMode] = useState<Mode>(initialMode);
   const [params] = useSearchParams();
-  const next = params.get("next");
+  const next = safeNext(params.get("next"));
   // indicação: ?ref=CODIGO&loja=slug (só no cadastro de cliente)
   const referral = isRest ? null : readReferral(params.toString());
   const nav = useNavigate();
