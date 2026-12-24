@@ -17,5 +17,5 @@ vi.mock("framer-motion", () => {
       return cache.get(tag);
     }
   });
-  return { motion, AnimatePresence: ({ children }: { children: ReactNode }) => createElement(Fragment, null, children) };
+  return { motion, useReducedMotion: () => true, AnimatePresence: ({ children }: { children: ReactNode }) => createElement(Fragment, null, children) };
 });

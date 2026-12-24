@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
 import {
-  BarChart3, Bell, Cake, Check, Crown, Gift, HeartPulse, Megaphone, MonitorSmartphone, PlugZap, QrCode, ScanLine,
-  ShieldCheck, Smile, Store, Trophy, UserPlus, Users, Wallet
+  BarChart3, Bell, Cake, Check, ChevronDown, Crown, Flag, Gift, Heart, HeartPulse, MapPin, Megaphone, Menu, MonitorSmartphone,
+  PlugZap, QrCode, ShieldCheck, Smile, Store, UserPlus, Users, Wallet, X
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { homeFor } from "@/auth/guards";
@@ -11,13 +10,58 @@ import { supabase } from "@/lib/supabase";
 import { formatPrice, PLAN_FEATURES } from "@/lib/billing";
 import { Logo } from "@/components/Logo";
 import { FullScreenLoader } from "@/components/ui";
+import { StampPlay } from "@/components/landing/StampPlay";
+import { PrizeReceipt } from "@/components/landing/PrizeReceipt";
+import { PartnerStores } from "@/components/landing/PartnerStores";
 
 type Plan = { id: "essencial" | "pro"; name: string; price_cents: number };
 
+const NAV = [
+  ["#como-funciona", "Como funciona"], ["#conta", "Quanto rende"], ["#restaurantes", "Para restaurantes"], ["#planos", "Planos"], ["#duvidas", "Dúvidas"]
+];
+
+const FACTS = [
+  ["Grátis para o cliente", "Sempre. Quem paga é a loja."],
+  ["Nada para baixar", "Abre no navegador do celular."],
+  ["Selo na hora", "Leu o QR, apareceu na cartela."],
+  ["14 dias de teste para a loja", "Com tudo liberado, sem cartão."]
+];
+
 const STEPS = [
-  { icon: ScanLine, t: "Leia o QR no caixa", d: "Depois de pagar, o atendente mostra um QR. A câmera do celular já basta, sem baixar nada." },
-  { icon: Trophy, t: "Os selos caem na hora", d: "Cada loja tem a sua cartela. Você vê quantos faltam e o prêmio que vem a seguir." },
-  { icon: Gift, t: "Troque pelo prêmio", d: "Escolha a recompensa, mostre o código de resgate e o atendente confirma na tela dele." }
+  { t: "Leia o QR no caixa", d: "Depois de pagar, o atendente mostra um QR. A câmera do celular já basta." },
+  { t: "Os selos caem na hora", d: "Cada loja tem a sua cartela. Você vê quantos faltam e qual é o próximo prêmio." },
+  { t: "Troque pelo prêmio", d: "Escolha a recompensa, mostre o código e o atendente confirma na tela dele." }
+];
+
+const CLIENT = [
+  { icon: MapPin, t: "Lojas perto de você", d: "Procure por distância, tipo de lugar e o que está aberto agora." },
+  { icon: Heart, t: "Favoritas", d: "Guarde os lugares de que você gosta e ache cada um em um toque." },
+  { icon: Wallet, t: "Cartão no Google Wallet", d: "Deixe a cartela na carteira do celular, quando a loja oferece." },
+  { icon: Crown, t: "Níveis", d: "Quem vai mais vira Prata, Ouro ou Diamante e pode ganhar selos extras." },
+  { icon: Flag, t: "Desafios", d: "“3 visitas em janeiro valem 5 selos”: metas com prazo que a loja cria." },
+  { icon: Cake, t: "Presente de aniversário", d: "Selos de presente no seu dia, nas lojas que participam." }
+];
+
+const RULES = [
+  ["Cada QR vale uma vez", "Ele expira em minutos. Se passar do tempo, o caixa gera outro."],
+  ["Resgate em até 15 minutos", "Só gere o código do prêmio quando já estiver no balcão."],
+  ["Os selos são daquela loja", "Unidades da mesma marca dividem a mesma cartela."],
+  ["Validade quem decide é a loja", "Se os selos vencerem, você recebe um aviso 7 dias antes."]
+];
+
+const PAPER = [
+  ["O cliente esqueceu o cartão", "Perde o carimbo e a vontade de juntar", "A cartela está no celular dele"],
+  ["Quem parou de vir?", "Não dá para saber", "O painel mostra quem está em risco"],
+  ["Carimbo falso", "Qualquer papelaria faz um", "Cada QR vale uma vez e fica registrado"],
+  ["Chamar o cliente de volta", "Só se ele passar na porta", "Push, e-mail e WhatsApp para quem aceitou"],
+  ["Mudar o prêmio", "Imprimir tudo de novo", "Troca na hora, pelo painel"]
+];
+
+const START = [
+  ["Cadastre a loja", "Nome, endereço, horário e logo."],
+  ["Escolha o prêmio", "Quantos selos ele custa e o que o cliente leva."],
+  ["Imprima o kit", "Cartaz e adesivo com o QR, prontos para o balcão."],
+  ["Dê o primeiro selo", "No celular, no computador ou no tablet do caixa."]
 ];
 
 const GROUPS: { title: string; text: string; items: { icon: typeof QrCode; t: string; d: string }[] }[] = [
@@ -54,46 +98,48 @@ const GROUPS: { title: string; text: string; items: { icon: typeof QrCode; t: st
   }
 ];
 
-const FAQ = [
-  ["O cliente precisa baixar um aplicativo?", "Não. O Stamply abre no navegador do celular e pode ser instalado na tela inicial em um toque. A câmera nativa já lê o QR de venda."],
-  ["Quanto tempo leva para começar?", "Uns 10 minutos: cadastre a loja, defina a recompensa e imprima o kit de balcão com o QR. Você já pode dar o primeiro selo."],
-  ["Como funciona o teste grátis?", "São 14 dias com todos os recursos do plano Pro, sem cartão. No fim, escolha um plano para continuar. Os selos dos clientes não se perdem."],
-  ["Os dados dos clientes estão protegidos?", "Seguimos a LGPD: o cliente só recebe ofertas se aceitar, pode baixar os próprios dados e excluir a conta pelo app."],
-  ["Tenho mais de uma loja. Serve?", "Sim. As unidades da mesma marca dividem a cartela, e cada uma tem o seu relatório. O cliente junta selos em qualquer uma."]
+const FAQ: { id: string; label: string; items: [string, string][] }[] = [
+  {
+    id: "cliente", label: "Sou cliente", items: [
+      ["Preciso baixar um aplicativo?", "Não. O Stamply abre no navegador do celular e pode ser instalado na tela inicial em um toque. A câmera do aparelho já lê o QR."],
+      ["Quanto custa?", "Nada. Para o cliente o Stamply é sempre grátis."],
+      ["E se o QR expirar antes de eu ler?", "Peça para o caixa gerar outro. Você não perde os selos que já tem."],
+      ["Posso usar os selos de uma loja em outra?", "Não. Cada loja tem a própria cartela. A exceção são as unidades da mesma marca, que dividem a mesma."],
+      ["Vou receber propaganda?", "Só se você aceitar. Pelo perfil dá para mudar de ideia, baixar os seus dados ou excluir a conta."]
+    ]
+  },
+  {
+    id: "loja", label: "Tenho uma loja", items: [
+      ["Quanto tempo leva para começar?", "Uns 10 minutos: cadastre a loja, defina a recompensa e imprima o kit de balcão com o QR. Você já pode dar o primeiro selo."],
+      ["Como funciona o teste grátis?", "São 14 dias com todos os recursos do plano Pro, sem cartão. No fim, escolha um plano para continuar. Os selos dos clientes não se perdem."],
+      ["Preciso de algum equipamento?", "Não. Serve o celular, o computador ou o tablet que você já tem no balcão."],
+      ["Meus funcionários veem os números da loja?", "Não. O funcionário só usa as telas do caixa. O gerente vê o painel."],
+      ["Tenho mais de uma loja. Serve?", "Sim, no plano Pro. As unidades da mesma marca dividem a cartela, e cada uma tem o seu relatório."],
+      ["Os dados dos clientes estão protegidos?", "Seguimos a LGPD: o cliente só recebe ofertas se aceitar, pode baixar os próprios dados e excluir a conta."]
+    ]
+  }
 ];
 
-/** Cartela animada do topo: os selos são carimbados um a um. É o único movimento automático da página. */
-function StampCard() {
-  const reduce = useReducedMotion();
+/** Desenho de cada passo, com as peças reais do app: QR, selos e código do prêmio. */
+function StepArt({ n }: { n: number }) {
   return (
-    <div className="ticket-wrap mx-auto w-full max-w-[400px] rotate-[-3deg]">
-      <div className="ticket bg-white text-navy" style={{ ["--notch-y" as string]: "104px" }}>
-        <div className="flex h-[104px] items-center gap-4 px-7">
-          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-navy font-display text-xl font-bold text-white">GF</div>
-          <div>
-            <p className="font-display text-xl font-bold">Café Grão Fino</p>
-            <p className="text-sm text-ink-400">Faltam 3 selos para um café grátis</p>
-          </div>
-        </div>
-        <div className="mx-7 border-t-2 border-dashed border-ink-100" />
-        <div className="grid grid-cols-5 gap-3 p-7">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <motion.div
-              key={i}
-              initial={i < 7 && !reduce ? { scale: 2.2, opacity: 0 } : false}
-              animate={{ scale: 1, opacity: 1, rotate: ((i * 37) % 17) - 8 }}
-              transition={{ delay: 0.4 + i * 0.14, type: "spring", stiffness: 420, damping: 15 }}
-              className={i < 7
-                ? "grid aspect-square place-items-center rounded-full bg-brand-500 shadow-[inset_0_-3px_0_rgba(0,0,0,.12)]"
-                : "grid aspect-square place-items-center rounded-full border-2 border-dashed border-ink-200"}
-            >
-              {i < 7 && <Check className="h-1/2 w-1/2 text-white" strokeWidth={3.5} />}
-              {i === 9 && <Gift className="h-1/2 w-1/2 text-brand-500" />}
-            </motion.div>
+    <div className="grid h-44 place-items-center rounded-3xl bg-brand-500" aria-hidden>
+      {n === 0 && <div className="rounded-2xl bg-white p-4"><QrCode className="h-20 w-20 text-navy" strokeWidth={1.6} /></div>}
+      {n === 1 && (
+        <div className="grid grid-cols-4 gap-2 rounded-2xl bg-white p-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <span key={i} className={i < 6 ? "grid h-9 w-9 place-items-center rounded-full bg-brand-500" : "h-9 w-9 rounded-full border-2 border-dashed border-ink-200"}>
+              {i < 6 && <Check className="h-5 w-5 text-navy" strokeWidth={3} />}
+            </span>
           ))}
         </div>
-      </div>
-      <p className="mt-4 rotate-[3deg] text-center text-xs text-navy/60">Exemplo ilustrativo</p>
+      )}
+      {n === 2 && (
+        <div className="coupon-edge bg-white px-8 py-6 text-center">
+          <Gift className="mx-auto h-9 w-9 text-brand-600" />
+          <p className="mt-2 font-display text-2xl font-extrabold tracking-[.12em]">K7P 2XM</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -104,7 +150,7 @@ function PanelPreview() {
     <div className="rounded-xl border border-white/10 bg-[#141B2E] p-4 text-sm shadow-2xl sm:p-5" aria-hidden>
       <div className="mb-4 flex items-center gap-2">
         <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-        <span className="ml-2 text-xs text-ink-400">Painel da loja</span>
+        <span className="ml-2 text-xs text-ink-400">Painel da loja, com dados de exemplo</span>
       </div>
       <div className="grid grid-cols-3 gap-3">
         {[["Selos hoje", "128", "+12%"], ["Clientes ativos", "1.240", "+4%"], ["NPS", "62", "Muito bom"]].map(([l, v, s]) => (
@@ -137,6 +183,8 @@ function PanelPreview() {
 export default function Landing() {
   const { user, role, loading } = useAuth();
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [menu, setMenu] = useState(false);
+  const [who, setWho] = useState("cliente");
 
   useEffect(() => {
     supabase.from("plans").select("id, name, price_cents").order("price_cents").then(({ data }) => setPlans((data ?? []) as Plan[]), () => undefined);
@@ -152,28 +200,34 @@ export default function Landing() {
         <div className="bg-dots-head absolute inset-0 opacity-70" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-5 safe-t">
           <header className="flex h-20 items-center justify-between gap-4">
-            <Link to="/" aria-label="Stamply, início"><Logo light /></Link>
-            <nav aria-label="Seções" className="hidden items-center gap-1 text-sm font-semibold text-white/90 md:flex">
-              <a href="#como-funciona" className="rounded-lg px-3 py-2 hover:bg-white/15">Como funciona</a>
-              <a href="#restaurantes" className="rounded-lg px-3 py-2 hover:bg-white/15">Para restaurantes</a>
-              <a href="#planos" className="rounded-lg px-3 py-2 hover:bg-white/15">Planos</a>
-              <a href="#duvidas" className="rounded-lg px-3 py-2 hover:bg-white/15">Dúvidas</a>
+            <Link to="/" aria-label="Stamply, início"><Logo className="text-navy" /></Link>
+            <nav aria-label="Seções" className="hidden items-center gap-1 text-sm font-semibold text-navy lg:flex">
+              {NAV.map(([href, label]) => <a key={href} href={href} className="rounded-lg px-3 py-2 hover:bg-white/30">{label}</a>)}
             </nav>
             <div className="flex items-center gap-2">
-              <Link to="/login" className="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-semibold text-white hover:bg-white/15">Entrar</Link>
+              <Link to="/login" className="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-semibold text-navy hover:bg-white/30">Entrar</Link>
               <Link to="/restaurant/login" aria-label="Sou restaurante" className="flex min-h-[44px] items-center gap-2 rounded-xl bg-navy px-3 text-sm font-semibold text-white hover:bg-navy/90 sm:px-4">
                 <Store className="h-4 w-4" /> <span className="hidden sm:inline">Sou restaurante</span>
               </Link>
+              <button type="button" aria-expanded={menu} aria-controls="menu-secoes" aria-label={menu ? "Fechar menu" : "Abrir menu"} onClick={() => setMenu(!menu)}
+                className="grid h-11 w-11 place-items-center rounded-xl text-navy hover:bg-white/30 lg:hidden">
+                {menu ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              </button>
             </div>
           </header>
+          {menu && (
+            <nav id="menu-secoes" aria-label="Seções" className="mb-4 grid rounded-2xl bg-white p-2 font-semibold text-navy lg:hidden">
+              {NAV.map(([href, label]) => <a key={href} href={href} onClick={() => setMenu(false)} className="flex min-h-[48px] items-center rounded-xl px-4 hover:bg-ink-50">{label}</a>)}
+            </nav>
+          )}
 
-          <div className="grid items-center gap-12 pb-20 pt-8 md:grid-cols-[1.15fr_1fr] md:pb-28 md:pt-14">
+          <div className="grid items-center gap-12 pb-16 pt-6 lg:grid-cols-[1.15fr_1fr] lg:pb-20 lg:pt-10">
             <div>
               <h1 className="font-display text-[44px] font-extrabold leading-[.98] tracking-[-.03em] text-navy sm:text-[64px] lg:text-[76px]">
                 O cartão fidelidade que mora no celular.
               </h1>
-              <p className="mt-6 max-w-[34ch] text-lg text-navy/80 sm:text-xl">
-                Junte selos nos cafés, padarias e restaurantes do seu bairro e troque por prêmios. Sem papel, sem cartão esquecido em casa.
+              <p className="mt-6 max-w-[36ch] text-lg text-navy sm:text-xl">
+                Junte selos nos cafés, padarias e restaurantes do seu bairro e troque por prêmios. Grátis e sem baixar nada.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <Link to="/cadastro" className="inline-flex min-h-[56px] items-center rounded-2xl bg-navy px-7 text-lg font-semibold text-white hover:bg-navy/90">
@@ -183,34 +237,69 @@ export default function Landing() {
                   Cadastrar meu restaurante
                 </Link>
               </div>
-              <p className="mt-5 text-sm text-navy/70">Para lojas: 14 dias grátis com tudo liberado, sem cartão de crédito.</p>
             </div>
-            <StampCard />
+            <StampPlay />
           </div>
         </div>
       </div>
 
+      {/* ---------- O essencial, em uma faixa ---------- */}
+      <div className="border-b-2 border-dashed border-ink-200">
+        <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-6 px-5 py-9 lg:grid-cols-4 lg:gap-x-8">
+          {FACTS.map(([t, d]) => (
+            <li key={t}><p className="font-display text-xl font-bold">{t}</p><p className="mt-0.5 text-ink-500">{d}</p></li>
+          ))}
+        </ul>
+      </div>
+
       {/* ---------- Como funciona (cliente) ---------- */}
       <section id="como-funciona" aria-labelledby="cf-t" className="mx-auto max-w-6xl scroll-mt-6 px-5 py-20 sm:py-24">
-        <h2 id="cf-t" className="max-w-[18ch] font-display text-4xl font-extrabold leading-tight tracking-[-.02em] sm:text-5xl">Três passos entre o café e o prêmio.</h2>
-        <ol className="mt-12 grid gap-10 md:grid-cols-3">
+        <h2 id="cf-t" className="max-w-[18ch] font-display text-4xl font-extrabold leading-tight tracking-[-.02em] sm:text-5xl">Três passos entre o café e o prêmio</h2>
+        <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
           {STEPS.map((s, i) => (
-            <li key={s.t} className="relative">
-              <span className="font-display text-7xl font-extrabold leading-none text-brand-500/25" aria-hidden>{i + 1}</span>
-              <s.icon className="-mt-6 ml-10 h-9 w-9 text-brand-600" aria-hidden />
-              <h3 className="mt-4 text-xl font-bold">{s.t}</h3>
-              <p className="mt-2 max-w-[36ch] text-ink-500">{s.d}</p>
+            <li key={s.t}>
+              <StepArt n={i} />
+              <h3 className="mt-5 text-2xl font-bold">{i + 1}. {s.t}</h3>
+              <p className="mt-2 max-w-[38ch] text-lg text-ink-500">{s.d}</p>
             </li>
           ))}
         </ol>
+      </section>
+
+      <PartnerStores />
+      <PrizeReceipt />
+
+      {/* ---------- O que o cliente tem no app ---------- */}
+      <section aria-labelledby="ap-t" className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
+        <div className="grid gap-14 lg:grid-cols-[1.5fr_1fr] lg:gap-20">
+          <div>
+            <h2 id="ap-t" className="max-w-[16ch] font-display text-4xl font-extrabold leading-tight tracking-[-.02em] sm:text-5xl">Mais do que uma cartela</h2>
+            <ul className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2">
+              {CLIENT.map((c) => (
+                <li key={c.t}>
+                  <c.icon className="h-7 w-7 text-brand-600" aria-hidden />
+                  <h3 className="mt-3 text-xl font-bold">{c.t}</h3>
+                  <p className="mt-1 text-ink-500">{c.d}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="self-start rounded-3xl bg-navy p-8 text-white">
+            <h2 className="text-2xl font-bold text-white">As regras, sem letra miúda</h2>
+            <dl className="mt-6 space-y-5">
+              {RULES.map(([t, d]) => (
+                <div key={t}><dt className="font-semibold">{t}</dt><dd className="mt-0.5 text-ink-200">{d}</dd></div>
+              ))}
+            </dl>
+          </div>
+        </div>
       </section>
 
       {/* ---------- Para restaurantes: o mundo do parceiro ---------- */}
       <section id="restaurantes" aria-labelledby="rs-t" className="scroll-mt-6 bg-ink-950 text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 sm:py-24 lg:grid-cols-[1fr_1.1fr]">
           <div>
-            <p className="font-semibold text-[#A5B4FC]">Portal do Parceiro</p>
-            <h2 id="rs-t" className="mt-3 max-w-[16ch] font-display text-4xl font-extrabold leading-tight tracking-[-.02em] text-white sm:text-5xl">Saiba quem volta, e por quê.</h2>
+            <h2 id="rs-t" className="max-w-[16ch] font-display text-4xl font-extrabold leading-tight tracking-[-.02em] text-white sm:text-5xl">Para a loja: saiba quem volta e quem sumiu</h2>
             <p className="mt-5 max-w-[46ch] text-lg text-ink-300">
               O programa de fidelidade, o caixa e os números da loja no mesmo lugar. Você vê quem está sumindo antes de perder o cliente.
             </p>
@@ -221,12 +310,28 @@ export default function Landing() {
           <PanelPreview />
         </div>
 
+        <div className="mx-auto max-w-6xl px-5 pb-20">
+          <h3 className="font-display text-3xl font-extrabold text-white">O cartão de papel e o Stamply</h3>
+          <table className="mt-6 block w-full text-left sm:table">
+            <thead className="sr-only sm:not-sr-only"><tr className="text-ink-300"><th scope="col" className="w-[28%] pb-3 font-semibold">No balcão</th><th scope="col" className="w-[36%] pb-3 font-semibold">Cartão de papel</th><th scope="col" className="pb-3 font-semibold text-white">Stamply</th></tr></thead>
+            <tbody className="block sm:table-row-group">
+              {PAPER.map(([q, paper, ours]) => (
+                <tr key={q} className="block border-t border-white/10 py-4 sm:table-row sm:py-0">
+                  <th scope="row" className="block pb-2 text-lg font-semibold text-white sm:table-cell sm:py-4 sm:pr-6 sm:text-base">{q}</th>
+                  <td className="block text-ink-300 sm:table-cell sm:py-4 sm:pr-6"><X className="mr-2 inline h-4 w-4 text-red-300" aria-hidden />{paper}</td>
+                  <td className="mt-1 block text-white sm:mt-0 sm:table-cell sm:py-4"><Check className="mr-2 inline h-4 w-4 text-emerald-400" aria-hidden />{ours}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
         <div className="mx-auto max-w-6xl px-5 pb-20 sm:pb-24">
           {GROUPS.map((g) => (
             <div key={g.title} className="grid gap-6 border-t border-white/10 py-10 lg:grid-cols-[260px_1fr]">
               <div>
                 <h3 className="text-2xl font-bold text-white">{g.title}</h3>
-                <p className="mt-1 text-ink-400">{g.text}</p>
+                <p className="mt-1 text-ink-300">{g.text}</p>
               </div>
               <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
                 {g.items.map((it) => (
@@ -241,6 +346,14 @@ export default function Landing() {
               </ul>
             </div>
           ))}
+          <div className="border-t border-white/10 pt-12">
+            <h3 className="font-display text-3xl font-extrabold text-white">No ar em uns 10 minutos</h3>
+            <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+              {START.map(([t, d], i) => (
+                <li key={t}><p className="text-xl font-bold text-white">{i + 1}. {t}</p><p className="mt-1 text-ink-300">{d}</p></li>
+              ))}
+            </ol>
+          </div>
         </div>
       </section>
 
@@ -283,15 +396,23 @@ export default function Landing() {
             <h2 id="dv-t" className="font-display text-4xl font-extrabold tracking-[-.02em] sm:text-5xl">Dúvidas comuns</h2>
             <p className="mt-3 text-ink-500">Não achou a resposta? Veja a <Link to="/ajuda" className="font-semibold text-brand-700 underline">central de ajuda</Link>.</p>
           </div>
-          <div className="divide-y divide-ink-100 rounded-2xl bg-white px-6">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
-                  {q}<span className="text-2xl leading-none text-brand-600 transition-transform group-open:rotate-45" aria-hidden>+</span>
-                </summary>
-                <p className="mt-3 max-w-[62ch] text-ink-500">{a}</p>
-              </details>
-            ))}
+          <div>
+            <div role="group" aria-label="Dúvidas de quem?" className="mb-5 inline-flex rounded-2xl bg-white p-1">
+              {FAQ.map((g) => (
+                <button key={g.id} type="button" aria-pressed={who === g.id} onClick={() => setWho(g.id)}
+                  className={who === g.id ? "min-h-[44px] rounded-xl bg-navy px-5 font-semibold text-white" : "min-h-[44px] rounded-xl px-5 font-semibold hover:bg-ink-50"}>{g.label}</button>
+              ))}
+            </div>
+            <div className="divide-y divide-ink-100 rounded-2xl bg-white px-6">
+              {FAQ.find((g) => g.id === who)!.items.map(([q, a]) => (
+                <details key={q} className="group py-5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                    {q}<ChevronDown className="h-5 w-5 shrink-0 text-brand-700 transition-transform group-open:rotate-180" aria-hidden />
+                  </summary>
+                  <p className="mt-3 max-w-[62ch] text-ink-500">{a}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -301,7 +422,7 @@ export default function Landing() {
         <div className="grid gap-5 md:grid-cols-2">
           <div className="rounded-3xl bg-brand-500 p-8 sm:p-10">
             <h2 className="font-display text-3xl font-extrabold text-navy">Junte selos hoje</h2>
-            <p className="mt-2 max-w-[36ch] text-navy/80">Crie a conta e leia o QR na próxima compra numa loja parceira.</p>
+            <p className="mt-2 max-w-[36ch] text-navy">Crie a conta e leia o QR na próxima compra numa loja parceira.</p>
             <Link to="/cadastro" className="mt-6 inline-flex min-h-[52px] items-center rounded-2xl bg-navy px-6 font-semibold text-white hover:bg-navy/90">Criar conta grátis</Link>
           </div>
           <div className="rounded-3xl bg-ink-950 p-8 sm:p-10">
@@ -316,6 +437,8 @@ export default function Landing() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-ink-500">
           <Logo className="text-lg" />
           <nav aria-label="Rodapé" className="flex flex-wrap gap-x-5 gap-y-2">
+            <a href="#como-funciona" className="hover:text-navy">Como funciona</a>
+            <a href="#planos" className="hover:text-navy">Planos</a>
             <Link to="/ajuda" className="hover:text-navy">Ajuda</Link>
             <Link to="/status" className="hover:text-navy">Status da plataforma</Link>
             <Link to="/termos" className="hover:text-navy">Termos de uso</Link>
