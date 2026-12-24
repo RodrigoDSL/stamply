@@ -64,7 +64,7 @@ export function MonthlyGoal() {
             <span className="text-sm font-semibold">{g.pct}%</span>
           </div>
           <div className="relative mt-3 h-3 overflow-hidden rounded-full bg-subtle" role="progressbar" aria-valuenow={g.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da meta">
-            <div className="h-full rounded-full bg-gradient-to-r from-brand-600 to-brand-400" style={{ width: `${Math.min(100, g.pct)}%` }} />
+            <div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.min(100, g.pct)}%` }} />
             <span className="absolute inset-y-0 w-0.5 bg-fg/40" style={{ left: `${g.expectedPct}%` }} aria-hidden />
           </div>
           <p className="mt-2 text-sm text-muted">{g.message}</p>

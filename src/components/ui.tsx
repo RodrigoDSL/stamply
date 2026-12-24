@@ -6,7 +6,7 @@ import { cn, initials } from "@/lib/format";
 /* ---------- Botão ---------- */
 type Variant = "primary" | "dark" | "ghost" | "outline" | "danger" | "soft";
 const variants: Record<Variant, string> = {
-  primary: "bg-brand-500 text-navy hover:bg-brand-400 shadow-glow [.area-partner_&]:bg-brand-600 [.area-partner_&]:text-white [.area-partner_&]:shadow-none [.area-partner_&]:hover:bg-brand-700",
+  primary: "bg-brand-500 text-navy hover:bg-brand-400 shadow-glow [.area-partner_&]:shadow-none",
   dark: "bg-head text-white hover:bg-head/90",
   ghost: "bg-transparent text-fg hover:bg-subtle",
   outline: "bg-surface text-accent border-2 border-brand-500 hover:bg-brand-500/10",

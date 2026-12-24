@@ -119,7 +119,7 @@ export default function Menu() {
                 <div className="space-y-2 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <p className="min-w-0 font-semibold">{m.name}</p>
-                    <p className="shrink-0 font-display font-bold text-brand-600">{brl(m.price)}</p>
+                    <p className="shrink-0 font-display font-bold text-accent">{brl(m.price)}</p>
                   </div>
                   {m.description && <p className="line-clamp-2 text-sm text-ink-400">{m.description}</p>}
                   <div className="flex items-center justify-between gap-2 pt-1">

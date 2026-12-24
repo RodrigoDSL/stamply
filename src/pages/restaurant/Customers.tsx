@@ -76,7 +76,7 @@ export default function Customers() {
             <div className="card p-4">
               <p className="text-sm text-ink-400">Sumiram ou em risco</p>
               <p className="font-display text-3xl font-bold text-amber-600">{num(panel.counts.sumido + panel.counts.em_risco)}</p>
-              <Link to="/restaurant/campanhas?publico=inactive_30" className="text-xs font-semibold text-brand-600">Chamar de volta com uma campanha →</Link>
+              <Link to="/restaurant/campanhas?publico=inactive_30" className="text-xs font-semibold text-accent">Chamar de volta com uma campanha →</Link>
             </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por grupo">
@@ -163,7 +163,7 @@ export default function Customers() {
                 {list.map((c) => (
                   <tr key={c.customer_id} onClick={() => setOpen(c)} className="cursor-pointer border-t border-dashed border-ink-100 hover:bg-brand-50/40">
                     <td className="px-5 py-3"><p className="flex items-center gap-2 font-semibold">{c.full_name}{tiersOn && c.tier && <TierBadge tier={c.tier} />}</p><p className="flex items-center gap-2 text-xs text-ink-400">desde {shortDate(c.first_visit_at)} <Badge tone={SEGMENTS[segmentOf(c, now)].tone}>{SEGMENTS[segmentOf(c, now)].label}</Badge></p></td>
-                    <td className="px-3 py-3 text-right font-display font-bold tabular-nums text-brand-600">{c.balance}</td>
+                    <td className="px-3 py-3 text-right font-display font-bold tabular-nums text-accent">{c.balance}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{c.visits}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{c.redemptions}</td>
                     <td className="whitespace-nowrap px-3 py-3">{ago(c.last_visit_at)}</td>
@@ -231,11 +231,11 @@ function CustomerDetail({ c, restaurantId }: { c: CustomerRow; restaurantId: str
         <ul className="mt-2 divide-y divide-dashed divide-ink-100">
           {(data ?? []).map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <span className={`grid h-9 w-9 place-items-center rounded-xl ${isGain(m) ? "bg-brand-50 text-brand-600" : m.kind === "redeem" ? "bg-ink-800 text-white" : "bg-ink-100 text-ink-500"}`}>
+              <span className={`grid h-9 w-9 place-items-center rounded-xl ${isGain(m) ? "bg-brand-50 text-brand-700" : m.kind === "redeem" ? "bg-ink-800 text-white" : "bg-ink-100 text-ink-500"}`}>
                 {m.kind === "redeem" ? <Gift className="h-4 w-4" /> : isGain(m) ? <Star className="h-4 w-4" fill="currentColor" /> : <Clock className="h-4 w-4" />}
               </span>
               <span className="flex-1 text-sm">{movementLabel(m)} · {when(m.created_at)}</span>
-              <span className={`font-display font-bold ${m.delta > 0 ? "text-brand-600" : "text-ink-500"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
+              <span className={`font-display font-bold ${m.delta > 0 ? "text-accent" : "text-ink-500"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
               <span className="w-16 text-right text-xs text-ink-400">saldo {m.balance_after}</span>
             </li>
           ))}

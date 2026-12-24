@@ -157,7 +157,7 @@ export default function Integrations() {
         )}
       </section>
 
-      <p className="mt-4 text-xs text-ink-400">API e webhooks fazem parte do plano Pro. <Link to="/restaurant/plano" className="font-semibold text-brand-600">Ver planos</Link></p>
+      <p className="mt-4 text-xs text-ink-400">API e webhooks fazem parte do plano Pro. <Link to="/restaurant/plano" className="font-semibold text-accent">Ver planos</Link></p>
 
       <Sheet open={!!secret} onClose={() => setSecret(null)} title={secret?.title}>
         <p className="mb-3 text-sm text-ink-500">Copie agora. Por segurança, não mostramos de novo.</p>

@@ -110,7 +110,7 @@ export default function Campaigns() {
               return (
                 <motion.li key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className="card flex flex-col p-5">
                   <div className="flex items-start gap-3">
-                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600"><Icon className="h-5 w-5" /></div>
+                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700"><Icon className="h-5 w-5" /></div>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold">{c.title}</p>
                       <p className="text-sm text-ink-400">{CHANNELS[c.channel]} · {AUDIENCES[c.audience]}</p>
@@ -273,7 +273,7 @@ function AiPanel({ onUse }: { onUse: (s: AiSuggestion) => void }) {
                   <motion.article key={i} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.12 }} className="ticket-wrap">
                     <div className="ticket flex h-full flex-col bg-white" style={{ ["--notch-y" as string]: "76px" }}>
                       <div className="flex h-[76px] items-center gap-3 px-5">
-                        <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-500 font-display font-bold text-white">{i + 1}</span>
+                        <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-500 font-display font-bold text-navy">{i + 1}</span>
                         <div className="min-w-0">
                           <p className="truncate font-display font-bold">{s.title}</p>
                           <p className="flex items-center gap-1 text-xs text-ink-400"><Icon className="h-3.5 w-3.5" /> {CHANNELS[s.channel]} · {s.duration_days} dias</p>

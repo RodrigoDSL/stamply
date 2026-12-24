@@ -79,11 +79,11 @@ export default function CashierMode() {
       </div>
 
       <div className="mt-8 grid gap-5 md:grid-cols-2">
-        <Link to="/restaurant/qr-venda" className="group flex min-h-[260px] flex-col justify-between rounded-3xl bg-gradient-to-br from-brand-600 to-brand-500 p-8 text-white shadow-glow">
+        <Link to="/restaurant/qr-venda" className="group flex min-h-[260px] flex-col justify-between rounded-3xl bg-brand-500 p-8 text-navy">
           <Zap className="h-14 w-14" />
           <div>
-            <p className="font-display text-4xl font-extrabold text-white">Dar selos</p>
-            <p className="mt-2 text-lg text-white/85">Gera o QR da venda para o cliente ler · tecla S</p>
+            <p className="font-display text-4xl font-extrabold text-navy">Dar selos</p>
+            <p className="mt-2 text-lg text-navy">Gera o QR da venda para o cliente ler · tecla S</p>
           </div>
         </Link>
         <Link to="/restaurant/validar" className="flex min-h-[260px] flex-col justify-between rounded-3xl bg-ink-900 p-8 text-white">

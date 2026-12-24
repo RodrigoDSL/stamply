@@ -170,7 +170,7 @@ export function RestaurantLayout() {
           <Menu className="h-6 w-6" />
         </button>
         <span className="font-display font-bold">{current?.label ?? "Stamply"}</span>
-        <NavLink to="/restaurant/qr-venda" className="grid h-10 w-10 place-items-center rounded-lg bg-brand-500 text-white" aria-label="Gerar QR de venda">
+        <NavLink to="/restaurant/qr-venda" className="grid h-10 w-10 place-items-center rounded-lg bg-brand-500 text-navy" aria-label="Gerar QR de venda">
           <Zap className="h-5 w-5" />
         </NavLink>
       </header>
@@ -218,7 +218,7 @@ export function RestaurantLayout() {
                 <ScanLine className="h-4 w-4" /> Validar resgate
               </NavLink>
             )}
-            <NavLink to="/restaurant/qr-venda" className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+            <NavLink to="/restaurant/qr-venda" className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-semibold text-navy hover:bg-brand-400">
               <Zap className="h-4 w-4" /> Novo QR de venda
             </NavLink>
           </div>
