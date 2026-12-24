@@ -36,3 +36,18 @@ if [ "$OKS" = 1 ] && [ "$USED" = 1 ] && [ "$BAL2" = 4 ]; then
 else
   echo "FALHOU QR simultâneo: ok=$OKS usados=$USED saldo=$BAL2"; cat /tmp/stamply_qa.txt /tmp/stamply_qb.txt; exit 1
 fi
+
+# Dois caixas leem o MESMO cartão ao mesmo tempo: o limite de 1 visita por dia vale para os dois.
+CARD=$($P -c "select (public.ensure_customer_card('$C2', (select id from restaurants where owner_id = '$R1' order by created_at limit 1))).token")
+$P -c "update sale_qr_codes set via_card = false where used_by = '$C2'"
+( $P -c "begin; $SQL select public.give_stamp_from_card('$CARD', 2)::text; select pg_sleep(2); commit;" > /tmp/stamply_ka.txt ) &
+sleep 0.5
+( $P -c "$SQL select public.give_stamp_from_card('$CARD', 2)::text;" > /tmp/stamply_kb.txt ) &
+wait
+OKS=$(cat /tmp/stamply_ka.txt /tmp/stamply_kb.txt | grep -c '"ok": true' || true)
+LIM=$(cat /tmp/stamply_ka.txt /tmp/stamply_kb.txt | grep -c 'card_daily_limit' || true)
+if [ "$OKS" = 1 ] && [ "$LIM" = 1 ]; then
+  echo "ok  cartão lido em 2 caixas ao mesmo tempo: só uma visita vale"
+else
+  echo "FALHOU cartão simultâneo: ok=$OKS limite=$LIM"; cat /tmp/stamply_ka.txt /tmp/stamply_kb.txt; exit 1
+fi

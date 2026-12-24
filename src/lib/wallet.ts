@@ -23,6 +23,18 @@ export function syncWalletCard(restaurantId: string, card: string): void {
     .catch(() => undefined);
 }
 
+// Cliente trocou o código: espera a carteira atualizar. false = o cartão salvo pode estar com o código antigo.
+export async function refreshWallet(restaurantId: string): Promise<boolean> {
+  if (!googleWalletOn()) return true;
+  try {
+    const { data, error } = await supabase.functions.invoke("wallet-google", { body: { action: "sync", restaurant_id: restaurantId } });
+    if (error) return (error as { context?: { status?: number } }).context?.status === 503; // carteira não configurada
+    return !data?.failed;
+  } catch {
+    return false;
+  }
+}
+
 // Atualiza o cartão salvo depois de selo ou resgate. Nunca bloqueia nem lança erro.
 export function syncWallet(restaurantId: string): void {
   if (!googleWalletOn()) return;

@@ -1,38 +1,31 @@
 // Rodar: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardGoal } from "./cardGoal.ts";
+import { cardGoal, cardSize, overCard, stampsText } from "./cardGoal.ts";
+import { stampsText as walletText, walletGoal } from "../../supabase/functions/_shared/walletRules.ts";
 
 const rws = [{ name: "Combo Natal", stamps_cost: 10 }, { name: "Combo Cafe", stamps_cost: 5 }];
 
-test("meta = próxima recompensa, não o tamanho da cartela", () => {
-  const g = cardGoal(rws, 0, 10);
-  assert.equal(g.goal, 5);
-  assert.equal(g.next.name, "Combo Cafe");
-  assert.equal(g.missing, 5);
+test("a cartela é a configurada; o próximo prêmio só muda o 'faltam'", () => {
+  const g = cardGoal(rws, 0, 3); // caso real: cartela de 3 com prêmios de 5 e 10 mostrava "0 de 5"
+  assert.deepEqual([g.goal, g.next.name, g.missing], [3, "Combo Cafe", 5]);
+  const h = cardGoal(rws, 6, 3);
+  assert.deepEqual([h.goal, h.next.name, h.missing], [3, "Combo Natal", 4]);
 });
-test("depois da primeira, a meta é a seguinte", () => {
-  const g = cardGoal(rws, 6, 10);
-  assert.deepEqual([g.goal, g.next.name, g.missing], [10, "Combo Natal", 4]);
+test("tudo liberado e sem recompensas", () => {
+  assert.deepEqual([cardGoal(rws, 12, 8).goal, cardGoal(rws, 12, 8).allUnlocked], [8, true]);
+  assert.deepEqual([cardGoal([], 3, 8).goal, cardGoal([], 3, 8).allUnlocked], [8, false]);
+  assert.equal(cardSize(null), 10);
+  assert.equal(cardSize(0), 10);
 });
-test("tudo liberado: maior recompensa", () => {
-  const g = cardGoal(rws, 12, 10);
-  assert.deepEqual([g.goal, g.next, g.missing, g.allUnlocked], [10, null, 0, true]);
+test("app e carteira mostram o mesmo número", () => {
+  for (const size of [0, null, 1, 3, 10, 100]) {
+    assert.equal(cardSize(size), walletGoal(size));
+    for (const b of [0, 3, 4, 12]) assert.equal(stampsText(b, cardSize(size)), walletText(b, walletGoal(size)));
+  }
+  assert.equal(stampsText(4, 3), "4 selos");
 });
-test("sem recompensas: cartela do programa, senão 10", () => {
-  assert.equal(cardGoal([], 3, 8).goal, 8);
-  assert.equal(cardGoal([], 3, null).goal, 10);
-  assert.equal(cardGoal([], 3).allUnlocked, false);
-});
-
-import { scanGoal } from "./cardGoal.ts";
-
-test("tela de selo recebido: meta vem da próxima recompensa, não do tamanho da cartela", () => {
-  // programa com cartela de 10, mas a próxima recompensa custa 5 (o bug mostrava "3 de 10")
-  assert.equal(scanGoal({ balance: 3, stamps_required: 10, next_reward: { name: "Combo", missing: 2 }, unlocked_rewards: [] }), 5);
-  // tudo liberado: grade cheia até a mais cara liberada
-  assert.equal(scanGoal({ balance: 6, stamps_required: 10, next_reward: null, unlocked_rewards: [{ stamps_cost: 3 }, { stamps_cost: 5 }] }), 5);
-  // loja sem recompensas: tamanho da cartela
-  assert.equal(scanGoal({ balance: 2, stamps_required: 8, next_reward: null, unlocked_rewards: [] }), 8);
-  assert.equal(scanGoal({ balance: 2, stamps_required: 0, next_reward: null, unlocked_rewards: [] }), 10);
+test("prêmio maior que a cartela", () => {
+  assert.deepEqual(overCard(rws, 5).map((r) => r.name), ["Combo Natal"]);
+  assert.deepEqual(overCard(rws, 10), []);
 });

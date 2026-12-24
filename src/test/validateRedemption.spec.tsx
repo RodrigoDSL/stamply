@@ -24,18 +24,45 @@ import ValidateRedemption from "@/pages/restaurant/ValidateRedemption";
 
 const open = () => render(<MemoryRouter><ValidateRedemption /></MemoryRouter>);
 
-describe("Validar resgate", () => {
-  beforeEach(() => { m.rpc.mockReset(); w.syncWalletCard.mockReset(); m.scan.text = "RESG01"; });
+const TOKEN = "0b6c1c2e111122223333444455556666";
+const card = (over: object = {}) => ({
+  ok: true, kind: "card", customer_name: "Ana", balance: 4, tier: "silver", stamped_today: false, visits_limit: 1,
+  rewards: [{ id: "w1", name: "Café", stamps_cost: 4, block: null }], pending: [], ...over
+});
+const redemption = { ok: true, kind: "redemption", code: "RESG01", reward_name: "Café grátis", stamps_cost: 10, balance: 12, customer_name: "Ana" };
+/** Responde por função do banco. */
+const db = (map: Record<string, unknown>) => m.rpc.mockImplementation(async (fn: string) => map[fn] ?? { ok: false, error: "x" });
+const called = () => m.rpc.mock.calls.map((c) => c[0]);
+const scan = async (text: string) => { m.scan.text = text; open(); await userEvent.click(screen.getByText("simular leitura")); };
+const type = async (text: string) => {
+  open();
+  await userEvent.click(screen.getByText("Digitar código"));
+  await userEvent.type(screen.getByLabelText("Código do cliente"), text + "{Enter}");
+};
 
-  it("confirmação mostra o prêmio e o cliente", async () => {
-    m.rpc.mockResolvedValue({ ok: true, reward_name: "Café grátis", stamps_cost: 10, balance: 2, customer_name: "Ana" });
-    open();
-    await userEvent.click(screen.getByText("simular leitura"));
-    expect(await screen.findByText("Ana")).toBeTruthy();
+beforeEach(() => { m.rpc.mockReset(); w.syncWalletCard.mockReset(); m.scan.text = "RESG01"; });
+
+describe("Validar resgate: QR ou código de resgate", () => {
+  it("ler só mostra o pedido; o desconto exige o clique de confirmar", async () => {
+    db({ scan_counter_code: redemption, confirm_redemption: { ok: true, reward_name: "Café grátis", stamps_cost: 10, balance: 2, customer_name: "Ana" } });
+    await scan("https://x.app/r/0b6c1c2e-1111-2222-3333-444455556666");
+    expect(await screen.findByText("Café grátis")).toBeTruthy();
+    expect(called()).toEqual(["scan_counter_code"]); // nada foi descontado
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar resgate" }));
+    expect(await screen.findByText("Resgate confirmado")).toBeTruthy();
     expect(m.rpc).toHaveBeenCalledWith("confirm_redemption", { p_code: "RESG01" });
   });
 
-  it("leituras repetidas enquanto confirma geram uma só chamada", async () => {
+  it("vale de campanha também espera a confirmação", async () => {
+    db({ scan_counter_code: { ...redemption, kind: "voucher", code: "VALE234", stamps_cost: 0 }, confirm_campaign_voucher: { ok: true, voucher: true, reward_name: "Café grátis", stamps_cost: 0, balance: 0, customer_name: "Ana" } });
+    await type("vale234");
+    expect(await screen.findByText("Nenhum selo será descontado.")).toBeTruthy();
+    expect(called()).toEqual(["scan_counter_code"]);
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar resgate" }));
+    await waitFor(() => expect(m.rpc).toHaveBeenCalledWith("confirm_campaign_voucher", { p_code: "VALE234" }));
+  });
+
+  it("leituras repetidas geram uma só chamada", async () => {
     let done!: (v: unknown) => void;
     m.rpc.mockReturnValue(new Promise((r) => (done = r)));
     open();
@@ -46,94 +73,90 @@ describe("Validar resgate", () => {
     expect(await screen.findByText("Resgate já confirmado")).toBeTruthy();
   });
 
-  it("sem selos suficientes diz quantos faltam", async () => {
-    m.rpc.mockResolvedValue({ ok: false, error: "insufficient_stamps", missing: 3 });
-    open();
-    await userEvent.click(screen.getByText("simular leitura"));
+  it("sem selos suficientes na confirmação diz quantos faltam", async () => {
+    db({ scan_counter_code: redemption, confirm_redemption: { ok: false, error: "insufficient_stamps", missing: 3 } });
+    await scan("RESG01");
+    await userEvent.click(await screen.findByRole("button", { name: "Confirmar resgate" }));
     expect(await screen.findByText("Selos insuficientes")).toBeTruthy();
     expect(screen.getByText(/Faltam 3 selos/i)).toBeTruthy();
   });
+});
 
-  it("resgate expirado pede um novo ao cliente", async () => {
-    m.rpc.mockResolvedValue({ ok: false, error: "expired" });
-    open();
-    await userEvent.click(screen.getByText("simular leitura"));
-    expect(await screen.findByText("Resgate expirado")).toBeTruthy();
+describe("Validar resgate: mensagens de erro", () => {
+  it.each([
+    ["code_not_found", "Código não encontrado"], ["not_found", "Resgate não encontrado"], ["other_store", "Código de outra loja"],
+    ["card_replaced", "Este código foi trocado"], ["expired", "Resgate expirado"]
+  ])("%s mostra \"%s\"", async (error, title) => {
+    db({ scan_counter_code: { ok: false, error } });
+    await type("k7m2p9q");
+    expect((await screen.findByRole("alert")).textContent).toContain(title);
   });
 
-  it("código digitado precisa de 4+ caracteres", async () => {
-    m.rpc.mockResolvedValue({ ok: false, error: "not_found" });
-    open();
-    await userEvent.click(screen.getByText("Digitar código"));
-    const input = screen.getByLabelText("Código do resgate");
-    await userEvent.type(input, "ab{Enter}");
+  it("código curto demais avisa em vez de ficar parado", async () => {
+    await type("ab");
+    expect((await screen.findByRole("alert")).textContent).toContain("Código incompleto");
     expect(m.rpc).not.toHaveBeenCalled();
-    await userEvent.type(input, "c123{Enter}");
-    await waitFor(() => expect(m.rpc).toHaveBeenCalledWith("confirm_redemption", { p_code: "ABC123" }));
   });
 
-  describe("QR do cartão da carteira", () => {
-    const CARD = "https://stamply-zeta.vercel.app/app/loja/burguer-king-8yxf?cartao=ab12";
+  it("QR desconhecido e cartão antigo não consultam o banco", async () => {
+    await scan("https://google.com");
+    expect(await screen.findByText("QR não reconhecido")).toBeTruthy();
+    m.scan.text = "https://stamply-zeta.vercel.app/app/loja/burguer-king-8yxf";
+    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    await userEvent.click(await screen.findByText("simular leitura"));
+    expect(await screen.findByText("Cartão desatualizado")).toBeTruthy();
+    expect(m.rpc).not.toHaveBeenCalled();
+  });
+});
 
-    it("abre o cliente com saldo e resgate pendente; dar selo pede confirmação", async () => {
-      m.scan.text = CARD;
-      m.rpc.mockImplementation(async (fn: string) =>
-        fn === "lookup_wallet_card"
-          ? { ok: true, customer_name: "Ana", balance: 4, stamped_today: false, pending: [{ code: "QWE123", reward_name: "Café", expires_at: new Date(Date.now() + 6e5).toISOString() }] }
-          : fn === "give_stamp_from_card" ? { ok: true, balance: 5, customer_name: "Ana" } : { ok: false, error: "x" });
-      open();
-      await userEvent.click(screen.getByText("simular leitura"));
-      expect(await screen.findByText("Ana")).toBeTruthy();
-      expect(m.rpc).toHaveBeenCalledWith("lookup_wallet_card", { p_text: CARD });
-      expect(m.rpc).not.toHaveBeenCalledWith("confirm_redemption", expect.anything());
-      expect(screen.getByText(/4 selos/)).toBeTruthy();
-      expect(screen.getByText("Café")).toBeTruthy();
-      await userEvent.click(screen.getByRole("button", { name: "Dar 1 selo" }));
-      expect(m.rpc).not.toHaveBeenCalledWith("give_stamp_from_card", expect.anything()); // só depois de confirmar
-      await userEvent.click(screen.getByRole("button", { name: "Confirmar selo" }));
-      expect(await screen.findByText("Selo dado")).toBeTruthy();
-      expect(m.rpc).toHaveBeenCalledWith("give_stamp_from_card", { p_text: CARD });
-      expect(w.syncWalletCard).toHaveBeenCalledWith("r1", CARD); // cartão no celular do cliente
-    });
+describe("Validar resgate: cartão do cliente", () => {
+  it("mostra nome, saldo e nível; dar selos pede confirmação", async () => {
+    db({ scan_counter_code: card(), give_stamp_from_card: { ok: true, balance: 7, stamps_added: 3, customer_name: "Ana" } });
+    await scan(TOKEN);
+    expect(await screen.findByRole("heading", { name: "Ana" })).toBeTruthy();
+    expect(m.rpc).toHaveBeenCalledWith("scan_counter_code", { p_text: TOKEN, p_source: "camera" });
+    expect(screen.getByText(/Saldo: 4 selos/)).toBeTruthy();
+    expect(screen.getByText(/Prata/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Mais um selo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mais um selo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Dar 3 selos" }));
+    expect(called()).toEqual(["scan_counter_code"]);
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar selos" }));
+    expect(await screen.findByText("3 selos dados")).toBeTruthy();
+    expect(m.rpc).toHaveBeenCalledWith("give_stamp_from_card", { p_text: TOKEN, p_stamps: 3 });
+    expect(w.syncWalletCard).toHaveBeenCalledWith("r1", TOKEN);
+  });
 
-    it("resgate pendente do cliente confirma pelo código", async () => {
-      m.scan.text = CARD;
-      m.rpc.mockImplementation(async (fn: string) =>
-        fn === "lookup_wallet_card"
-          ? { ok: true, customer_name: "Ana", balance: 4, stamped_today: true, pending: [{ code: "QWE123", reward_name: "Café", expires_at: new Date(Date.now() + 6e5).toISOString() }] }
-          : { ok: true, reward_name: "Café", stamps_cost: 4, balance: 0, customer_name: "Ana" });
-      open();
-      await userEvent.click(screen.getByText("simular leitura"));
-      await screen.findByText("Ana");
-      expect(screen.getByText(/já ganhou o selo pelo cartão hoje/i)).toBeTruthy();
-      await userEvent.click(screen.getByRole("button", { name: "Confirmar resgate de Café" }));
-      expect(await screen.findByText("Resgate confirmado")).toBeTruthy();
-      expect(m.rpc).toHaveBeenCalledWith("confirm_redemption", { p_code: "QWE123" });
-      expect(w.syncWalletCard).toHaveBeenCalledWith("r1", CARD);
-    });
+  it("código curto digitado abre o mesmo cartão", async () => {
+    db({ scan_counter_code: card() });
+    await type("k7m 2p9q");
+    expect(await screen.findByRole("heading", { name: "Ana" })).toBeTruthy();
+    expect(m.rpc).toHaveBeenCalledWith("scan_counter_code", { p_text: "k7m 2p9q", p_source: "typed" });
+  });
 
-    it("cartão de outra loja", async () => {
-      m.scan.text = CARD;
-      m.rpc.mockResolvedValue({ ok: false, error: "other_store" });
-      open();
-      await userEvent.click(screen.getByText("simular leitura"));
-      expect(await screen.findByText("Este QR é de outra loja")).toBeTruthy();
-    });
+  it("resgatar prêmio pelo cartão só desconta depois de confirmar", async () => {
+    db({ scan_counter_code: card(), redeem_from_card: { ok: true, reward_name: "Café", stamps_cost: 4, balance: 0, customer_name: "Ana" } });
+    await scan(TOKEN);
+    await userEvent.click(await screen.findByRole("button", { name: "Resgatar Café" }));
+    expect(screen.getByText(/Serão descontados 4 selos/)).toBeTruthy();
+    expect(called()).toEqual(["scan_counter_code"]);
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar resgate" }));
+    expect(await screen.findByText("Resgate confirmado")).toBeTruthy();
+    expect(m.rpc).toHaveBeenCalledWith("redeem_from_card", { p_text: TOKEN, p_reward: "w1" });
+    expect(w.syncWalletCard).toHaveBeenCalledWith("r1", TOKEN);
+  });
 
-    it("QR desconhecido não consulta o banco", async () => {
-      m.scan.text = "https://google.com";
-      open();
-      await userEvent.click(screen.getByText("simular leitura"));
-      expect(await screen.findByText("QR não reconhecido")).toBeTruthy();
-      expect(m.rpc).not.toHaveBeenCalled();
+  it("limite do dia esconde o botão; pedido aberto no app não aparece duas vezes", async () => {
+    db({
+      scan_counter_code: card({ stamped_today: true, pending: [{ code: "QWE234", reward_id: "w1", reward_name: "Café", stamps_cost: 4, expires_at: "" }] }),
+      confirm_redemption: { ok: true, reward_name: "Café", stamps_cost: 4, balance: 0, customer_name: "Ana" }
     });
-
-    it("cartão antigo sem código pede para adicionar de novo", async () => {
-      m.scan.text = "https://stamply-zeta.vercel.app/app/loja/burguer-king-8yxf";
-      open();
-      await userEvent.click(screen.getByText("simular leitura"));
-      expect(await screen.findByText("Cartão desatualizado")).toBeTruthy();
-      expect(m.rpc).not.toHaveBeenCalled();
-    });
+    await scan(TOKEN);
+    expect(await screen.findByText(/já usou 1 visita pelo cartão hoje/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Dar/ })).toBeNull();
+    expect(screen.getAllByText("Café")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Resgatar Café" }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar resgate" }));
+    await waitFor(() => expect(m.rpc).toHaveBeenCalledWith("confirm_redemption", { p_code: "QWE234" }));
   });
 });

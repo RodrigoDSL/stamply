@@ -1,10 +1,10 @@
 // Rodar: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { objectId, classId, buildLoyaltyObject, buildLoyaltyClass, saveJwtClaims, walletGoal } from "./walletRules.ts";
+import { objectId, classId, buildLoyaltyObject, buildLoyaltyClass, saveJwtClaims, stampsText, walletGoal } from "./walletRules.ts";
 
 const store = { id: "r1", slug: "cafe-sao", name: "Café ☕ São", logo_url: null };
-const base = { issuer: "333", customerId: "c-9", store, balance: 3, goal: 5, nextRewardName: "Café grátis", appUrl: "https://stamply.app" };
+const base = { issuer: "333", customerId: "c-9", store, balance: 3, goal: 5, nextRewardName: "Café grátis", card: { token: "ab12", short_code: "K7M2P9Q" } };
 
 test("ids: só caracteres aceitos pelo Google, estáveis", () => {
   assert.equal(objectId("333", "a b/c", "r#1"), "333.abc-r1");
@@ -12,19 +12,15 @@ test("ids: só caracteres aceitos pelo Google, estáveis", () => {
   assert.equal(classId("333", "r1"), "333.loja-r1");
 });
 
-test("objeto mostra X de Y selos, prêmio e link da loja", () => {
+test("objeto mostra X de Y selos, prêmio e o código do cartão", () => {
   const o = buildLoyaltyObject(base);
   assert.equal(o.id, "333.c-9-r1");
   assert.equal(o.classId, "333.loja-r1");
   assert.equal(o.state, "ACTIVE");
   assert.equal(o.loyaltyPoints.balance.string, "3 de 5 selos");
   assert.equal(o.textModulesData[0].body, "Café grátis");
-  assert.deepEqual(o.barcode, { type: "QR_CODE", value: "https://stamply.app/app/loja/cafe-sao" });
-});
-
-test("com código do cartão, o QR leva ?cartao= para o caixa reconhecer o cliente", () => {
-  const o = buildLoyaltyObject({ ...base, cardCode: "ab12" });
-  assert.equal(o.barcode.value, "https://stamply.app/app/loja/cafe-sao?cartao=ab12");
+  // só o código aleatório: nada de link da loja, id da conta ou telefone
+  assert.deepEqual(o.barcode, { type: "QR_CODE", value: "ab12", alternateText: "K7M2P9Q" });
 });
 
 test("sem selos e sem prêmio ativo", () => {
@@ -52,10 +48,13 @@ test("claims do JWT de salvar", () => {
   assert.deepEqual(c.payload.loyaltyObjects, [{ id: "o" }]);
 });
 
-test("meta: próximo prêmio, senão maior desbloqueado, senão cartela", () => {
-  assert.equal(walletGoal(3, [{ stamps_cost: 5 }, { stamps_cost: 8 }], 10), 5);
-  assert.equal(walletGoal(9, [{ stamps_cost: 5 }, { stamps_cost: 8 }], 10), 8);
-  assert.equal(walletGoal(0, [], 0), 10);
+test("meta: sempre o tamanho da cartela; saldo maior mostra só o saldo", () => {
+  assert.equal(walletGoal(3), 3);
+  assert.equal(walletGoal(0), 10);
+  assert.equal(walletGoal(null), 10);
+  assert.equal(stampsText(0, 3), "0 de 3 selos");
+  assert.equal(stampsText(3, 3), "3 de 3 selos");
+  assert.equal(stampsText(4, 3), "4 selos");
 });
 
 import { parseWalletInput } from "./walletRules.ts";
@@ -71,4 +70,14 @@ test("caixa: sync_card aceita a URL do QR ou o código", () => {
   assert.deepEqual(parseWalletInput({ action: "sync_card", restaurant_id: "r1", card: "https://x.app/app/loja/a?cartao=ab12" }), { action: "sync_card", restaurantId: "r1", cardCode: "ab12" });
   assert.deepEqual(parseWalletInput({ action: "sync_card", restaurant_id: "r1", card: "ab12" }), { action: "sync_card", restaurantId: "r1", cardCode: "ab12" });
   assert.deepEqual(parseWalletInput({ action: "sync_card", restaurant_id: "r1", card: "https://google.com" }), { error: "Informe o cartão." });
+});
+
+test("código curto digitado com espaço ou hífen", () => {
+  assert.equal(parseWalletInput({ action: "sync_card", restaurant_id: "r1", card: "K7M 2P-9Q" }).cardCode, "K7M2P9Q");
+});
+
+test("resync_all só aplica com apply: true", () => {
+  assert.deepEqual(parseWalletInput({ action: "resync_all" }), { action: "resync_all", apply: false });
+  assert.deepEqual(parseWalletInput({ action: "resync_all", apply: "sim" }), { action: "resync_all", apply: false });
+  assert.deepEqual(parseWalletInput({ action: "resync_all", apply: true }), { action: "resync_all", apply: true });
 });

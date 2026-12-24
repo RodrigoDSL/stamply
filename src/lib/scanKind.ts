@@ -1,16 +1,15 @@
-/** O que o leitor do caixa ("Validar resgate") leu. Função pura. */
+/** O que o caixa leu ou digitou em "Validar resgate". Função pura: só separa o que nem vale consultar. */
 export type ScanKind =
-  | { kind: "card"; code: string } // cartão da carteira (…/app/loja/<slug>?cartao=<código>)
-  | { kind: "old_card" } // cartão salvo antes do código: atualiza no próximo selo
-  | { kind: "redeem"; code: string } // resgate (…/r/<token>, 6 letras) ou vale de campanha (7)
+  | { kind: "code" } // cartão, resgate ou vale: o banco diz qual é (scan_counter_code)
+  | { kind: "old_card" } // passe salvo antes de existir código: só tem o link da loja
   | { kind: "unknown" };
 
 export function scanKind(raw: string): ScanKind {
   const t = (raw ?? "").trim();
-  const card = t.match(/\/app\/loja\/[^?#\s]+\?(?:[^#\s]*&)?cartao=([A-Za-z0-9]+)/);
-  if (card) return { kind: "card", code: card[1] };
+  if (/\/app\/loja\/[^?#\s]+\?(?:[^#\s]*&)?cartao=[A-Za-z0-9]+/.test(t)) return { kind: "code" }; // QR antigo da carteira
   if (/^https?:\/\/[^\s]+\/app\/loja\/[^/?#\s]+\/?$/.test(t)) return { kind: "old_card" };
-  if (/^https?:\/\/[^\s]+\/r\/[^/?#\s]+/.test(t)) return { kind: "redeem", code: t };
-  if (/^[A-Za-z0-9]{6,7}$/.test(t)) return { kind: "redeem", code: t.toUpperCase() };
+  if (/^https?:\/\/[^\s]+\/r\/[^/?#\s]+/.test(t)) return { kind: "code" }; // QR de resgate
+  if (/^[a-f0-9]{32}$/i.test(t)) return { kind: "code" }; // QR do cartão
+  if (/^[A-Za-z0-9]{6,7}$/.test(t.replace(/[\s-]/g, ""))) return { kind: "code" }; // código curto
   return { kind: "unknown" };
 }

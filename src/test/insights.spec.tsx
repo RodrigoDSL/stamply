@@ -57,6 +57,24 @@ describe("Painel de segurança", () => {
   });
 });
 
+describe("Leituras do cartão em Segurança", () => {
+  it("mostra cliente, funcionário e resultado", async () => {
+    m.rpc.mockReset();
+    m.rpc.mockImplementation((fn: string) => Promise.resolve(fn === "card_reads_list" ? [
+      { id: "1", created_at: "2026-12-24T13:05:00Z", action: "stamp", source: "camera", result: "card_daily_limit", stamps: 2, customer: "Ana", staff: "caixa@loja.com" },
+      { id: "2", created_at: "2026-12-24T13:00:00Z", action: "read", source: "typed", result: "code_not_found", stamps: null, customer: null, staff: "Dono" }
+    ] : []));
+    render(<MemoryRouter><Security /></MemoryRouter>);
+    fireEvent.click(await screen.findByText("Leituras do cartão"));
+    const list = await screen.findByRole("list", { name: "Leituras do cartão" });
+    expect(list.textContent).toContain("Ana");
+    expect(list.textContent).toContain("Dar 2 selos · caixa@loja.com");
+    expect(list.textContent).toContain("Limite do dia");
+    expect(list.textContent).toContain("Código sem cliente");
+    expect(list.querySelectorAll("time")).toHaveLength(2);
+  });
+});
+
 describe("Clientes em risco", () => {
   beforeEach(() => m.rpc.mockReset());
 

@@ -37,14 +37,16 @@ describe("Cartela de campanha", () => {
     for (const k of Object.keys(m.tables)) delete m.tables[k];
   });
 
-  it("caixa: vale da campanha é confirmado quando não é resgate de selos", async () => {
-    m.rpc.mockImplementation(async (fn: string) => fn === "confirm_redemption"
-      ? { ok: false, error: "not_found" }
+  it("caixa: vale da campanha é usado só depois do clique", async () => {
+    m.rpc.mockImplementation(async (fn: string) => fn === "scan_counter_code"
+      ? { ok: true, kind: "voucher", code: "VALE123", reward_name: "Whopper grátis", stamps_cost: 0, balance: 0, customer_name: "Ana" }
       : { ok: true, voucher: true, reward_name: "Whopper grátis", stamps_cost: 0, balance: 0, customer_name: "Ana" });
     render(<MemoryRouter><ValidateRedemption /></MemoryRouter>);
     await userEvent.click(screen.getByText("simular leitura"));
     expect(await screen.findByText("Whopper grátis")).toBeTruthy();
-    expect(screen.getByText(/nenhum selo descontado/)).toBeTruthy();
+    expect(m.rpc).not.toHaveBeenCalledWith("confirm_campaign_voucher", expect.anything());
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar resgate" }));
+    expect(await screen.findByText(/nenhum selo descontado/)).toBeTruthy();
     expect(m.rpc).toHaveBeenCalledWith("confirm_campaign_voucher", { p_code: "VALE123" });
   });
 

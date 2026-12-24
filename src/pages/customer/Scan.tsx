@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { scanGoal } from "@/lib/cardGoal";
+import { cardSize, stampsText } from "@/lib/cardGoal";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, ArrowLeft, Gift, Keyboard, RotateCcw, XCircle } from "lucide-react";
@@ -148,8 +148,8 @@ export default function Scan() {
                   </div>
                   <div className="mx-6 border-t-2 border-dashed border-line" />
                   <div className="p-6">
-                    <StampGrid total={scanGoal(st.r)} filled={st.r.balance} fresh={st.r.stamps_added + (st.r.bonus_stamps ?? 0)} color={st.r.restaurant.brand_color} />
-                    <p className="mt-4 text-center font-semibold">Agora você tem {st.r.balance} de {scanGoal(st.r)} selos</p>
+                    <StampGrid total={cardSize(st.r.stamps_required)} filled={st.r.balance} fresh={st.r.stamps_added + (st.r.bonus_stamps ?? 0)} color={st.r.restaurant.brand_color} />
+                    <p className="mt-4 text-center font-semibold">Agora você tem {stampsText(st.r.balance, cardSize(st.r.stamps_required))}</p>
                     {st.r.reward_unlocked ? (
                       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className="mt-4 rounded-2xl bg-brand-500 p-4 text-center text-navy">
                         <Gift className="mx-auto h-7 w-7" />

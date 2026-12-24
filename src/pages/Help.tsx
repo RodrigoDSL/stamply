@@ -14,7 +14,8 @@ export const FAQ: Record<"cliente" | "loja", Faq[]> = {
     { q: "Como troco por um prêmio?", a: "Na página da loja, toque no prêmio liberado e gere o QR do resgate. Mostre no caixa em até 15 minutos." },
     { q: "Meus selos vencem?", a: "Depende da loja. Se ela usar validade, você recebe um aviso 7 dias antes, e qualquer visita renova o prazo." },
     { q: "Posso usar selos de uma loja em outra?", a: "Não. Cada loja tem o próprio cartão. Lojas da mesma marca, com várias unidades, dividem o mesmo cartão." },
-    { q: "Como guardo o cartão no celular?", a: "Na página da loja, use \"Adicionar ao Google Wallet\" (quando a loja oferece). O caixa pode ler o cartão direto da carteira." },
+    { q: "Como guardo o cartão no celular?", a: "Na página da loja, toque em \"Mostrar meu cartão\" e em \"Adicionar ao Google Wallet\" (quando a loja oferece). O caixa lê o QR do app ou da carteira." },
+    { q: "Alguém copiou o QR do meu cartão. E agora?", a: "Na página da loja, toque em \"Mostrar meu cartão\" e em \"Trocar código\". O antigo para de valer na hora e seus selos continuam os mesmos." },
     { q: "Como apago minha conta ou baixo meus dados?", a: "No Perfil, em \"Privacidade e meus dados\". A exclusão é definitiva." }
   ],
   loja: [

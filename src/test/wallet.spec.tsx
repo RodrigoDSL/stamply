@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ supabase: { functions: { invoke: m.invoke } } }));
 
 import { GoogleWalletButton } from "@/components/GoogleWalletButton";
-import { syncWallet, syncWalletCard } from "@/lib/wallet";
+import { refreshWallet, syncWallet, syncWalletCard } from "@/lib/wallet";
 
 beforeEach(() => { m.invoke.mockReset(); vi.stubEnv("VITE_GOOGLE_WALLET", "1"); });
 
@@ -44,5 +44,18 @@ describe("Google Wallet", () => {
     expect(() => syncWallet("r1")).not.toThrow();
     await Promise.resolve();
     expect(m.invoke).toHaveBeenCalledWith("wallet-google", { body: { action: "sync", restaurant_id: "r1" } });
+  });
+
+  it("troca de código: diz se o cartão salvo foi atualizado", async () => {
+    m.invoke.mockResolvedValueOnce({ data: { ok: true, synced: true, failed: 0 }, error: null });
+    expect(await refreshWallet("r1")).toBe(true);
+    m.invoke.mockResolvedValueOnce({ data: { ok: true, synced: false, failed: 1 }, error: null });
+    expect(await refreshWallet("r1")).toBe(false);
+    m.invoke.mockResolvedValueOnce({ data: null, error: { context: { status: 502 } } });
+    expect(await refreshWallet("r1")).toBe(false);
+    m.invoke.mockResolvedValueOnce({ data: null, error: { context: { status: 503 } } }); // carteira não configurada
+    expect(await refreshWallet("r1")).toBe(true);
+    m.invoke.mockRejectedValueOnce(new Error("rede"));
+    expect(await refreshWallet("r1")).toBe(false);
   });
 });
