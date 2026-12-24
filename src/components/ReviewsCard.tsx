@@ -54,7 +54,7 @@ function Reply({ review, onSaved }: { review: ReviewRow; onSaved: () => void }) 
     <div className="mt-2">
       {review.reply && <p className="rounded-xl bg-ink-50 px-3 py-2 text-sm text-ink-600"><b>Sua resposta:</b> {review.reply}</p>}
       {editable && (
-        <button type="button" className="mt-1 text-sm font-semibold text-brand-600" onClick={() => setOpen(true)}>
+        <button type="button" className="mt-1 text-sm font-semibold text-accent" onClick={() => setOpen(true)}>
           {review.reply ? "Editar resposta" : "Responder"}
         </button>
       )}

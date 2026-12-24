@@ -240,7 +240,7 @@ export default function Rewards() {
                   <motion.li key={r.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }}>
                     <div className="ticket-wrap">
                       <div className="ticket flex items-center gap-4 bg-white p-4" style={{ ["--notch" as string]: "10px" }}>
-                        <div className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl font-display ${r.is_active ? "bg-brand-500 text-white" : "bg-ink-100 text-ink-400"}`}>
+                        <div className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl font-display ${r.is_active ? "bg-brand-500 text-navy" : "bg-ink-100 text-ink-400"}`}>
                           <div className="text-center leading-none"><p className="text-2xl font-extrabold">{r.stamps_cost}</p><p className="text-[10px] font-semibold uppercase">{r.stamps_cost === 1 ? "selo" : "selos"}</p></div>
                         </div>
                         {r.image_url && (

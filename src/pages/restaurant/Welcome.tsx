@@ -142,12 +142,12 @@ export default function Welcome() {
             className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
             {step === 1 && (
               <>
-                <p className="text-sm font-semibold text-brand-600">Bem-vindo, {restaurant.name}</p>
+                <p className="text-sm font-semibold text-accent">Bem-vindo, {restaurant.name}</p>
                 <h1 className="mt-1 text-[28px] font-bold leading-tight">Com o Stamply:</h1>
                 <ul className="mt-6 space-y-4">
                   {GAINS.map((g) => (
                     <li key={g.text} className="flex items-center gap-3">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600">{g.icon}</span>
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700">{g.icon}</span>
                       <span className="text-lg">{g.text}</span>
                     </li>
                   ))}

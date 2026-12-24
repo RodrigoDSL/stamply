@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-/** Liga a paleta do Portal do Parceiro (classe area-partner no <html>) enquanto a tela estiver aberta. */
+/** Liga o visual do Portal do Parceiro (cantos, sombras e títulos de sistema; classe area-partner no <html>) enquanto a tela estiver aberta. */
 export function usePartnerArea(on = true) {
   useEffect(() => {
     if (!on) return;

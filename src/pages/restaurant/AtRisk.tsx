@@ -18,7 +18,7 @@ export default function AtRisk() {
         title="Clientes em risco"
         subtitle="Cada cliente tem o próprio ritmo. Aqui aparece quem passou muito do intervalo de sempre."
         actions={atRisk > 0 ? (
-          <Link to="/restaurant/campanhas?publico=at_risk" className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-brand-500 px-5 font-semibold text-white">
+          <Link to="/restaurant/campanhas?publico=at_risk" className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-brand-500 px-5 font-semibold text-navy">
             <Megaphone className="h-5 w-5" /> Chamar de volta ({num(atRisk)})
           </Link>
         ) : undefined}

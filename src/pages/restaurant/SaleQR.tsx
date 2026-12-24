@@ -171,10 +171,10 @@ export default function SaleQR() {
           <div className="mt-5 flex items-center justify-center gap-4">
             <motion.button whileTap={{ scale: 0.9 }} onClick={() => setStamps((s) => Math.max(1, s - 1))} className="grid h-14 w-14 place-items-center rounded-2xl bg-ink-100 text-ink-700" aria-label="Menos um selo"><Minus /></motion.button>
             <div className="w-32 text-center">
-              <motion.p key={stamps} initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="font-display text-6xl font-extrabold text-brand-600 tabular-nums">{stamps}</motion.p>
+              <motion.p key={stamps} initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="font-display text-6xl font-extrabold text-accent tabular-nums">{stamps}</motion.p>
               <p className="text-sm text-ink-400">{stamps === 1 ? "selo" : "selos"}</p>
             </div>
-            <motion.button whileTap={{ scale: 0.9 }} onClick={() => setStamps((s) => Math.min(50, s + 1))} className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-500 text-white" aria-label="Mais um selo"><Plus /></motion.button>
+            <motion.button whileTap={{ scale: 0.9 }} onClick={() => setStamps((s) => Math.min(50, s + 1))} className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-500 text-navy" aria-label="Mais um selo"><Plus /></motion.button>
           </div>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {PRESETS.map((p) => (

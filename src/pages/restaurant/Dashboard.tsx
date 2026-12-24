@@ -155,7 +155,7 @@ export default function Dashboard() {
           <section className="card p-5 sm:p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2"><Activity className="h-5 w-5 text-brand-500" /><h2 className="text-lg font-bold">Atividade recente</h2></div>
-              <Link to="/restaurant/clientes" className="text-sm font-semibold text-brand-600">Ver tudo</Link>
+              <Link to="/restaurant/clientes" className="text-sm font-semibold text-accent">Ver tudo</Link>
             </div>
             <div className="mt-4">
               {feed.error && !feed.data ? (
@@ -168,14 +168,14 @@ export default function Dashboard() {
                 <ul className="divide-y divide-dashed divide-ink-100">
                   {feed.data.moves.map((m, i) => (
                     <motion.li key={m.id} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} className="flex items-center gap-3 py-3">
-                      <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${isGain(m) ? "bg-brand-50 text-brand-600" : m.kind === "redeem" ? "bg-ink-800 text-white" : "bg-ink-100 text-ink-500"}`}>
+                      <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${isGain(m) ? "bg-brand-50 text-brand-700" : m.kind === "redeem" ? "bg-ink-800 text-white" : "bg-ink-100 text-ink-500"}`}>
                         {m.kind === "redeem" ? <Gift className="h-4 w-4" /> : isGain(m) ? <Star className="h-4 w-4" fill="currentColor" /> : <Clock className="h-4 w-4" />}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{feed.data!.names[m.customer_id] ?? "Cliente"}</p>
                         <p className="text-xs text-ink-400">{movementText(m)} · {ago(m.created_at)}</p>
                       </div>
-                      <span className={`font-display font-bold ${m.delta > 0 ? "text-brand-600" : "text-ink-500"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
+                      <span className={`font-display font-bold ${m.delta > 0 ? "text-accent" : "text-ink-500"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
                     </motion.li>
                   ))}
                 </ul>
@@ -199,7 +199,7 @@ export default function Dashboard() {
               <p className="font-display text-2xl font-bold">{s ? num(s.inactive_customers) : "—"}</p>
               <p className="text-sm text-ink-400">sem visita no período</p>
             </div>
-            <Link to="/restaurant/validar" className="col-span-2 flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-brand-600 font-semibold text-white hover:bg-brand-700">
+            <Link to="/restaurant/validar" className="col-span-2 flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-brand-500 font-semibold text-navy hover:bg-brand-400">
               <ScanLine className="h-5 w-5" /> Validar resgate
             </Link>
           </section>

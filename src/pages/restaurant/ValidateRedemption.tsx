@@ -296,7 +296,7 @@ export default function ValidateRedemption() {
               const left = Math.max(0, Math.ceil((new Date(r.expires_at).getTime() - now) / 1000));
               return (
                 <motion.li key={r.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 rounded-2xl bg-ink-50 p-3">
-                  <div className="grid h-12 w-12 place-items-center rounded-xl bg-brand-500 text-white"><Gift className="h-5 w-5" /></div>
+                  <div className="grid h-12 w-12 place-items-center rounded-xl bg-brand-500 text-navy"><Gift className="h-5 w-5" /></div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{r.reward_name}</p>
                     <p className="truncate text-sm text-ink-400">{pending.data?.names[r.customer_id] ?? "Cliente"} · <span className="font-mono font-semibold text-ink-600">{r.code}</span> · {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>

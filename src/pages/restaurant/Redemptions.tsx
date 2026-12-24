@@ -168,7 +168,7 @@ function Detail({ r, name }: { r: Redemption; name: string }) {
           ))}
           {data?.cycle.map((m, i) => (
             <motion.li key={m.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="relative">
-              <span className="absolute -left-[31px] top-1 grid h-5 w-5 place-items-center rounded-full bg-brand-500 text-white"><Star className="h-3 w-3" fill="currentColor" /></span>
+              <span className="absolute -left-[31px] top-1 grid h-5 w-5 place-items-center rounded-full bg-brand-500 text-navy"><Star className="h-3 w-3" fill="currentColor" /></span>
               <p className="font-semibold">{movementLabel(m)}: +{m.delta}</p>
               <p className="text-sm text-ink-400">{when(m.created_at)} · saldo {m.balance_after}</p>
             </motion.li>
