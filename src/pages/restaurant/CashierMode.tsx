@@ -69,8 +69,8 @@ export default function CashierMode() {
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <p className="font-display text-3xl font-bold tabular-nums">{now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</p>
-            <p className="text-xs text-muted">{now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p>
+            <p className="font-display text-3xl font-bold tabular-nums">{now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: tz })}</p>
+            <p className="text-xs text-muted">{now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: tz })}</p>
           </div>
           <button onClick={toggleFull} className="grid h-12 w-12 place-items-center rounded-xl border border-line bg-surface" aria-label={full ? "Sair da tela cheia" : "Tela cheia"}>
             {full ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
