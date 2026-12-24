@@ -6,6 +6,7 @@ import { challengeError, progressPct, endsText } from "./challenges.ts";
 test("mensagens de erro", () => {
   assert.equal(challengeError("too_many"), "Já existem 3 desafios ativos. Encerre um para criar outro.");
   assert.equal(challengeError("invalid_period"), "O prazo precisa terminar no futuro e durar no máximo 90 dias.");
+  assert.match(challengeError("too_few_days"), /1 visita por dia/);
   assert.equal(challengeError("xyz"), "Não foi possível criar o desafio.");
 });
 

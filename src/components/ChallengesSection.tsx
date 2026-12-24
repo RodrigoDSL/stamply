@@ -54,7 +54,7 @@ export function ChallengesSection() {
     <section className="card mt-6 space-y-5 p-5 sm:p-6" aria-labelledby="ch-title">
       <div>
         <h2 id="ch-title" className="flex items-center gap-2 text-lg font-bold"><Flag className="h-5 w-5 text-brand-500" /> Desafios</h2>
-        <p className="text-sm text-ink-500">Ex.: "3 visitas em janeiro valem 5 selos". Até 3 ativos ao mesmo tempo; cada cliente completa uma vez.</p>
+        <p className="text-sm text-ink-500">Ex.: "3 visitas em janeiro valem 5 selos". Até 3 ativos ao mesmo tempo; cada cliente completa uma vez. Conta 1 visita por dia.</p>
       </div>
 
       {active.length > 0 && (
