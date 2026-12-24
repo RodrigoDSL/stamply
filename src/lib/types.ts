@@ -40,6 +40,8 @@ export interface Restaurant {
   /** meta de selos do mês, mostrada no Início */
   monthly_stamp_goal?: number | null;
   timezone: string;
+  /** visitas por dia que o cartão do cliente aceita (1 a 10) */
+  card_daily_visits?: number;
   is_active: boolean;
   /** Fase B: automações (reativação e aniversário). */
   reactivation_enabled?: boolean;

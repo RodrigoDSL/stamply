@@ -9,7 +9,7 @@ import { TierBadge } from "@/components/TierBadge";
 import { progressText, type MyTier } from "@/lib/tiers";
 import { useAuth } from "@/auth/AuthProvider";
 import { loadStores, availableRewards, type StoreCard } from "@/lib/customerData";
-import { cardGoal } from "@/lib/cardGoal";
+import { cardGoal, stampsText } from "@/lib/cardGoal";
 import { useLoad } from "@/lib/useLoad";
 import { ago, faltam, plural } from "@/lib/format";
 import { errorText, techError } from "@/lib/errors";
@@ -258,7 +258,7 @@ function StampCard({ s, i, tier }: { s: StoreCard; i: number; tier: MyTier | und
               </div>
               <div className="text-right">
                 <p className="font-display text-2xl font-extrabold" style={{ color: s.restaurant.brand_color }}>{bal}</p>
-                <p className="-mt-1 text-xs text-muted">de {need}</p>
+                <p className="-mt-1 text-xs text-muted">{bal > need ? "selos" : `de ${need}`}</p>
               </div>
             </div>
             <div className="mx-5 border-t-2 border-dashed border-line" />
@@ -268,9 +268,9 @@ function StampCard({ s, i, tier }: { s: StoreCard; i: number; tier: MyTier | und
                 {av.length > 0 ? (
                   <span className="flex items-center gap-1.5 text-accent"><Gift className="h-4 w-4" /> {av.length === 1 ? `${av[0].name} liberado` : `${av.length} recompensas liberadas`}</span>
                 ) : nx ? (
-                  <span className="text-muted">{bal} de {need} selos · {faltam(nx.stamps_cost - bal).toLowerCase()} para {nx.name}</span>
+                  <span className="text-muted">{stampsText(bal, need)} · {faltam(nx.stamps_cost - bal).toLowerCase()} para {nx.name}</span>
                 ) : (
-                  <span className="text-muted">{bal} de {need} selos</span>
+                  <span className="text-muted">{stampsText(bal, need)}</span>
                 )}
               </p>
             </div>

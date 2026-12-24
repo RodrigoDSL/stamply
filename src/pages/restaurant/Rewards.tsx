@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useDraft } from "@/lib/useDraft";
 import { AnimatePresence, motion } from "framer-motion";
-import { Gift, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Gift, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/lib/supabase";
@@ -9,7 +9,7 @@ import { loadProgram, loadRewards } from "@/lib/restaurantData";
 import { useLoad } from "@/lib/useLoad";
 import { techError } from "@/lib/errors";
 import { faltam, plural } from "@/lib/format";
-import { cardGoal } from "@/lib/cardGoal";
+import { cardGoal, overCard } from "@/lib/cardGoal";
 import { removeMedia, uploadMedia } from "@/lib/media";
 import type { Program, Reward } from "@/lib/types";
 import { Badge, Button, EmptyState, Field, LoadError, Page, PageHeader, Sheet, Skeleton, Switch } from "@/components/ui";
@@ -123,11 +123,13 @@ export default function Rewards() {
     rewards.reload(true);
   };
 
-  // prévia: a mesma meta que o cliente vê (próximo prêmio; o tamanho da cartela só vale sem recompensa ativa)
+  // prévia: a mesma cartela que o cliente vê no app e na carteira (cardGoal)
   const activeRewards = (rewards.data ?? []).filter((r) => r.is_active);
-  const previewMax = Math.max(1, ...(activeRewards.length ? activeRewards.map((r) => r.stamps_cost) : [p?.stamps_required ?? 1]));
+  const previewMax = Math.max(1, p?.stamps_required ?? 1, ...activeRewards.map((r) => r.stamps_cost));
   const shown = Math.min(preview, previewMax);
   const card = cardGoal(activeRewards, shown, p?.stamps_required);
+  const tooBig = p ? overCard(activeRewards, p.stamps_required) : [];
+  const biggest = Math.max(0, ...tooBig.map((r) => r.stamps_cost));
 
   if (prog.error && !prog.data) {
     return (
@@ -167,7 +169,7 @@ export default function Rewards() {
             <form onSubmit={saveProgram} className="card space-y-4 p-5 sm:p-6">
               <h2 className="text-lg font-bold">Programa de fidelidade</h2>
               <Field label="Nome do programa" htmlFor="pn"><input id="pn" className="input" maxLength={60} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></Field>
-              <Field label="Selos na cartela" htmlFor="ps" hint={activeRewards.length ? "Com recompensas ativas, o cartão do cliente mostra os espaços do próximo prêmio. Este número só vale enquanto não houver recompensa ativa." : "Quantos espaços o cliente vê no cartão enquanto não há recompensa ativa."}>
+              <Field label="Selos na cartela" htmlFor="ps" hint="Quantos espaços o cliente vê no cartão, no app e na carteira do celular.">
                 <input id="ps" type="number" min={1} max={100} className="input" value={p.stamps_required} onChange={(e) => setP({ ...p, stamps_required: Math.round(Number(e.target.value) || 0) })} />
               </Field>
               <Field label="Regras para o cliente" htmlFor="pd"><textarea id="pd" rows={3} className="input py-3" maxLength={400} placeholder="Ex.: 1 selo a cada café. Selos não expiram." value={p.description ?? ""} onChange={(e) => setP({ ...p, description: e.target.value })} /></Field>
@@ -185,10 +187,20 @@ export default function Rewards() {
             </form>
           )}
 
+          {p && tooBig.length > 0 && (
+            <div role="alert" className="flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">
+              <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
+              <p>
+                {tooBig.length === 1 ? <><b>{tooBig[0].name}</b> custa {plural(tooBig[0].stamps_cost, "selo", "selos")}</> : <><b>{tooBig.length} recompensas</b> custam até {biggest} selos</>}
+                , mas a cartela tem só {plural(p.stamps_required, "espaço", "espaços")}. O cliente enche o cartão antes de ganhar o prêmio. Aumente "Selos na cartela" para {biggest} ou diminua o custo.
+              </p>
+            </div>
+          )}
+
           {p && !rewards.loading && (
             <TicketCard
               tone="ink"
-              header={<div className="flex w-full items-center justify-between"><div><p className="text-sm text-white/60">Prévia do cartão</p><p className="font-display text-xl font-bold text-white">{restaurant?.name}</p></div><span className="font-display text-2xl font-bold text-brand-300">{`${shown}/${card.goal}`}</span></div>}
+              header={<div className="flex w-full items-center justify-between"><div><p className="text-sm text-white/60">Prévia do cartão</p><p className="font-display text-xl font-bold text-white">{restaurant?.name}</p></div><span className="font-display text-2xl font-bold text-brand-300">{shown > card.goal ? shown : `${shown}/${card.goal}`}</span></div>}
             >
               <StampGrid total={card.goal} filled={shown} color={restaurant?.brand_color} dark />
               <input type="range" min={0} max={previewMax} value={shown} onChange={(e) => setPreview(Number(e.target.value))}
@@ -241,6 +253,7 @@ export default function Rewards() {
                           <p className="truncate text-sm text-ink-400">{r.description || plural(r.stamps_cost, "selo", "selos")}</p>
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {r.is_active ? <Badge tone="ok">Ativa</Badge> : <Badge>Pausada</Badge>}
+                            {tooBig.includes(r) && <Badge tone="warn">Maior que a cartela</Badge>}
                             {r.stock !== null && <Badge tone={r.stock === 0 ? "error" : "neutral"}>{r.stock === 0 ? "Esgotada" : `${r.stock} em estoque`}</Badge>}
                             {r.daily_limit != null && <Badge>Até {r.daily_limit}/dia</Badge>}
                             {r.customer_daily_limit != null && <Badge>{r.customer_daily_limit === 1 ? "1 por cliente/dia" : `${r.customer_daily_limit} por cliente/dia`}</Badge>}

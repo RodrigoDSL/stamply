@@ -11,27 +11,26 @@ export function classId(issuer: string, storeId: string): string {
   return `${issuer}.loja-${safe(storeId)}`;
 }
 
-// Mesma regra da tela de selo (scanGoal): próximo prêmio, senão o maior já liberado, senão a cartela.
-export function walletGoal(balance: number, rewards: { stamps_cost: number }[], stampsRequired: number): number {
-  const costs = rewards.map((r) => r.stamps_cost).filter((c) => c > 0);
-  const next = costs.filter((c) => c > balance);
-  if (next.length) return Math.min(...next);
-  if (costs.length) return Math.max(...costs);
-  return stampsRequired > 0 ? stampsRequired : 10;
-}
+// Uma regra só (igual a src/lib/cardGoal.ts): o tamanho da cartela configurado em Recompensas.
+export const walletGoal = (stampsRequired: number | null | undefined): number =>
+  stampsRequired && stampsRequired > 0 ? stampsRequired : 10;
+
+/** "3 de 10 selos"; com mais selos que espaços, só o saldo. */
+export const stampsText = (balance: number, goal: number): string =>
+  balance > goal ? `${balance} selos` : `${balance} de ${goal} selos`;
 
 export function buildLoyaltyObject(p: {
   issuer: string; customerId: string; store: WalletStore; balance: number; goal: number;
-  nextRewardName: string | null; appUrl: string; cardCode?: string | null;
+  nextRewardName: string | null; card: { token: string; short_code: string };
 }) {
   return {
     id: objectId(p.issuer, p.customerId, p.store.id),
     classId: classId(p.issuer, p.store.id),
     state: "ACTIVE",
-    loyaltyPoints: { label: "Selos", balance: { string: `${p.balance} de ${p.goal} selos` } },
+    loyaltyPoints: { label: "Selos", balance: { string: stampsText(p.balance, p.goal) } },
     textModulesData: [{ id: "premio", header: "Próximo prêmio", body: p.nextRewardName ?? "Sem prêmio ativo" }],
-    // ?cartao=: código aleatório do cartão (wallet_passes.card_code), lido pelo caixa em "Validar resgate"
-    barcode: { type: "QR_CODE", value: `${p.appUrl}/app/loja/${p.store.slug}${p.cardCode ? `?cartao=${encodeURIComponent(p.cardCode)}` : ""}` },
+    // o QR leva só o código aleatório do cartão (customer_cards.token); embaixo, o código curto para digitar
+    barcode: { type: "QR_CODE", value: p.card.token, alternateText: p.card.short_code },
   };
 }
 
@@ -57,17 +56,21 @@ export function saveJwtClaims(saEmail: string, origin: string, cls: object, obj:
 export type WalletInput =
   | { action: "save" | "sync"; restaurantId: string }
   | { action: "sync_card"; restaurantId: string; cardCode: string }
+  | { action: "resync_all"; apply: boolean }
   | { error: string };
 
 /** Código do cartão a partir da URL do QR (…?cartao=<código>) ou do código puro. */
 export function cardCodeOf(text: unknown): string | null {
   if (typeof text !== "string") return null;
   const t = text.trim();
-  return t.match(/[?&]cartao=([A-Za-z0-9]+)/)?.[1] ?? (/^[A-Za-z0-9]{1,64}$/.test(t) ? t : null);
+  const typed = t.replace(/[\s-]/g, "");
+  return t.match(/[?&]cartao=([A-Za-z0-9]+)/)?.[1] ?? (/^[A-Za-z0-9]{1,64}$/.test(typed) ? typed : null);
 }
 
 export function parseWalletInput(b: unknown): WalletInput {
   const o = (b && typeof b === "object" ? b : {}) as Record<string, unknown>;
+  // só lista, a não ser que venha apply: true
+  if (o.action === "resync_all") return { action: "resync_all", apply: o.apply === true };
   if (o.action !== "save" && o.action !== "sync" && o.action !== "sync_card") return { error: "action inválida" };
   const id = typeof o.restaurant_id === "string" ? o.restaurant_id.trim().slice(0, 64) : "";
   if (!id) return { error: "Informe restaurant_id." };

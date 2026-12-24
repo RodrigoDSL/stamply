@@ -10,7 +10,7 @@ import { RewardDetails } from "@/components/RewardDetails";
 import { rewardStatus } from "@/lib/rewardStatus";
 import { ReferFriend } from "@/components/ReferFriend";
 import { motion } from "framer-motion";
-import { ArrowLeft, Clock, Heart, Navigation, Share2, Gift, Instagram, Lock, MapPin, Phone, Sparkles, Ticket as TicketIcon, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, Clock, Heart, Navigation, Share2, Gift, Instagram, Lock, MapPin, Phone, QrCode, Sparkles, Ticket as TicketIcon, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { useFavorites } from "@/lib/favorites";
@@ -18,7 +18,7 @@ import { directionsUrl, storeShareUrl } from "@/lib/storeLinks";
 import { loadStore, loadStoreMenu } from "@/lib/customerData";
 import { cardGoal } from "@/lib/cardGoal";
 import { rpc } from "@/lib/supabase";
-import { GoogleWalletButton } from "@/components/GoogleWalletButton";
+import { StoreCardSheet } from "@/components/StoreCardSheet";
 import { errorText, techError } from "@/lib/errors";
 import { useLoad } from "@/lib/useLoad";
 import { brl, faltam, plural } from "@/lib/format";
@@ -44,7 +44,7 @@ export default function StorePage() {
   const { user } = useAuth();
   const fav = useFavorites(user?.id);
   const nav = useNavigate();
-  const { data, loading } = useLoad(() => loadStore(user!.id, slug), [user?.id, slug]);
+  const { data, loading, reload } = useLoad(() => loadStore(user!.id, slug), [user?.id, slug]);
   const tiers = useLoad(() => rpc<MyTier[]>("my_tiers").catch(() => [] as MyTier[]), [user?.id]);
   const menu = useLoad(() => (data ? loadStoreMenu(data.restaurant.id) : Promise.resolve([])), [data?.restaurant.id]);
   const limits = useLoad(
@@ -64,6 +64,7 @@ export default function StorePage() {
   const openDetails = (id: string) => setParams((p) => { p.set("recompensa", id); return p; });
   const closeDetails = () => (window.history.state?.idx > 0 ? nav(-1) : setParams((p) => { p.delete("recompensa"); return p; }, { replace: true }));
   const [busy, setBusy] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
 
   if (loading && !data)
     return (
@@ -82,7 +83,7 @@ export default function StorePage() {
 
   const { restaurant: r, program, rewards, balance } = data;
   const bal = balance?.balance ?? 0;
-  // meta única para "N / meta", grade e "Faltam X" (cardGoal)
+  // cartela = tamanho configurado pela loja; "Faltam X" = próximo prêmio (cardGoal)
   const { goal: need, next: nx, missing, allUnlocked } = cardGoal(rewards, bal, program?.stamps_required);
   // cartão: prêmio já liberado = 0; senão quanto falta para o próximo
   const order = sectionOrder({ ...miss, card: program ? (allUnlocked || rewards.some((x) => x.stamps_cost <= bal) ? 0 : missing) : null });
@@ -149,7 +150,7 @@ export default function StorePage() {
               const t = tiers.data?.find((x) => x.restaurant_id === r.id && x.enabled);
               return t ? <div className="mt-3"><TierProgress t={t} /></div> : null;
             })()}
-            {user && <div className="mt-4"><GoogleWalletButton restaurantId={r.id} /></div>}
+            {user && program && <Button className="mt-4 w-full" icon={<QrCode className="h-5 w-5" />} onClick={() => setCardOpen(true)}>Mostrar meu cartão</Button>}
           </div>
         </div>
 
@@ -168,7 +169,7 @@ export default function StorePage() {
                 <div className="flex w-full items-center justify-between gap-3">
                   <div>
                     <p className="text-sm text-white/70">Seus selos</p>
-                    <p className="font-display text-3xl font-extrabold text-white">{bal}<span className="text-lg text-white/60"> / {need}</span></p>
+                    <p className="font-display text-3xl font-extrabold text-white">{bal}<span className="text-lg text-white/60">{bal > need ? " selos" : ` / ${need}`}</span></p>
                   </div>
                   <div className="text-right text-sm text-white/80">
                     {nx ? <>{missing === 1 ? "Falta" : "Faltam"} <b className="text-brand-300">{plural(missing, "selo", "selos")}</b><br />para {nx.name}</> : allUnlocked ? <b className="text-brand-300">Tudo liberado!</b> : null}
@@ -290,6 +291,9 @@ export default function StorePage() {
           </section>
         )}
       </div>
+
+      {/* ao fechar, busca o saldo: o caixa pode ter dado selos ou entregue um prêmio */}
+      <StoreCardSheet open={cardOpen} onClose={() => { setCardOpen(false); reload(true); }} restaurantId={r.id} storeName={r.name} />
 
       <RewardDetails
         reward={pick ? null : rewards.find((x) => x.id === detailId) ?? null}

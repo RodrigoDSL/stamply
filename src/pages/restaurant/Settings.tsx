@@ -135,6 +135,7 @@ export default function Settings() {
     if (cepDigits && cepDigits.length !== 8) return toast.error("O CEP precisa ter 8 dígitos.");
     const google = r.google_review_url?.trim() || null;
     if (google && !/^https:\/\/\S+$/.test(google)) return toast.error("O link do Google precisa começar com https://");
+    if (r.card_daily_visits !== undefined && !(r.card_daily_visits >= 1 && r.card_daily_visits <= 10)) return toast.error("As visitas por dia pelo cartão vão de 1 a 10.");
     setBusy(true);
     const loc = await locate();
     const saved = {
@@ -145,7 +146,9 @@ export default function Settings() {
       // o texto livre vira rótulo gerado a partir da estrutura; sem estrutura, mantém o texto antigo
       opening_hours: r.opening_schedule ? scheduleLabel(r.opening_schedule) || null : r.opening_hours?.trim() || null,
       google_review_url: google,
-      timezone: r.timezone, is_active: r.is_active
+      timezone: r.timezone, is_active: r.is_active,
+      // só envia se o banco já tem a coluna (veio na leitura)
+      ...(r.card_daily_visits !== undefined ? { card_daily_visits: r.card_daily_visits } : {})
     };
     const { error } = await supabase.from("restaurants").update(saved).eq("id", r.id);
     setBusy(false);
@@ -337,6 +340,18 @@ export default function Settings() {
               <Button type="button" variant="soft" aria-label="Copiar link" onClick={() => navigator.clipboard.writeText(publicLink).then(() => toast.success("Link copiado."), () => toast.error("Não foi possível copiar."))}><Copy className="h-5 w-5" /></Button>
             </div>
           </section>
+
+          {r.card_daily_visits !== undefined && (
+            <section className="card p-5 sm:p-6">
+              <h2 className="text-lg font-bold">Cartão do cliente</h2>
+              <Field label="Visitas por dia pelo cartão" htmlFor="scv" hint="Quantas vezes por dia o mesmo cliente ganha selos com o QR do cartão. Protege contra print compartilhado. O QR de venda não entra na conta.">
+                <select id="scv" className="input" value={r.card_daily_visits} onChange={(e) => set("card_daily_visits", Number(e.target.value))}>
+                  {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n === 1 ? "1 visita (recomendado)" : `${n} visitas`}</option>)}
+                </select>
+              </Field>
+              <p className="mt-2 text-sm text-ink-400">Vale depois de tocar em salvar os dados da loja.</p>
+            </section>
+          )}
 
           <section className="card p-5 sm:p-6">
             <h2 className="text-lg font-bold">Endereço dos QR Codes</h2>

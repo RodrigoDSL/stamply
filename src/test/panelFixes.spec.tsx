@@ -69,15 +69,27 @@ describe("Horário de funcionamento", () => {
 });
 
 describe("Recompensas", () => {
-  it("a prévia segue o próximo prêmio, não o tamanho antigo da cartela", async () => {
+  it("a prévia usa a cartela configurada, como no app, e o próximo prêmio só no texto", async () => {
     show(<Rewards />);
     const slider = await screen.findByLabelText("Simular selos");
     expect(slider.getAttribute("max")).toBe("10");
     fireEvent.change(slider, { target: { value: "3" } });
-    expect(screen.getByText("3/5")).toBeTruthy();
+    expect(screen.getByText("3/3")).toBeTruthy();
     expect(screen.getByText("Faltam 2 selos para Café grátis")).toBeTruthy();
     fireEvent.change(slider, { target: { value: "7" } });
-    expect(screen.getByText("7/10")).toBeTruthy();
+    expect(screen.getByText("7")).toBeTruthy(); // mais selos que espaços: só o saldo
+    expect(screen.getByText("Faltam 3 selos para Bolo")).toBeTruthy();
+  });
+
+  it("prêmio maior que a cartela mostra aviso, que some ao aumentar a cartela", async () => {
+    show(<Rewards />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("2 recompensas custam até 10 selos, mas a cartela tem só 3 espaços");
+    expect(screen.getAllByText("Maior que a cartela")).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText("Selos na cartela"), { target: { value: "5" } });
+    expect(screen.getByRole("alert").textContent).toContain("Bolo custa 10 selos, mas a cartela tem só 5 espaços");
+    fireEvent.change(screen.getByLabelText("Selos na cartela"), { target: { value: "10" } });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("excluir pede confirmação", async () => {

@@ -22,11 +22,18 @@ const REDEEM: Record<string, ErrorView> = {
   customer_daily_limit: { title: "Cliente já resgatou hoje", text: "Este cliente atingiu o limite diário desta recompensa. Nada foi descontado.", tone: "warn" },
   not_restaurant: { title: "Sem permissão", text: "Só a conta do restaurante pode validar resgates.", tone: "error" },
   // QR do cartão da carteira
-  other_store: { title: "Este QR é de outra loja", text: "O cartão lido é de outra loja do Stamply. Peça o cartão desta loja.", tone: "error" },
+  other_store: { title: "Código de outra loja", text: "Este cartão ou resgate é de outra loja do Stamply. Peça o cartão desta loja.", tone: "error" },
+  bad_code: { title: "Código incompleto", text: "O código do cartão tem 7 letras e números, e o do resgate tem 6. Confira na tela do cliente.", tone: "warn" },
+  code_not_found: { title: "Código não encontrado", text: "Nenhum cartão, resgate ou vale tem este código. Confira as letras e os números na tela do cliente.", tone: "error" },
+  card_replaced: { title: "Este código foi trocado", text: "O cliente gerou um código novo e este não vale mais. Peça para abrir o cartão no app.", tone: "warn" },
+  invalid_card_stamps: { title: "Quantidade inválida", text: "Pelo cartão, dê de 1 a 10 selos por visita.", tone: "error" },
+  self_card: { title: "Este cartão é seu", text: "Ninguém pode confirmar o próprio resgate. Peça a outra pessoa da equipe.", tone: "error" },
+  reward_paused: { title: "Recompensa pausada", text: "Esta recompensa não está disponível agora. Nada foi descontado.", tone: "warn" },
+  no_program: { title: "Programa pausado", text: "Ative o programa de fidelidade em Recompensas para dar selos.", tone: "warn" },
   unknown_qr: { title: "QR não reconhecido", text: "Leia o QR de resgate do app do cliente ou o QR do cartão na carteira do celular.", tone: "error" },
-  card_not_found: { title: "Cartão não reconhecido", text: "Este cartão não está cadastrado. Peça ao cliente para adicionar o cartão de novo pelo app.", tone: "error" },
+  card_not_found: { title: "Cartão não reconhecido", text: "Este cartão não existe no Stamply. Peça ao cliente para abrir o cartão pelo app.", tone: "error" },
   old_card: { title: "Cartão desatualizado", text: "Este cartão foi salvo antes da leitura no caixa. Peça ao cliente para tocar em \"Adicionar ao Google Wallet\" de novo no app.", tone: "warn" },
-  card_daily_limit: { title: "Selo pelo cartão já dado hoje", text: "Cada cliente recebe 1 selo pelo cartão por dia. Para mais selos, use o QR de venda.", tone: "warn" }
+  card_daily_limit: { title: "Limite do cartão atingido hoje", text: "Este cliente já ganhou os selos do dia pelo cartão. Para mais selos, use o QR de venda.", tone: "warn" }
 };
 
 const GENERIC: Record<string, string> = {
@@ -44,6 +51,7 @@ const GENERIC: Record<string, string> = {
   not_found: "Não encontrado.",
   already_used: "Já foi feito antes.",
   expired: "Este vale venceu.",
+  rotate_limit: "Você já trocou o código 5 vezes hoje. Tente de novo amanhã.",
   campaign_invalid: "Esta cartela de campanha não está ativa nesta loja.",
   campaign_not_today: "Esta cartela de campanha não vale hoje (fora dos dias ou do período).",
   campaign_min_amount: "Informe o valor da venda: a cartela de campanha só vale acima do valor mínimo."

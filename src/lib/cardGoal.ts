@@ -1,27 +1,24 @@
 /**
- * Meta do cartão de selos: UMA fonte para "N / meta", o tamanho da grade e o "Faltam X selos".
- * - Próxima recompensa ainda não alcançada (a mais barata acima do saldo).
- * - Tudo liberado: a recompensa mais cara (grade cheia).
- * - Sem recompensas: tamanho da cartela do programa (ou 10).
+ * Cartela de selos: UMA regra para o app, a carteira do celular e o painel.
+ * - goal = "Selos na cartela" configurado em Recompensas (ou 10). Nunca muda com o prêmio.
+ * - next/missing = próximo prêmio ainda não alcançado, para o texto "Faltam X selos".
+ * A carteira usa a mesma conta em supabase/functions/_shared/walletRules.ts (walletGoal, stampsText).
  * Puro, testado com node --test.
  */
 type Rw = { name: string; stamps_cost: number };
 
+export const cardSize = (programSize?: number | null) => (programSize && programSize > 0 ? programSize : 10);
+
 export function cardGoal<R extends Rw>(rewards: R[], balance: number, programSize?: number | null) {
   const sorted = [...rewards].sort((a, b) => a.stamps_cost - b.stamps_cost);
   const next = sorted.find((r) => r.stamps_cost > balance) ?? null;
-  const top = sorted[sorted.length - 1] ?? null;
-  const goal = next?.stamps_cost ?? top?.stamps_cost ?? (programSize && programSize > 0 ? programSize : 10);
-  return { goal, next, missing: next ? next.stamps_cost - balance : 0, allUnlocked: !next && !!top };
+  return { goal: cardSize(programSize), next, missing: next ? next.stamps_cost - balance : 0, allUnlocked: !next && sorted.length > 0 };
 }
 
-/**
- * Mesma regra de cardGoal para a tela de "selo recebido", que só tem a resposta do servidor
- * (saldo, quanto falta para a próxima e as liberadas), sem a lista completa de recompensas.
- */
-export function scanGoal(r: { balance: number; stamps_required: number; next_reward: { missing: number } | null; unlocked_rewards: { stamps_cost: number }[] }) {
-  if (r.next_reward) return r.balance + r.next_reward.missing;
-  const top = Math.max(0, ...r.unlocked_rewards.map((x) => x.stamps_cost));
-  if (top > 0) return top;
-  return r.stamps_required > 0 ? r.stamps_required : 10;
-}
+/** "3 de 10 selos"; com mais selos que espaços na cartela, só o saldo. */
+export const stampsText = (balance: number, goal: number) =>
+  balance > goal ? `${balance} selos` : `${balance} de ${goal} selos`;
+
+/** Prêmios que custam mais do que cabe na cartela (aviso em Recompensas). */
+export const overCard = <R extends Rw>(rewards: R[], programSize?: number | null) =>
+  rewards.filter((r) => r.stamps_cost > cardSize(programSize));

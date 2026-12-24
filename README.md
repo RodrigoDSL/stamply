@@ -161,7 +161,13 @@ Atraso: 7 dias de carência com aviso; depois o painel não gera QR novo, não e
 
 ### 2.4 Cartão no Google Wallet
 
-O cliente salva o cartão no celular e o caixa lê o QR dele em "Validar resgate" (saldo, resgates abertos e 1 selo por dia).
+O cliente salva o cartão no celular e o caixa lê o QR dele em "Validar resgate". O QR (no app e na carteira) leva só um código aleatório de `customer_cards`, um por cliente e loja; embaixo dele fica o código curto de 7 caracteres.
+- **Leitura**: `scan_counter_code` mostra nome, saldo, nível e prêmios, e nunca desconta. Dar selos (`give_stamp_from_card`, 1 a 10 por visita) e resgatar (`redeem_from_card`) exigem o clique de confirmação.
+- **Limite**: visitas por dia pelo cartão em Configurações → Cartão do cliente (padrão 1, `restaurants.card_daily_visits`).
+- **Registro**: toda leitura vai para `card_reads` e aparece em Segurança → Leituras do cartão.
+- **Código vazado**: o cliente toca em "Trocar código" no app; o antigo deixa de valer e o passe é atualizado.
+- **Passes já emitidos**: um administrador da plataforma chama `wallet-google` com `{"action":"resync_all"}` (só conta) e depois com `"apply": true` (troca o QR de todos).
+
 Passo a passo em `docs/superpowers/progress/2026-12-08-configurar-wallet-email.md`. Resumo:
 1. Segredos `GOOGLE_WALLET_ISSUER_ID` e `GOOGLE_WALLET_SA_JSON` nas funções do Supabase. A chave JSON nunca entra no projeto.
 2. `supabase db push` e `supabase functions deploy wallet-google`.

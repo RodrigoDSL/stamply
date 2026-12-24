@@ -21,8 +21,8 @@ export function StampGrid({
   dark?: boolean;
   size?: "sm" | "md";
 }) {
-  const shown = Math.min(Math.max(total, 1), 20);
-  const cols = shown <= 5 ? shown : shown <= 8 ? 4 : 5;
+  const shown = Math.min(Math.max(total, 1), 100);
+  const cols = shown <= 5 ? shown : shown <= 8 ? 4 : shown <= 20 ? 5 : 10;
   const f = Math.min(filled, shown);
   return (
     <div className={cn("grid", size === "sm" ? "gap-1.5" : "gap-2.5 sm:gap-3")} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
