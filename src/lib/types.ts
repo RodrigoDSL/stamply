@@ -106,7 +106,7 @@ export interface Balance {
   last_visit_at: string | null;
 }
 
-export type MovementKind = "earn" | "redeem" | "adjust" | "birthday";
+export type MovementKind = "earn" | "redeem" | "adjust" | "birthday" | "referral" | "tier" | "challenge";
 
 export interface Movement {
   id: string;

@@ -2,16 +2,19 @@ import { useMemo, useState } from "react";
 import { useDraft } from "@/lib/useDraft";
 import { Link } from "react-router-dom";
 import { returnPanel, segmentOf, SEGMENT_ORDER, SEGMENTS, type Segment } from "@/lib/segments";
-import { Download, Gift, Mail, Phone, Search, Star, Users } from "lucide-react";
-import { rpc, supabase } from "@/lib/supabase";
+import { Clock, Download, Gift, Mail, Phone, Search, Star, Users } from "lucide-react";
+import { rpcAll, supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { downloadCsv } from "@/lib/csv";
-import { ago, num, shortDate, when } from "@/lib/format";
+import { ago, num, plural, shortDate, when } from "@/lib/format";
+import { whatsappLink } from "@/lib/insights";
+import { isGain, movementLabel } from "@/lib/movement";
+import { dayIn } from "@/lib/storeTime";
 import type { CustomerRow, Movement } from "@/lib/types";
 import { useAuth } from "@/auth/AuthProvider";
 import { TierBadge } from "@/components/TierBadge";
 import { TIER_LABEL, TIERS_DESC, type Tier } from "@/lib/tiers";
-import { Badge, Button, EmptyState, Page, PageHeader, Sheet, Skeleton } from "@/components/ui";
+import { Badge, Button, EmptyState, LoadError, Page, PageHeader, Sheet, Skeleton } from "@/components/ui";
 
 type Sort = "recent" | "stamps" | "visits" | "name";
 
@@ -23,7 +26,7 @@ export default function Customers() {
   const [seg, setSeg] = useState<Segment | "">("");
   const tiersOn = Boolean(restaurant?.tiers_enabled);
   const [open, setOpen] = useState<CustomerRow | null>(null);
-  const { data, loading } = useLoad(() => rpc<CustomerRow[]>("restaurant_customers"), []);
+  const { data, loading, error, reload } = useLoad(() => rpcAll<CustomerRow>("restaurant_customers", {}, "customer_id"), []);
   const now = useMemo(() => new Date(), [data]);
   const panel = useMemo(() => returnPanel(data ?? [], now), [data, now]);
 
@@ -43,7 +46,7 @@ export default function Customers() {
 
   const exportCsv = () =>
     downloadCsv(
-      `clientes-${restaurant?.slug ?? "stamply"}-${new Date().toISOString().slice(0, 10)}.csv`,
+      `clientes-${restaurant?.slug ?? "stamply"}-${dayIn(new Date(), restaurant?.timezone || "America/Sao_Paulo")}.csv`,
       ["Nome", "Grupo", "E-mail", "Celular", "Aceita ofertas", "Saldo de selos", "Selos ganhos", "Selos usados", "Visitas", "Resgates", "Primeira visita", "Última visita"],
       list.map((c) => [c.full_name, SEGMENTS[segmentOf(c, now)].label, c.email, c.phone, c.marketing_opt_in ? "Sim" : "Não", c.balance, c.lifetime_earned, c.lifetime_spent, c.visits, c.redemptions, shortDate(c.first_visit_at), shortDate(c.last_visit_at)])
     );
@@ -52,7 +55,7 @@ export default function Customers() {
     <Page>
       <PageHeader
         title="Clientes"
-        subtitle={data ? `${num(data.length)} clientes no seu programa` : undefined}
+        subtitle={data ? `${plural(data.length, "cliente", "clientes")} no seu programa` : undefined}
         actions={<Button variant="outline" icon={<Download className="h-5 w-5" />} onClick={exportCsv} disabled={!list.length}>Exportar CSV</Button>}
       />
 
@@ -62,7 +65,7 @@ export default function Customers() {
             <div className="card p-4">
               <p className="text-sm text-ink-400">Taxa de retorno</p>
               <p className="font-display text-3xl font-bold">{panel.returnRate}%</p>
-              <p className="text-xs text-ink-400">clientes que voltaram pelo menos uma vez</p>
+              <p className="text-xs text-ink-400">clientes que voltaram em outro dia</p>
             </div>
             <div className="card p-4">
               <p className="text-sm text-ink-400">Voltaram nos últimos 30 dias</p>
@@ -135,8 +138,17 @@ export default function Customers() {
               </tbody>
             </table>
           </div>
+        ) : error && !data ? (
+          <div className="p-5"><LoadError onRetry={() => reload()} /></div>
         ) : list.length === 0 ? (
-          <div className="p-5"><EmptyState icon={<Users />} title={q ? "Nenhum cliente encontrado" : "Nenhum cliente ainda"} text="Clientes aparecem aqui depois de escanear o primeiro QR de venda." /></div>
+          <div className="p-5">
+            {data?.length ? (
+              <EmptyState icon={<Users />} title="Nenhum cliente encontrado" text="Ninguém combina com a busca e os filtros escolhidos."
+                action={<Button variant="soft" onClick={() => { setQ(""); setSeg(""); setTier(""); }}>Limpar busca e filtros</Button>} />
+            ) : (
+              <EmptyState icon={<Users />} title="Nenhum cliente ainda" text="Clientes aparecem aqui depois de escanear o primeiro QR de venda." />
+            )}
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-sm">
@@ -172,7 +184,8 @@ export default function Customers() {
 }
 
 function CustomerDetail({ c, restaurantId }: { c: CustomerRow; restaurantId: string }) {
-  const { data, loading } = useLoad(async () => {
+  const wa = whatsappLink(c.phone, "");
+  const { data, loading, error, reload } = useLoad(async () => {
     const { data, error } = await supabase.from("stamp_movements").select("*").eq("customer_id", c.customer_id).eq("restaurant_id", restaurantId).order("created_at", { ascending: false }).limit(200);
     if (error) throw error;
     return (data ?? []) as Movement[];
@@ -195,7 +208,7 @@ function CustomerDetail({ c, restaurantId }: { c: CustomerRow; restaurantId: str
       </div>
       {(c.email || c.phone) && (
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
-          {c.phone && <a className="chip bg-ink-100 py-2 text-ink-700" href={`https://wa.me/55${c.phone.replace(/\D/g, "").replace(/^55/, "")}`} target="_blank" rel="noreferrer"><Phone className="h-4 w-4" /> {c.phone}</a>}
+          {wa && <a className="chip bg-ink-100 py-2 text-ink-700" href={wa} target="_blank" rel="noreferrer"><Phone className="h-4 w-4" /> {c.phone}</a>}
           {c.email && <a className="chip bg-ink-100 py-2 text-ink-700" href={`mailto:${c.email}`}><Mail className="h-4 w-4" /> {c.email}</a>}
         </div>
       )}
@@ -211,14 +224,16 @@ function CustomerDetail({ c, restaurantId }: { c: CustomerRow; restaurantId: str
             </li>
           ))}
         </ul>
+      ) : error ? (
+        <div className="mt-2"><LoadError onRetry={() => reload()} /></div>
       ) : (
         <ul className="mt-2 divide-y divide-dashed divide-ink-100">
           {(data ?? []).map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <span className={`grid h-9 w-9 place-items-center rounded-xl ${m.kind !== "redeem" ? "bg-brand-50 text-brand-600" : "bg-ink-800 text-white"}`}>
-                {m.kind !== "redeem" ? <Star className="h-4 w-4" fill="currentColor" /> : <Gift className="h-4 w-4" />}
+              <span className={`grid h-9 w-9 place-items-center rounded-xl ${isGain(m) ? "bg-brand-50 text-brand-600" : m.kind === "redeem" ? "bg-ink-800 text-white" : "bg-ink-100 text-ink-500"}`}>
+                {m.kind === "redeem" ? <Gift className="h-4 w-4" /> : isGain(m) ? <Star className="h-4 w-4" fill="currentColor" /> : <Clock className="h-4 w-4" />}
               </span>
-              <span className="flex-1 text-sm">{m.kind === "birthday" ? "Aniversário" : m.kind === "redeem" ? "Resgate" : "Selos ganhos"} · {when(m.created_at)}</span>
+              <span className="flex-1 text-sm">{movementLabel(m)} · {when(m.created_at)}</span>
               <span className={`font-display font-bold ${m.delta > 0 ? "text-brand-600" : "text-ink-500"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
               <span className="w-16 text-right text-xs text-ink-400">saldo {m.balance_after}</span>
             </li>

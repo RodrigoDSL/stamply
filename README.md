@@ -20,6 +20,8 @@ Stack: React 18 + TypeScript + Vite + Tailwind + Framer Motion, com Supabase (Po
 **Painel da plataforma** (`/admin`): receita mensal, lojas, clientes, selos e uma tabela de lojas com cobrança (pagante, teste, vencida) e saúde ("parada" = 14+ dias sem selo). Só abre para quem está em `platform_admins`. Para se incluir, no SQL Editor do Supabase:
 `insert into public.platform_admins (user_id) select id from auth.users where email = 'seu@email';`
 
+**O que é uma visita nos números do painel**: 1 por cliente por dia, no fuso da loja. Duas compras no mesmo dia são uma visita, e só voltar em outro dia conta como retorno (Início, Clientes, Relatórios, Clientes em risco, campanhas e API). Níveis e desafios continuam contando por compra.
+
 **Selos com validade** (Recompensas → Validade dos selos): nunca vencem (padrão) ou vencem após N meses sem visita. A rodada diária (`daily-jobs` → `expire_stamps`) avisa o cliente 7 dias antes e zera o saldo vencido, registrando no histórico.
 
 **Meta do mês** (Início): o dono define quantos selos quer dar no mês e vê a barra de progresso com o ritmo esperado.

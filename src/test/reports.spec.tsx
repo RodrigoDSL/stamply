@@ -30,10 +30,10 @@ describe("Relatórios", () => {
   it("mostra os totais, a recompensa e a campanha do período", async () => {
     render(<Reports />);
     expect(await screen.findByText("Promo de inverno")).toBeTruthy();
-    expect(screen.getByText(/1 de aniversário/)).toBeTruthy();
-    expect(screen.getByText(/0 novos · 1 voltaram/)).toBeTruthy();
+    expect(screen.getByText(/1 de bônus/)).toBeTruthy();
+    expect(screen.getByText(/0 novos · 1 voltou/)).toBeTruthy();
     expect(screen.getByText(/9 e-mails, 3 falharam/)).toBeTruthy();
-    expect(m.load).toHaveBeenCalledWith("r1", expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+    expect(m.load).toHaveBeenCalledWith("r1", expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), "America/Sao_Paulo");
   });
 
   it("trocar para 7 dias busca outro período", async () => {

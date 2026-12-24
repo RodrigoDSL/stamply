@@ -8,23 +8,15 @@ import { loadMenu } from "@/lib/restaurantData";
 import { useLoad } from "@/lib/useLoad";
 import { techError } from "@/lib/errors";
 import { brl } from "@/lib/format";
+import { parseMoney } from "@/lib/money";
 import { removeMedia, uploadMedia } from "@/lib/media";
 import type { MenuItem } from "@/lib/types";
-import { Badge, Button, EmptyState, Field, Page, PageHeader, Sheet, Skeleton, Switch } from "@/components/ui";
+import { Badge, Button, EmptyState, Field, LoadError, Page, PageHeader, Sheet, Skeleton, Switch } from "@/components/ui";
 import { Photo } from "@/components/Photo";
 
 // price fica como texto no formulário para aceitar "12,90"; savedImage é a foto gravada no banco
 type Draft = { id?: string; name: string; description: string; price: string; active: boolean; image_url: string | null; savedImage: string | null };
 const empty: Draft = { name: "", description: "", price: "", active: true, image_url: null, savedImage: null };
-
-/** "12,90", "12.90" ou "R$ 1.234,50" → número; null se inválido. */
-function parsePrice(v: string): number | null {
-  let t = v.replace(/[R$\s]/g, "");
-  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
-  const n = Number(t);
-  return n <= 100000 ? n : null;
-}
 
 export default function Menu() {
   const { restaurant } = useAuth();
@@ -72,7 +64,7 @@ export default function Menu() {
     e.preventDefault();
     if (!draft) return;
     if (draft.name.trim().length < 2) return toast.error("Dê um nome ao item.");
-    const price = parsePrice(draft.price);
+    const price = parseMoney(draft.price);
     if (price === null) return toast.error("Informe um preço válido, por exemplo 12,90.");
     const body = { name: draft.name.trim(), description: draft.description.trim() || null, price, active: draft.active, image_url: draft.image_url };
     setSaving(true);
@@ -110,6 +102,8 @@ export default function Menu() {
 
       {items.loading && !items.data ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-64" />)}</div>
+      ) : items.error && !items.data ? (
+        <LoadError onRetry={() => items.reload()} />
       ) : list.length === 0 ? (
         <EmptyState icon={<UtensilsCrossed />} title="Cardápio vazio" text="Cadastre o primeiro item, com foto e preço."
           action={<Button onClick={() => setDraft({ ...empty })} icon={<Plus className="h-5 w-5" />}>Adicionar item</Button>} />
@@ -164,7 +158,7 @@ export default function Menu() {
             <div className="flex gap-3 pt-2">
               {draft.id && (
                 <Button type="button" variant="ghost" className="text-red-600 hover:bg-red-50" icon={<Trash2 className="h-4 w-4" />}
-                  onClick={() => { const m = list.find((x) => x.id === draft.id); if (m) { remove(m); closeSheet(); } }}>Excluir</Button>
+                  onClick={() => { const m = list.find((x) => x.id === draft.id); if (m && window.confirm(`Excluir "${m.name}" do cardápio? Para só esconder, use Pausar.`)) { remove(m); closeSheet(); } }}>Excluir</Button>
               )}
               <Button type="submit" className="flex-1" loading={saving} disabled={uploading}>{draft.id ? "Salvar" : "Adicionar item"}</Button>
             </div>

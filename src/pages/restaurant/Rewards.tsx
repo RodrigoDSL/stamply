@@ -8,10 +8,11 @@ import { supabase } from "@/lib/supabase";
 import { loadProgram, loadRewards } from "@/lib/restaurantData";
 import { useLoad } from "@/lib/useLoad";
 import { techError } from "@/lib/errors";
-import { plural } from "@/lib/format";
+import { faltam, plural } from "@/lib/format";
+import { cardGoal } from "@/lib/cardGoal";
 import { removeMedia, uploadMedia } from "@/lib/media";
 import type { Program, Reward } from "@/lib/types";
-import { Badge, Button, EmptyState, Field, Page, PageHeader, Sheet, Skeleton, Switch } from "@/components/ui";
+import { Badge, Button, EmptyState, Field, LoadError, Page, PageHeader, Sheet, Skeleton, Switch } from "@/components/ui";
 import { StampGrid } from "@/components/StampGrid";
 import { TicketCard } from "@/components/Ticket";
 import { Photo } from "@/components/Photo";
@@ -30,7 +31,7 @@ export default function Rewards() {
   // rascunho da recompensa aberta sobrevive a trocar de aba ou recarregar; sai ao salvar ou fechar
   const [draft, setDraft] = useDraft<Draft | null>("recompensa", null);
   const [savingR, setSavingR] = useState(false);
-  const [preview, setPreview] = useState(6);
+  const [preview, setPreview] = useState(3);
   const [uploading, setUploading] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
 
@@ -122,6 +123,21 @@ export default function Rewards() {
     rewards.reload(true);
   };
 
+  // prévia: a mesma meta que o cliente vê (próximo prêmio; o tamanho da cartela só vale sem recompensa ativa)
+  const activeRewards = (rewards.data ?? []).filter((r) => r.is_active);
+  const previewMax = Math.max(1, ...(activeRewards.length ? activeRewards.map((r) => r.stamps_cost) : [p?.stamps_required ?? 1]));
+  const shown = Math.min(preview, previewMax);
+  const card = cardGoal(activeRewards, shown, p?.stamps_required);
+
+  if (prog.error && !prog.data) {
+    return (
+      <Page>
+        <PageHeader title="Recompensas" />
+        <LoadError onRetry={() => prog.reload()} />
+      </Page>
+    );
+  }
+
   // unidade extra: o programa é da marca e é editado na unidade principal
   if (prog.data && prog.data.restaurant_id !== restaurant?.id) {
     return (
@@ -131,7 +147,7 @@ export default function Rewards() {
           <p className="font-semibold">As recompensas e a cartela são as mesmas em todas as unidades.</p>
           <p className="mt-1 text-sm text-ink-500">Para editar, troque para a unidade principal no seletor do topo.</p>
           <ul className="mt-4 space-y-1 text-sm text-ink-600">
-            {(rewards.data ?? []).map((r) => <li key={r.id}>{r.stamps_cost} selos · {r.name}</li>)}
+            {(rewards.data ?? []).map((r) => <li key={r.id}>{plural(r.stamps_cost, "selo", "selos")} · {r.name}</li>)}
           </ul>
         </div>
       </Page>
@@ -151,7 +167,7 @@ export default function Rewards() {
             <form onSubmit={saveProgram} className="card space-y-4 p-5 sm:p-6">
               <h2 className="text-lg font-bold">Programa de fidelidade</h2>
               <Field label="Nome do programa" htmlFor="pn"><input id="pn" className="input" maxLength={60} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></Field>
-              <Field label="Selos na cartela" htmlFor="ps" hint="Quantos espaços o cliente vê no cartão. As recompensas podem custar valores diferentes.">
+              <Field label="Selos na cartela" htmlFor="ps" hint={activeRewards.length ? "Com recompensas ativas, o cartão do cliente mostra os espaços do próximo prêmio. Este número só vale enquanto não houver recompensa ativa." : "Quantos espaços o cliente vê no cartão enquanto não há recompensa ativa."}>
                 <input id="ps" type="number" min={1} max={100} className="input" value={p.stamps_required} onChange={(e) => setP({ ...p, stamps_required: Math.round(Number(e.target.value) || 0) })} />
               </Field>
               <Field label="Regras para o cliente" htmlFor="pd"><textarea id="pd" rows={3} className="input py-3" maxLength={400} placeholder="Ex.: 1 selo a cada café. Selos não expiram." value={p.description ?? ""} onChange={(e) => setP({ ...p, description: e.target.value })} /></Field>
@@ -169,20 +185,23 @@ export default function Rewards() {
             </form>
           )}
 
-          {p && (
+          {p && !rewards.loading && (
             <TicketCard
               tone="ink"
-              header={<div className="flex w-full items-center justify-between"><div><p className="text-sm text-white/60">Prévia do cartão</p><p className="font-display text-xl font-bold text-white">{restaurant?.name}</p></div><span className="font-display text-2xl font-bold text-brand-300">{Math.min(preview, p.stamps_required)}/{p.stamps_required}</span></div>}
+              header={<div className="flex w-full items-center justify-between"><div><p className="text-sm text-white/60">Prévia do cartão</p><p className="font-display text-xl font-bold text-white">{restaurant?.name}</p></div><span className="font-display text-2xl font-bold text-brand-300">{`${shown}/${card.goal}`}</span></div>}
             >
-              <StampGrid total={p.stamps_required} filled={Math.min(preview, p.stamps_required)} color={restaurant?.brand_color} dark />
-              <input type="range" min={0} max={p.stamps_required} value={Math.min(preview, p.stamps_required)} onChange={(e) => setPreview(Number(e.target.value))}
+              <StampGrid total={card.goal} filled={shown} color={restaurant?.brand_color} dark />
+              <input type="range" min={0} max={previewMax} value={shown} onChange={(e) => setPreview(Number(e.target.value))}
                 className="mt-5 w-full accent-brand-500" aria-label="Simular selos" />
+              <p className="mt-2 text-sm text-white/75" aria-live="polite">
+                {card.next ? `${faltam(card.missing)} para ${card.next.name}` : card.allUnlocked ? "Todos os prêmios liberados" : "Crie uma recompensa para o cliente ver o prêmio"}
+              </p>
             </TicketCard>
           )}
         </section>
 
         <section>
-          {rewards.loading && !rewards.data ? (
+          {rewards.loading && !rewards.data?.length ? (
             <ul className="space-y-3" aria-busy="true" aria-label="Carregando recompensas">
               {[0, 1, 2].map((i) => (
                 <li key={i} className="ticket-wrap">
@@ -198,6 +217,8 @@ export default function Rewards() {
                 </li>
               ))}
             </ul>
+          ) : rewards.error && !rewards.data?.length ? (
+            <LoadError onRetry={() => rewards.reload()} />
           ) : (rewards.data ?? []).length === 0 ? (
             <EmptyState icon={<Gift />} title="Nenhuma recompensa" text="Crie a primeira: por exemplo, 10 selos = 1 café grátis." action={<Button onClick={() => setDraft({ ...empty })} icon={<Plus className="h-5 w-5" />}>Criar recompensa</Button>} />
           ) : (
@@ -208,7 +229,7 @@ export default function Rewards() {
                     <div className="ticket-wrap">
                       <div className="ticket flex items-center gap-4 bg-white p-4" style={{ ["--notch" as string]: "10px" }}>
                         <div className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl font-display ${r.is_active ? "bg-brand-500 text-white" : "bg-ink-100 text-ink-400"}`}>
-                          <div className="text-center leading-none"><p className="text-2xl font-extrabold">{r.stamps_cost}</p><p className="text-[10px] font-semibold uppercase">selos</p></div>
+                          <div className="text-center leading-none"><p className="text-2xl font-extrabold">{r.stamps_cost}</p><p className="text-[10px] font-semibold uppercase">{r.stamps_cost === 1 ? "selo" : "selos"}</p></div>
                         </div>
                         {r.image_url && (
                           <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-ink-50">
@@ -271,7 +292,7 @@ export default function Rewards() {
             <div className="flex gap-3 pt-2">
               {draft.id && (
                 <Button type="button" variant="ghost" className="text-red-600 hover:bg-red-50" icon={<Trash2 className="h-4 w-4" />}
-                  onClick={() => { const r = rewards.data?.find((x) => x.id === draft.id); if (r) { remove(r); closeSheet(); } }}>Excluir</Button>
+                  onClick={() => { const r = rewards.data?.find((x) => x.id === draft.id); if (r && window.confirm(`Excluir "${r.name}"? Os resgates já feitos continuam no histórico. Para só esconder, use Pausar.`)) { remove(r); closeSheet(); } }}>Excluir</Button>
               )}
               <Button type="submit" className="flex-1" loading={savingR} disabled={uploading}>{draft.id ? "Salvar" : "Criar recompensa"}</Button>
             </div>

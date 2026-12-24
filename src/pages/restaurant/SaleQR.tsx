@@ -8,6 +8,7 @@ import { isAdmin } from "@/lib/access";
 import { supabase, rpc } from "@/lib/supabase";
 import { APP_URL, appUrlFromEnv, looksLikePreview, saleQrUrl } from "@/lib/config";
 import { errorText, techError } from "@/lib/errors";
+import { parseMoney } from "@/lib/money";
 import { useLoad } from "@/lib/useLoad";
 import { loadNames } from "@/lib/restaurantData";
 import { brl, cn, plural, when } from "@/lib/format";
@@ -84,9 +85,10 @@ export default function SaleQR() {
   }, [qr?.status, qr?.used_by]);
 
   const generate = async () => {
+    const v = parseMoney(amount);
+    if (amount.trim() && v === null) return toast.error("Confira o valor da venda, por exemplo 35,90.");
     setBusy(true);
     try {
-      const v = amount ? Number(amount.replace(",", ".")) : null;
       const r = await rpc<{ ok: boolean; error?: string } & Omit<Active, "status">>("create_sale_qr", {
         p_stamps: stamps,
         p_ttl_minutes: ttl,
@@ -195,7 +197,7 @@ export default function SaleQR() {
             </Field>
           </div>
           {(campaigns.data ?? []).length > 0 && (() => {
-            const value = amount ? Number(amount.replace(",", ".")) : null;
+            const value = parseMoney(amount);
             const tz = restaurant?.timezone || "America/Sao_Paulo";
             return (
               <fieldset className="mt-4">

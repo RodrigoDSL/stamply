@@ -6,8 +6,9 @@ import { supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { loadNames } from "@/lib/restaurantData";
 import { plural, when } from "@/lib/format";
+import { isGain, movementLabel } from "@/lib/movement";
 import type { Movement, Redemption, RedemptionStatus } from "@/lib/types";
-import { Badge, EmptyState, Page, PageHeader, Segmented, Sheet, Skeleton } from "@/components/ui";
+import { Badge, EmptyState, LoadError, Page, PageHeader, Segmented, Sheet, Skeleton } from "@/components/ui";
 
 const ST: Record<RedemptionStatus, { t: string; tone: "ok" | "brand" | "neutral" | "error" }> = {
   confirmed: { t: "Confirmado", tone: "ok" },
@@ -24,7 +25,7 @@ export default function Redemptions() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Redemption | null>(null);
 
-  const { data, loading } = useLoad(async () => {
+  const { data, loading, error, reload } = useLoad(async () => {
     const { data, error } = await supabase.from("redemptions").select("*").eq("restaurant_id", restaurant!.id).order("created_at", { ascending: false }).limit(500);
     if (error) throw error;
     const rows = (data ?? []) as Redemption[];
@@ -44,7 +45,7 @@ export default function Redemptions() {
 
   return (
     <Page>
-      <PageHeader title="Resgates" subtitle={`${plural(confirmedCount, "resgate confirmado", "resgates confirmados")} · ${plural(stampsUsed, "selo usado", "selos usados")}`} />
+      <PageHeader title="Resgates" subtitle={data && `${plural(confirmedCount, "resgate confirmado", "resgates confirmados")} · ${plural(stampsUsed, "selo usado", "selos usados")}`} />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Segmented<F> value={f} onChange={setF} options={[
@@ -79,6 +80,8 @@ export default function Redemptions() {
               </tbody>
             </table>
           </div>
+        ) : error && !data ? (
+          <div className="p-5"><LoadError onRetry={() => reload()} /></div>
         ) : list.length === 0 ? (
           <div className="p-5"><EmptyState icon={<ReceiptText />} title="Nenhum resgate aqui" text="Quando clientes trocarem selos por recompensas, eles aparecem nesta lista." /></div>
         ) : (
@@ -126,7 +129,7 @@ function Detail({ r, name }: { r: Redemption; name: string }) {
     for (const m of all) {
       if (m.redemption_id === r.id) continue;
       if (m.kind === "redeem") break;
-      if (m.kind === "earn" || m.kind === "birthday") cycle.push(m);
+      if (isGain(m)) cycle.push(m);
     }
     return { own, cycle };
   }, [r.id]);
@@ -159,14 +162,14 @@ function Detail({ r, name }: { r: Redemption; name: string }) {
           {data?.own.map((m) => (
             <motion.li key={m.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="relative">
               <span className="absolute -left-[31px] top-1 grid h-5 w-5 place-items-center rounded-full bg-ink-800 text-white"><Gift className="h-3 w-3" /></span>
-              <p className="font-semibold">Débito do resgate: {m.delta} selos</p>
+              <p className="font-semibold">Débito do resgate: {plural(Math.abs(m.delta), "selo", "selos")}</p>
               <p className="text-sm text-ink-400">{when(m.created_at)} · saldo ficou em {m.balance_after}</p>
             </motion.li>
           ))}
           {data?.cycle.map((m, i) => (
             <motion.li key={m.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="relative">
               <span className="absolute -left-[31px] top-1 grid h-5 w-5 place-items-center rounded-full bg-brand-500 text-white"><Star className="h-3 w-3" fill="currentColor" /></span>
-              <p className="font-semibold">+{m.delta} selos ganhos</p>
+              <p className="font-semibold">{movementLabel(m)}: +{m.delta}</p>
               <p className="text-sm text-ink-400">{when(m.created_at)} · saldo {m.balance_after}</p>
             </motion.li>
           ))}

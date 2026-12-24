@@ -59,7 +59,7 @@ const input = {
 test("totais do período", () => {
   const r = buildReport(input, "2026-06-01", "2026-06-02", TZ);
   assert.deepEqual(r.totals, {
-    stampsEarned: 5, birthdayStamps: 3, visits: 4, salesCount: 2, salesAmount: 35.5,
+    stampsEarned: 5, bonusStamps: 3, visits: 4, salesCount: 2, salesAmount: 35.5,
     activeCustomers: 3, newCustomers: 2, returningCustomers: 1,
     redemptions: 3, stampsRedeemed: 18, campaignsSent: 1, campaignRecipients: 10,
     reviews: 3, avgRating: 3.7
@@ -92,4 +92,19 @@ test("CSV diário em formato brasileiro", () => {
   const c = dailyCsv(buildReport(input, "2026-06-01", "2026-06-01", TZ));
   assert.deepEqual(c.headers, ["Dia", "Visitas", "Selos", "Resgates", "Vendas (R$)", "Avaliações", "Nota média"]);
   assert.deepEqual(c.rows, [["01/06/2026", 1, 2, 1, "35,50", 2, "4,5"]]);
+});
+
+test("1 visita por cliente por dia; todo bônus conta como selo", () => {
+  const mv = (customer_id, kind, delta, created_at) => ({ customer_id, kind, delta, created_at });
+  const r = buildReport({ ...input, movements: [
+    mv("ana", "earn", 1, "2026-06-01T12:00:00Z"), mv("ana", "earn", 1, "2026-06-01T20:00:00Z"),
+    mv("ana", "earn", 1, "2026-06-02T01:00:00Z"), // 22h do dia 01 em SP: mesma visita
+    mv("ana", "earn", 1, "2026-06-02T12:00:00Z"), mv("bia", "earn", 1, "2026-06-01T12:00:00Z"),
+    mv("ana", "tier", 1, "2026-06-01T12:00:00Z"), mv("ana", "referral", 2, "2026-06-01T12:00:00Z"),
+    mv("ana", "challenge", 5, "2026-06-02T12:00:00Z"), mv("ana", "adjust", -4, "2026-06-02T12:00:00Z")
+  ] }, "2026-06-01", "2026-06-02", TZ);
+  assert.equal(r.totals.visits, 3);
+  assert.deepEqual(r.days.map((d) => [d.visits, d.stamps]), [[2, 7], [1, 6]]);
+  assert.equal(r.totals.stampsEarned, 5);
+  assert.equal(r.totals.bonusStamps, 8);
 });

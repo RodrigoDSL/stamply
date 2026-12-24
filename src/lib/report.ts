@@ -3,6 +3,8 @@
  * Função pura, testada com node --test. Só sintaxe TypeScript apagável.
  * Os dias são contados no fuso da loja, não no do aparelho.
  */
+import { isGain } from "./movement.ts";
+import { dayIn } from "./storeTime.ts";
 
 export type ReportInput = {
   movements: { customer_id: string; kind: string; delta: number; created_at: string }[];
@@ -22,7 +24,9 @@ export type Report = {
   to: string;
   totals: {
     stampsEarned: number;
-    birthdayStamps: number;
+    /** selos de aniversário, indicação, nível e desafio */
+    bonusStamps: number;
+    /** 1 visita por cliente por dia */
     visits: number;
     salesCount: number;
     salesAmount: number;
@@ -42,11 +46,7 @@ export type Report = {
   campaigns: { title: string; channel: string; sent_at: string; recipients: number; email_sent: number; email_failed: number }[];
 };
 
-/** "AAAA-MM-DD" de um instante no fuso informado. */
-export function dayIn(iso: string | Date, timeZone: string): string {
-  const d = typeof iso === "string" ? new Date(iso) : iso;
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-}
+export { dayIn };
 
 /** Lista de dias de `from` a `to` (inclusive), formato AAAA-MM-DD. */
 export function daysBetween(from: string, to: string): string[] {
@@ -81,16 +81,20 @@ export function buildReport(input: ReportInput, from: string, to: string, timeZo
   };
   const days = new Map<string, DayRow>(daysBetween(from, to).map((day) => [day, { day, stamps: 0, visits: 0, redemptions: 0, sales: 0, ratingSum: 0, ratingCount: 0 }]));
 
-  let stampsEarned = 0, birthdayStamps = 0, visits = 0;
+  let stampsEarned = 0, bonusStamps = 0, visits = 0;
   const active = new Set<string>();
+  const seen = new Set<string>();
   for (const m of input.movements) {
     if (!inRange(m.created_at)) continue;
-    const row = days.get(dayIn(m.created_at, timeZone))!;
+    const day = dayIn(m.created_at, timeZone);
+    const row = days.get(day)!;
     if (m.kind === "earn") {
-      stampsEarned += m.delta; visits += 1; row.stamps += m.delta; row.visits += 1;
+      stampsEarned += m.delta; row.stamps += m.delta;
+      const visit = `${m.customer_id} ${day}`;
+      if (!seen.has(visit)) { seen.add(visit); visits += 1; row.visits += 1; }
       active.add(m.customer_id);
-    } else if (m.kind === "birthday") {
-      birthdayStamps += m.delta; row.stamps += m.delta;
+    } else if (isGain(m)) {
+      bonusStamps += m.delta; row.stamps += m.delta;
     }
   }
 
@@ -135,7 +139,7 @@ export function buildReport(input: ReportInput, from: string, to: string, timeZo
   return {
     from, to,
     totals: {
-      stampsEarned, birthdayStamps, visits, salesCount,
+      stampsEarned, bonusStamps, visits, salesCount,
       salesAmount: Math.round(salesAmount * 100) / 100,
       activeCustomers: active.size, newCustomers, returningCustomers: active.size - newCustomers,
       redemptions, stampsRedeemed,

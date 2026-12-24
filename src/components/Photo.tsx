@@ -18,8 +18,9 @@ export function Photo({
   className?: string;
   fallback?: ReactNode;
 }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  // guarda QUAL endereço falhou: trocar a foto tenta de novo
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!src || failed === src) {
     return (
       <div
         role="img"
@@ -31,5 +32,5 @@ export function Photo({
       </div>
     );
   }
-  return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className={cn("h-full w-full object-cover", className)} />;
+  return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(src)} className={cn("h-full w-full object-cover", className)} />;
 }

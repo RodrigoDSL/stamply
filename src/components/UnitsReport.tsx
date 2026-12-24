@@ -2,15 +2,17 @@ import { useAuth } from "@/auth/AuthProvider";
 import { rpc } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { num } from "@/lib/format";
+import { addDays, storeMidnight } from "@/lib/storeTime";
 import type { UnitSummary } from "@/lib/units";
 
 /** Relatório "Todas as unidades": uma linha por unidade e o total (só o dono, com 2+ unidades). */
-export function UnitsReport({ from, to }: { from: string; to: string }) {
+export function UnitsReport({ from, to, tz }: { from: string; to: string; tz: string }) {
   const { role } = useAuth();
-  const p_to = new Date(new Date(`${to}T00:00:00`).getTime() + 86_400_000).toISOString();
+  const p_from = storeMidnight(from, tz).toISOString();
+  const p_to = storeMidnight(addDays(to, 1), tz).toISOString();
   const { data } = useLoad(
-    () => (role === "restaurant" ? rpc<UnitSummary[]>("units_summary", { p_from: `${from}T00:00:00`, p_to }).catch(() => []) : Promise.resolve([])),
-    [role, from, to]
+    () => (role === "restaurant" ? rpc<UnitSummary[]>("units_summary", { p_from, p_to }).catch(() => []) : Promise.resolve([])),
+    [role, from, to, tz]
   );
   if (!data || data.length < 2) return null;
   const total = data.reduce((t, u) => ({ visits: t.visits + u.visits, stamps: t.stamps + u.stamps, redemptions: t.redemptions + u.redemptions, new_customers: t.new_customers + u.new_customers }),

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const m = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock("@/lib/supabase", () => ({ rpc: m.rpc, supabase: {} }));
+const m = vi.hoisted(() => ({ rpc: vi.fn(), rpcAll: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({ rpc: m.rpc, rpcAll: m.rpcAll, supabase: {} }));
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => ({ restaurant: { id: "r1", slug: "cafe", tiers_enabled: true } }) }));
 
 import { TierProgress } from "@/components/TierBadge";
@@ -22,7 +22,7 @@ describe("Níveis", () => {
   });
 
   it("dono filtra clientes por nível", async () => {
-    m.rpc.mockResolvedValue([row("a", "Ana", "gold"), row("b", "Beto", "bronze")]);
+    m.rpcAll.mockResolvedValue([row("a", "Ana", "gold"), row("b", "Beto", "bronze")]);
     render(<MemoryRouter><Customers /></MemoryRouter>);
     await waitFor(() => expect(screen.getByText("Ana")).toBeTruthy());
     fireEvent.change(screen.getByLabelText("Filtrar por nível"), { target: { value: "gold" } });

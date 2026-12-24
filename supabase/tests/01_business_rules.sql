@@ -135,9 +135,9 @@ select pg_temp.ok('lista de clientes com e-mail (consentiu)',
 
 -- estatísticas
 select public.get_restaurant_stats(30) as st \gset
-select pg_temp.ok('stats: 2 visitas, 7 selos emitidos, 5 resgatados',
-  (:'st')::jsonb ->> 'visits' = '2' and (:'st')::jsonb ->> 'stamps_issued' = '7' and (:'st')::jsonb ->> 'stamps_redeemed' = '5');
-select pg_temp.ok('stats: retorno 100% (1 cliente com 2 visitas)', ((:'st')::jsonb ->> 'return_rate')::numeric = 100);
+select pg_temp.ok('stats: 1 visita (2 compras no mesmo dia), 7 selos emitidos, 5 resgatados',
+  (:'st')::jsonb ->> 'visits' = '1' and (:'st')::jsonb ->> 'stamps_issued' = '7' and (:'st')::jsonb ->> 'stamps_redeemed' = '5');
+select pg_temp.ok('stats: comprar 2 vezes no mesmo dia não é retorno', ((:'st')::jsonb ->> 'return_rate')::numeric = 0);
 select pg_temp.ok('stats: 24 horas e 7 dias da semana',
   jsonb_array_length((:'st')::jsonb -> 'by_hour') = 24 and jsonb_array_length((:'st')::jsonb -> 'by_weekday') = 7);
 

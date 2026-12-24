@@ -46,7 +46,9 @@ export function returnPanel(rows: readonly Row[], now: Date): ReturnPanel {
     const s = segmentOf(c, now);
     counts[s]++;
     if (c.visits >= 2) returning++;
-    if ((s === "frequente" || s === "ocasional") && c.visits >= 2) cameBack30++;
+    const first = daysSince(c.first_visit_at, now);
+    const isNew = first !== null && first < 30;
+    if ((s === "frequente" || s === "ocasional") && c.visits >= 2 && !isNew) cameBack30++;
   }
   return { total: rows.length, counts, returnRate: rows.length ? Math.round((returning / rows.length) * 100) : 0, cameBack30 };
 }

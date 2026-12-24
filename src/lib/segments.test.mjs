@@ -29,3 +29,7 @@ test("painel de retorno", () => {
   assert.equal(p.cameBack30, 2);
   assert.equal(returnPanel([], now).returnRate, 0);
 });
+
+test("cliente novo com várias visitas não entra em clientes antigos que voltaram", () => {
+  assert.equal(returnPanel([row(5, 10, 1), row(5, 100, 1)], now).cameBack30, 1);
+});

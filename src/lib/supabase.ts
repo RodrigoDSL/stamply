@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { fetchAll } from "./fetchAll";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
@@ -18,3 +19,7 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
   if (error) throw error;
   return data as T;
 }
+
+/** Função do banco que devolve lista: busca todas as páginas (o Supabase corta em 1000 linhas), na ordem de `key`. */
+export const rpcAll = <T>(fn: string, args: Record<string, unknown>, key: string) =>
+  fetchAll<T>((a, b) => supabase.rpc(fn, args).order(key).range(a, b) as unknown as PromiseLike<{ data: T[] | null; error: unknown }>);

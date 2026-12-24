@@ -32,12 +32,12 @@ export default function MyStamps() {
   const extra = useLoad(async () => {
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const [m, r] = await Promise.all([
-      supabase.from("stamp_movements").select("kind, delta, created_at").eq("customer_id", user!.id).gte("created_at", since).limit(1000),
+      supabase.from("stamp_movements").select("kind, delta, created_at, restaurant_id").eq("customer_id", user!.id).gte("created_at", since).limit(1000),
       supabase.from("redemptions").select("id, reward_name, expires_at, restaurants(name)")
         .eq("customer_id", user!.id).eq("status", "pending").gt("expires_at", new Date().toISOString()).order("expires_at")
     ]);
     return {
-      summary: monthSummary((m.data ?? []) as { kind: string; delta: number; created_at: string }[]),
+      summary: monthSummary((m.data ?? []) as { kind: string; delta: number; created_at: string; restaurant_id: string }[]),
       open: (r.data ?? []) as unknown as OpenCode[]
     };
   }, [user?.id]);

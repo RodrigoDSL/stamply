@@ -6,13 +6,15 @@ import { BarChart3, CalendarDays, Mail, Megaphone, MessageCircle, Pencil, Plus, 
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
-import { rpc, supabase } from "@/lib/supabase";
+import { rpc, rpcAll, supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { AUDIENCES, CHANNELS } from "@/lib/config";
 import { errorText, techError } from "@/lib/errors";
-import { brl, num, pct, when } from "@/lib/format";
+import { brl, num, pct, plural, when } from "@/lib/format";
+import { whatsappLink } from "@/lib/insights";
+import { parseMoney } from "@/lib/money";
 import type { AiSuggestion, Audience, Campaign, Channel, Goals } from "@/lib/types";
-import { Badge, Button, EmptyState, Field, Page, PageHeader, Sheet, Skeleton, Spinner } from "@/components/ui";
+import { Badge, Button, EmptyState, Field, LoadError, Page, PageHeader, Sheet, Skeleton, Spinner } from "@/components/ui";
 import { AutomationsSection } from "@/components/AutomationsSection";
 
 type Draft = {
@@ -76,6 +78,7 @@ export default function Campaigns() {
   };
 
   const archive = async (c: Campaign) => {
+    if (!window.confirm(`Arquivar "${c.title}"? Ela sai desta lista.`)) return;
     const { error } = await supabase.from("campaigns").update({ status: "archived" }).eq("id", c.id);
     if (error) return toast.error(techError(error));
     list.reload(true);
@@ -96,6 +99,8 @@ export default function Campaigns() {
         <h2 className="mb-3 text-lg font-bold">Suas campanhas</h2>
         {list.loading && !list.data ? (
           <div className="grid gap-3 md:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-40" />)}</div>
+        ) : list.error && !list.data ? (
+          <LoadError onRetry={() => list.reload()} />
         ) : !list.data?.length ? (
           <EmptyState icon={<Megaphone />} title="Nenhuma campanha ainda" text="Use as recomendações com IA acima ou crie uma do zero." />
         ) : (
@@ -115,8 +120,8 @@ export default function Campaigns() {
                   <p className="mt-3 line-clamp-3 whitespace-pre-line text-sm text-ink-600">{c.message}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {c.source === "ai" && <Badge tone="brand"><Sparkles className="h-3 w-3" /> Sugerida pela IA</Badge>}
-                    {c.duration_days && <Badge><CalendarDays className="h-3 w-3" /> {c.duration_days} dias</Badge>}
-                    {c.status === "sent" && <Badge tone="ink">{num(c.recipients_count)} destinatários · {when(c.sent_at)}</Badge>}
+                    {c.duration_days && <Badge><CalendarDays className="h-3 w-3" /> {plural(c.duration_days, "dia", "dias")}</Badge>}
+                    {c.status === "sent" && <Badge tone="ink">{plural(c.recipients_count, "destinatário", "destinatários")} · {when(c.sent_at)}</Badge>}
                     {c.channel === "email" && (c.email_sent || c.email_failed) ? (
                       <Badge tone={c.email_failed || c.email_bounced ? "warn" : "ok"}><Mail className="h-3 w-3" /> {emailSummary(c)}</Badge>
                     ) : null}
@@ -171,7 +176,7 @@ function AiPanel({ onUse }: { onUse: (s: AiSuggestion) => void }) {
       target_audience: d.target_audience ?? "",
       monthly_active_goal: d.monthly_active_goal?.toString() ?? "",
       return_rate_goal: d.return_rate_goal?.toString() ?? "",
-      avg_ticket: d.avg_ticket?.toString() ?? "",
+      avg_ticket: d.avg_ticket?.toString().replace(".", ",") ?? "",
       notes: d.notes ?? ""
     });
   }, [saved.data]);
@@ -181,6 +186,7 @@ function AiPanel({ onUse }: { onUse: (s: AiSuggestion) => void }) {
   const generate = async (e: FormEvent) => {
     e.preventDefault();
     if (!g.main_objective.trim()) return setErr("Informe o objetivo principal.");
+    if (g.avg_ticket.trim() && parseMoney(g.avg_ticket) === null) return setErr("Confira o ticket médio, por exemplo 35,90.");
     setErr(null);
     setBusy(true);
     setRes(null);
@@ -190,7 +196,7 @@ function AiPanel({ onUse }: { onUse: (s: AiSuggestion) => void }) {
       target_audience: g.target_audience.trim() || null,
       monthly_active_goal: toNum(g.monthly_active_goal),
       return_rate_goal: toNum(g.return_rate_goal),
-      avg_ticket: toNum(g.avg_ticket),
+      avg_ticket: parseMoney(g.avg_ticket),
       notes: g.notes.trim() || null
     };
     try {
@@ -306,7 +312,7 @@ function CampaignForm({ draft, onChange, onDone }: { draft: Draft; onChange: (d:
   useEffect(() => {
     let live = true;
     setCount(null);
-    rpc<AudienceRow[]>("campaign_audience", { p_audience: d.audience })
+    rpcAll<AudienceRow>("campaign_audience", { p_audience: d.audience }, "customer_id")
       .then((rows) => live && setCount(d.channel === "push" ? rows.length : rows.filter((r) => (d.channel === "email" ? r.email : r.phone)).length))
       .catch(() => live && setCount(null));
     return () => {
@@ -376,7 +382,7 @@ type WaUsage = { ok: boolean; cap_cents: number; spent_cents: number; price_cent
 
 function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
   const { restaurant } = useAuth();
-  const { data, loading } = useLoad(() => rpc<AudienceRow[]>("campaign_audience", { p_audience: c.audience }), [c.id]);
+  const { data, loading, error: audienceError, reload } = useLoad(() => rpcAll<AudienceRow>("campaign_audience", { p_audience: c.audience }, "customer_id"), [c.id]);
   const [busy, setBusy] = useState(false);
   const reach = useMemo(() => (data ?? []).filter((r) => (c.channel === "email" ? r.email : c.channel === "whatsapp" ? r.phone : true)), [data, c.channel]);
   const text = `${restaurant?.name}: ${c.message}`;
@@ -391,7 +397,7 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
     setBusy(true);
     try {
       const n = await dispatch();
-      toast.success(`Aviso enviado para ${num(n)} clientes no app.`);
+      toast.success(`Aviso enviado para ${plural(n, "cliente", "clientes")} no app.`);
       onDone();
     } catch (e) {
       toast.error(techError(e));
@@ -406,8 +412,8 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
       const { data: r, error } = await supabase.functions.invoke("send-campaign", { body: { campaign_id: c.id } });
       if (error) throw error;
       if (!r?.ok) throw new Error(r?.message ?? "Falha no envio.");
-      if (r.failed) toast.warning(`E-mail enviado para ${num(r.sent)} clientes; ${num(r.failed)} falharam.`);
-      else toast.success(`E-mail enviado para ${num(r.sent)} clientes.`);
+      if (r.failed) toast.warning(`E-mail enviado para ${plural(r.sent, "cliente", "clientes")}; ${plural(r.failed, "falhou", "falharam")}.`);
+      else toast.success(`E-mail enviado para ${plural(r.sent, "cliente", "clientes")}.`);
       onDone();
     } catch (e) {
       toast.error(techError(e));
@@ -426,8 +432,9 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
   }, [usage.data?.cap_cents]);
 
   const saveCap = async () => {
-    const reais = Math.round(Number(cap.replace(",", ".")));
-    if (!Number.isFinite(reais) || reais < 0 || reais > 100000) return toast.error("Informe um limite entre R$ 0 e R$ 100.000.");
+    const value = parseMoney(cap.trim() || "0");
+    const reais = Math.round(value ?? 0);
+    if (value === null) return toast.error("Informe um limite entre R$ 0 e R$ 100.000.");
     setBusy(true);
     const { error } = await supabase.from("restaurants").update({ whatsapp_monthly_cap_cents: reais * 100 }).eq("id", restaurant!.id);
     setBusy(false);
@@ -466,6 +473,7 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
   };
 
   if (loading) return <div className="py-10 text-center"><Spinner /></div>;
+  if (audienceError && !data) return <LoadError title="Não foi possível carregar o público" onRetry={() => reload()} />;
 
   return (
     <div>
@@ -529,7 +537,7 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
               <li key={r.customer_id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <span className="truncate">{r.full_name} · {r.phone}</span>
                 <a className="chip shrink-0 bg-emerald-50 py-2 text-emerald-700" target="_blank" rel="noreferrer"
-                  href={`https://wa.me/55${(r.phone ?? "").replace(/\D/g, "").replace(/^55/, "")}?text=${encodeURIComponent(text)}`}>
+                  href={whatsappLink(r.phone, text) ?? undefined}>
                   <MessageCircle className="h-4 w-4" /> Abrir
                 </a>
               </li>

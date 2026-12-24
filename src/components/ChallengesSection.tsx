@@ -5,28 +5,32 @@ import { rpc } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { techError } from "@/lib/errors";
 import { challengeError, endsText, type OwnerChallenge } from "@/lib/challenges";
-import { shortDate } from "@/lib/format";
+import { plural, shortDate } from "@/lib/format";
+import { addDays, dayIn, storeDayEnd, storeMidnight } from "@/lib/storeTime";
+import { useAuth } from "@/auth/AuthProvider";
 import { Badge, Button, Field } from "@/components/ui";
 
-const today = () => new Date().toISOString().slice(0, 10);
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Dono: cria e encerra desafios ("N visitas no prazo valem K selos"). */
 export function ChallengesSection() {
+  const { restaurant } = useAuth();
+  const tz = restaurant?.timezone || "America/Sao_Paulo";
+  const today = dayIn(new Date(), tz);
   const list = useLoad(() => rpc<OwnerChallenge[]>("restaurant_challenges"), []);
-  const [form, setForm] = useState({ title: "", visits: 3, start: today(), end: inDays(30), bonus: 5 });
+  const [form, setForm] = useState({ title: "", visits: 3, start: today, end: addDays(today, 30), bonus: 5 });
   const [busy, setBusy] = useState(false);
   const active = (list.data ?? []).filter((c) => !c.archived_at && new Date(c.ends_at) > new Date());
   const past = (list.data ?? []).filter((c) => !active.includes(c));
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
+    if (!form.start || !form.end) return toast.error("Escolha as datas de início e fim.");
     setBusy(true);
     try {
-      const start = form.start === today() ? new Date() : new Date(`${form.start}T00:00:00`);
+      const start = form.start === today ? new Date() : storeMidnight(form.start, tz);
       const r = await rpc<{ ok: boolean; error?: string }>("create_challenge", {
         p_title: form.title, p_visits: form.visits, p_starts_at: start.toISOString(),
-        p_ends_at: new Date(`${form.end}T23:59:59`).toISOString(), p_bonus: form.bonus
+        p_ends_at: storeDayEnd(form.end, tz).toISOString(), p_bonus: form.bonus
       });
       if (!r.ok) return toast.error(challengeError(r.error ?? ""));
       toast.success("Desafio criado. Seus clientes já veem na página da loja.");
@@ -59,7 +63,7 @@ export function ChallengesSection() {
             <li key={c.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-ink-50 p-3">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{c.title}</p>
-                <p className="text-xs text-ink-500">{c.visits_needed} visitas · +{c.bonus_stamps} selos · {endsText(c.ends_at)} · {c.completed_count} completaram</p>
+                <p className="text-xs text-ink-500">{c.visits_needed} visitas · +{plural(c.bonus_stamps, "selo", "selos")} · {endsText(c.ends_at)} · {plural(c.completed_count, "completou", "completaram")}</p>
               </div>
               <Button size="sm" variant="ghost" onClick={() => archive(c.id)}>Encerrar</Button>
             </li>
@@ -94,7 +98,7 @@ export function ChallengesSection() {
           <ul className="mt-2 space-y-1 text-ink-500">
             {past.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-2">
-                {c.title} · {shortDate(c.starts_at)} a {shortDate(c.ends_at)} <Badge>{c.completed_count} completaram</Badge>
+                {c.title} · {shortDate(c.starts_at)} a {shortDate(c.ends_at)} <Badge>{plural(c.completed_count, "completou", "completaram")}</Badge>
               </li>
             ))}
           </ul>

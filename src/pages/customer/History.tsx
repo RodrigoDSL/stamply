@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { loadHistory } from "@/lib/customerData";
 import { useLoad } from "@/lib/useLoad";
 import { cn, plural } from "@/lib/format";
+import { isGain, movementLabel } from "@/lib/movement";
 import type { Movement } from "@/lib/types";
 import { EmptyState, Page, Segmented, Sheet, Skeleton } from "@/components/ui";
 import { ReviewPrompt } from "@/components/ReviewPrompt";
@@ -35,8 +36,8 @@ export default function History() {
   const [reviewing, setReviewing] = useState<Movement | null>(null);
 
   const groups = useMemo(() => {
-    // aniversário conta como selo ganho no filtro
-    const list = (data?.moves ?? []).filter((m) => f === "all" || m.kind === f || (f === "earn" && m.kind === "birthday"));
+    // bônus (aniversário, indicação, nível, desafio) conta como selo ganho no filtro
+    const list = (data?.moves ?? []).filter((m) => f === "all" || (f === "earn" ? isGain(m) : m.kind === f));
     const out: { day: string; items: Movement[] }[] = [];
     for (const m of list) {
       const day = format(new Date(m.created_at), "EEEE, d 'de' MMMM", { locale: ptBR });
@@ -47,7 +48,7 @@ export default function History() {
     return out;
   }, [data, f]);
 
-  const earned = (data?.moves ?? []).filter((m) => m.kind === "earn" || m.kind === "birthday").reduce((a, m) => a + m.delta, 0);
+  const earned = (data?.moves ?? []).filter(isGain).reduce((a, m) => a + m.delta, 0);
   const spent = (data?.moves ?? []).filter((m) => m.kind === "redeem").length;
 
   return (
@@ -121,7 +122,7 @@ export default function History() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{m.kind === "redeem" && m.redemptions?.reward_name ? m.redemptions.reward_name : m.restaurants?.name ?? "Loja"}</p>
                       <p className="truncate text-sm text-muted">
-                        {m.kind === "earn" ? "Selos ganhos" : m.kind === "birthday" ? "Presente de aniversário 🎂" : `Resgatado em ${m.restaurants?.name ?? "loja"}`} · {format(new Date(m.created_at), "HH:mm")}
+                        {m.kind === "redeem" ? `Resgatado em ${m.restaurants?.name ?? "loja"}` : movementLabel(m)}{m.kind === "birthday" ? " 🎂" : ""} · {format(new Date(m.created_at), "HH:mm")}
                       </p>
                       {m.redemption_id && reviewable.data?.done.get(m.redemption_id) && (() => {
                         const rv = reviewable.data!.done.get(m.redemption_id!)!;
