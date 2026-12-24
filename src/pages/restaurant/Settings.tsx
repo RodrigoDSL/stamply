@@ -8,6 +8,8 @@ import { APP_URL, appUrlFromEnv, CATEGORIES, looksLikePreview, TIMEZONES } from 
 import { categoryLabel } from "@/lib/categories";
 import { techError } from "@/lib/errors";
 import type { Restaurant } from "@/lib/types";
+import { mergeEdits } from "@/lib/mergeEdits";
+import { copyToAllDays, editDay } from "@/lib/openingEdit";
 import { resizeImage } from "@/lib/image";
 import { formatCep, geocodeAddress, lookupCep, onlyDigits } from "@/lib/geo";
 import { DAY_LONG, scheduleLabel, WEEK_DISPLAY, type OpeningSchedule, type Weekday } from "@/lib/openStatus";
@@ -59,7 +61,13 @@ export default function Settings() {
   const logoInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => setR(restaurant), [restaurant]);
+  // a loja recarrega depois de trocar logo ou capa: o que foi digitado e ainda não foi salvo continua no formulário
+  const loaded = useRef(restaurant);
+  useEffect(() => {
+    const before = loaded.current;
+    loaded.current = restaurant;
+    setR((cur) => restaurant && mergeEdits(cur, before, restaurant));
+  }, [restaurant]);
   if (!r) return null;
 
   const set = <K extends keyof Restaurant>(k: K, v: Restaurant[K]) => setR({ ...r, [k]: v });
@@ -116,6 +124,8 @@ export default function Settings() {
   const setDay = (day: Weekday, v: { open: string; close: string } | null) =>
     set("opening_schedule", { ...EMPTY_WEEK, ...(r.opening_schedule ?? {}), [day]: v });
 
+  const firstOpen = WEEK_DISPLAY.find((d) => r.opening_schedule?.[d]);
+
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (r.name.trim().length < 2) return toast.error("Informe o nome da loja.");
@@ -127,7 +137,7 @@ export default function Settings() {
     if (google && !/^https:\/\/\S+$/.test(google)) return toast.error("O link do Google precisa começar com https://");
     setBusy(true);
     const loc = await locate();
-    const { error } = await supabase.from("restaurants").update({
+    const saved = {
       cep: loc.cep, latitude: loc.latitude, longitude: loc.longitude,
       name: r.name.trim(), category: categoryLabel(r.category), description: r.description?.trim() || null, address: r.address?.trim() || null,
       city: r.city?.trim() || null, phone: r.phone?.trim() || null, instagram: r.instagram?.trim().replace(/^@/, "") || null,
@@ -136,9 +146,11 @@ export default function Settings() {
       opening_hours: r.opening_schedule ? scheduleLabel(r.opening_schedule) || null : r.opening_hours?.trim() || null,
       google_review_url: google,
       timezone: r.timezone, is_active: r.is_active
-    }).eq("id", r.id);
+    };
+    const { error } = await supabase.from("restaurants").update(saved).eq("id", r.id);
     setBusy(false);
     if (error) return toast.error(techError(error));
+    setR((cur) => cur && { ...cur, ...saved });
     toast.success("Dados da loja salvos.");
     if (loc.note) toast.warning(loc.note);
     refresh();
@@ -200,7 +212,7 @@ export default function Settings() {
   return (
     <Page>
       <PageHeader title="Configurações" subtitle="Dados da loja, aparência no app e conta." />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <form onSubmit={save} className="card space-y-4 p-5 sm:p-6">
           <h2 className="text-lg font-bold">Dados da loja</h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -234,33 +246,35 @@ export default function Settings() {
               </select>
             </Field>
           </div>
-          <fieldset className="space-y-2">
+          <fieldset className="min-w-0 space-y-2">
             <legend className="label">Horário de funcionamento</legend>
-            <p className="-mt-1 text-sm text-ink-400">Para turno que passa da meia-noite, use o fechamento do dia seguinte (ex.: 18:00 às 02:00).</p>
+            <p className="-mt-1 text-sm text-ink-400">Digite a hora de abrir e de fechar de cada dia. Dia sem hora fica fechado. Se fecha depois da meia-noite, use a hora do dia seguinte (ex.: 18:00 às 02:00).</p>
             <ul className="divide-y divide-dashed divide-ink-100 rounded-2xl ring-1 ring-ink-100">
               {WEEK_DISPLAY.map((d) => {
                 const h = r.opening_schedule?.[d] ?? null;
                 return (
-                  <li key={d} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+                  <li key={d} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
                     <span className="w-20 text-sm font-semibold">{DAY_LONG[d]}</span>
-                    <label className="flex items-center gap-2 text-sm text-ink-500">
+                    <label className="ml-auto flex items-center gap-2 text-sm text-ink-500 sm:ml-0">
                       <input type="checkbox" className="h-5 w-5 accent-brand-500" checked={!!h}
-                        onChange={(e) => setDay(d, e.target.checked ? { open: "08:00", close: "18:00" } : null)} />
+                        aria-label={`${DAY_LONG[d]}: aberto`} onChange={(e) => setDay(d, e.target.checked ? { open: "08:00", close: "18:00" } : null)} />
                       {h ? "Aberto" : "Fechado"}
                     </label>
-                    {h && (
-                      <div className="ml-auto flex items-center gap-2">
-                        <input type="time" className="input h-11 w-[7.5rem]" aria-label={`${DAY_LONG[d]}: abre`} value={h.open} onChange={(e) => setDay(d, { ...h, open: e.target.value })} />
-                        <span className="text-sm text-ink-400">às</span>
-                        <input type="time" className="input h-11 w-[7.5rem]" aria-label={`${DAY_LONG[d]}: fecha`} value={h.close} onChange={(e) => setDay(d, { ...h, close: e.target.value })} />
-                      </div>
-                    )}
+                    <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+                      <input type="time" className={`input h-11 min-w-0 flex-1 px-3 sm:w-36 sm:flex-none ${h ? "" : "text-ink-400"}`} aria-label={`${DAY_LONG[d]}: abre`} value={h?.open ?? ""} onChange={(e) => setDay(d, editDay(h, { open: e.target.value }))} />
+                      <span className="text-sm text-ink-400">às</span>
+                      <input type="time" className={`input h-11 min-w-0 flex-1 px-3 sm:w-36 sm:flex-none ${h ? "" : "text-ink-400"}`} aria-label={`${DAY_LONG[d]}: fecha`} value={h?.close ?? ""} onChange={(e) => setDay(d, editDay(h, { close: e.target.value }))} />
+                    </div>
                   </li>
                 );
               })}
             </ul>
+            {firstOpen && (
+              <Button type="button" size="sm" variant="soft" icon={<Copy className="h-4 w-4" />}
+                onClick={() => set("opening_schedule", copyToAllDays(r.opening_schedule![firstOpen]!))}>Usar o horário de {DAY_LONG[firstOpen].toLowerCase()} em todos os dias</Button>
+            )}
             <p className="text-sm text-ink-500" aria-live="polite">
-              {r.opening_schedule ? <>No app: <b>{scheduleLabel(r.opening_schedule)}</b></> : r.opening_hours ? <>Texto atual: <b>{r.opening_hours}</b>. Marque os dias acima para o app mostrar "aberto agora".</> : "Horário não informado."}
+              {r.opening_schedule ? <>No app: <b>{scheduleLabel(r.opening_schedule)}</b></> : r.opening_hours ? <>Texto atual: <b>{r.opening_hours}</b>. Preencha os horários acima para o app mostrar "aberto agora".</> : "Horário não informado."}
             </p>
           </fieldset>
           <div>
@@ -312,7 +326,9 @@ export default function Settings() {
           <section className="card p-5 sm:p-6">
             <h2 className="text-lg font-bold">Como aparece no app</h2>
             <div className="mt-4 flex items-center gap-4 rounded-2xl bg-ink-50 p-4">
-              <StoreAvatar name={r.name} color={r.brand_color} size={60} />
+              {r.logo_url ? (
+                <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-2xl"><Photo src={r.logo_url} alt="" color={r.brand_color} className="h-full w-full object-cover" /></div>
+              ) : <StoreAvatar name={r.name} color={r.brand_color} size={60} />}
               <div className="min-w-0"><p className="truncate font-display text-lg font-bold">{r.name}</p><p className="truncate text-sm text-ink-400">{r.category}{r.city ? ` · ${r.city}` : ""}</p></div>
             </div>
             <p className="label mt-5">Link da sua loja</p>

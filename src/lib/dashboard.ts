@@ -6,16 +6,16 @@ type Card = {
   rewards: Rw[];
   balance: { balance: number; last_visit_at: string | null } | null;
 };
-type Move = { kind: string; delta: number; created_at: string };
+type Move = { kind: string; delta: number; created_at: string; restaurant_id?: string };
 
 const DAY = 86_400_000;
 
-/** Resumo dos últimos 30 dias: visitas (selos ganhos em compra), selos ganhos (inclui bônus) e prêmios usados. */
+/** Resumo dos últimos 30 dias: visitas (1 por loja por dia), selos ganhos (inclui bônus) e prêmios usados. */
 export function monthSummary(moves: Move[], now = new Date()) {
   const from = now.getTime() - 30 * DAY;
   const recent = moves.filter((m) => new Date(m.created_at).getTime() >= from);
   return {
-    visits: recent.filter((m) => m.kind === "earn").length,
+    visits: new Set(recent.filter((m) => m.kind === "earn").map((m) => `${m.restaurant_id ?? ""} ${new Date(m.created_at).toDateString()}`)).size,
     stamps: recent.filter((m) => m.delta > 0 && m.kind !== "adjust").reduce((a, m) => a + m.delta, 0),
     redeemed: recent.filter((m) => m.kind === "redeem").length
   };

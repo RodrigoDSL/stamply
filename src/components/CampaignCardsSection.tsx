@@ -6,8 +6,10 @@ import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { techError } from "@/lib/errors";
+import { parseMoney } from "@/lib/money";
+import { dayIn, storeDayEnd, storeMidnight } from "@/lib/storeTime";
 import { campaignConditions, campaignFormProblem, WEEKDAYS, type StampCampaign } from "@/lib/stampCampaigns";
-import { Badge, Button, Field, Sheet, Switch } from "@/components/ui";
+import { Badge, Button, Field, LoadError, Sheet, Skeleton, Switch } from "@/components/ui";
 
 type Draft = {
   id?: string; name: string; rule_text: string; min_amount: string; weekdays: number[] | null; starts: string; ends: string;
@@ -17,11 +19,12 @@ const empty: Draft = {
   name: "", rule_text: "", min_amount: "", weekdays: null, starts: "", ends: "", goal: 10, reward_name: "",
   reward_description: "", voucher_days: 30, once: false, is_active: true
 };
-const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 
 /** Lojista: cartelas de campanha (selo extra só para uma compra específica, com prêmio ao completar). */
 export function CampaignCardsSection() {
   const { restaurant } = useAuth();
+  const tz = restaurant?.timezone || "America/Sao_Paulo";
+  const day = (iso: string | null) => (iso ? dayIn(iso, tz) : "");
   const list = useLoad(async () => {
     const { data, error } = await supabase.from("stamp_campaigns").select("*").eq("restaurant_id", restaurant!.id).order("created_at", { ascending: false });
     if (error) throw error;
@@ -40,10 +43,11 @@ export function CampaignCardsSection() {
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!d) return;
-    const min = d.min_amount.trim() ? Number(d.min_amount.replace(/\./g, "").replace(",", ".")) : null;
-    // datas: começo do dia de início e fim do dia final, no horário local do navegador
-    const starts_at = d.starts ? new Date(`${d.starts}T00:00:00`).toISOString() : null;
-    const ends_at = d.ends ? new Date(`${d.ends}T23:59:59`).toISOString() : null;
+    const min = d.min_amount.trim() ? parseMoney(d.min_amount) : null;
+    if (d.min_amount.trim() && min === null) return toast.error("Confira o valor mínimo, por exemplo 50,00.");
+    // datas: começo do dia de início e fim do dia final, no horário da loja
+    const starts_at = d.starts ? storeMidnight(d.starts, tz).toISOString() : null;
+    const ends_at = d.ends ? storeDayEnd(d.ends, tz).toISOString() : null;
     const row = {
       name: d.name.trim(), rule_text: d.rule_text.trim(), min_amount: min, weekdays: d.weekdays, starts_at, ends_at, goal: d.goal,
       reward_name: d.reward_name.trim(), reward_description: d.reward_description.trim() || null, voucher_days: d.voucher_days,
@@ -79,7 +83,11 @@ export function CampaignCardsSection() {
         <Button size="sm" icon={<Plus className="h-4 w-4" />} onClick={() => setD({ ...empty })}>Nova cartela</Button>
       </div>
 
-      {(list.data ?? []).length === 0 ? (
+      {list.error && !list.data ? (
+        <LoadError onRetry={() => list.reload()} />
+      ) : list.loading && !list.data ? (
+        <Skeleton className="h-16" />
+      ) : (list.data ?? []).length === 0 ? (
         <p className="rounded-2xl bg-white p-4 text-sm text-ink-500 ring-1 ring-ink-100">Nenhuma cartela de campanha. Exemplo: "a cada 10 compras acima de R$50, ganhe um whopper".</p>
       ) : (
         <ul className="space-y-3">

@@ -54,7 +54,7 @@ export function UnitsSection() {
         ))}
       </ul>
       {cost && <p className="text-sm text-ink-600">{cost}</p>}
-      <form onSubmit={create} className="grid gap-3 sm:grid-cols-3">
+      <form onSubmit={create} className="grid gap-3">
         <Field label="Nome da unidade" htmlFor="un-name"><input id="un-name" className="input" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Sabor Real Centro" /></Field>
         <Field label="Cidade" htmlFor="un-city"><input id="un-city" className="input" value={city} onChange={(e) => setCity(e.target.value)} /></Field>
         <Field label="Endereço" htmlFor="un-addr"><input id="un-addr" className="input" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>

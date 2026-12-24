@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const m = vi.hoisted(() => ({ rpc: vi.fn(), toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/lib/supabase", () => ({ rpc: m.rpc, supabase: {} }));
+vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => ({ restaurant: { id: "r1", timezone: "America/Sao_Paulo" } }) }));
 vi.mock("sonner", () => ({ toast: m.toast }));
 
 import { StoreChallenges } from "@/components/StoreChallenges";

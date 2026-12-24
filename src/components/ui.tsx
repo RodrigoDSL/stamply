@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, X } from "lucide-react";
+import { CloudOff, Loader2, X } from "lucide-react";
 import { forwardRef, useEffect, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn, initials } from "@/lib/format";
 
@@ -70,14 +70,14 @@ export function Switch({ checked, onChange, label, id }: { checked: boolean; onC
 /** Seletor segmentado (abas compactas). */
 export function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   return (
-    <div className="inline-flex rounded-2xl bg-subtle p-1" role="tablist">
+    <div className="inline-flex max-w-full overflow-x-auto rounded-2xl bg-subtle p-1" role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn("relative min-h-[38px] rounded-xl px-4 text-sm font-semibold transition-colors", value === o.value ? "text-fg" : "text-muted")}
+          className={cn("relative min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors", value === o.value ? "text-fg" : "text-muted")}
         >
           {value === o.value && <motion.span layoutId={`seg-${options.map((x) => x.value).join()}`} className="absolute inset-0 rounded-xl bg-surface shadow-sm" />}
           <span className="relative">{o.label}</span>
@@ -109,6 +109,15 @@ export function EmptyState({ icon, title, text, action }: { icon: ReactNode; tit
       <p className="font-display text-lg font-bold text-fg">{title}</p>
       {text && <p className="mt-1 max-w-sm text-sm text-muted">{text}</p>}
       {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+/** Falha ao carregar: diz o que houve e deixa tentar de novo (nunca mostrar "nenhum item" por erro). */
+export function LoadError({ onRetry, title = "Não foi possível carregar" }: { onRetry: () => void; title?: string }) {
+  return (
+    <div role="alert">
+      <EmptyState icon={<CloudOff />} title={title} text="Confira a conexão e tente de novo." action={<Button variant="soft" onClick={onRetry}>Tentar de novo</Button>} />
     </div>
   );
 }

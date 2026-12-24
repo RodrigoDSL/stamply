@@ -23,6 +23,12 @@ test("resumo de 30 dias", () => {
   assert.deepEqual(monthSummary([], now), { visits: 0, stamps: 0, redeemed: 0 });
 });
 
+test("duas compras no mesmo dia e loja são 1 visita", () => {
+  const e = (restaurant_id, created_at) => ({ kind: "earn", delta: 1, restaurant_id, created_at });
+  const moves = [e("a", "2026-12-07T12:00:00Z"), e("a", "2026-12-07T20:00:00Z"), e("b", "2026-12-07T20:00:00Z"), e("a", "2026-12-06T12:00:00Z")];
+  assert.deepEqual(monthSummary(moves, now), { visits: 3, stamps: 4, redeemed: 0 });
+});
+
 test("prêmios liberados ignoram estoque zerado e vêm do mais valioso", () => {
   const out = readyRewards([card("a", 10, [rw("cafe", 5), rw("bolo", 10), rw("caneca", 3, 0), rw("pizza", 20)]), card("b", null, [rw("x", 0)])]);
   assert.deepEqual(out.map((x) => x.reward.id), ["bolo", "cafe"]);

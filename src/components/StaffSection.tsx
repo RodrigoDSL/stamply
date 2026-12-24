@@ -65,9 +65,9 @@ export function StaffSection() {
         <h2 className="text-lg font-bold">Equipe</h2>
         <p className="mt-1 text-sm text-ink-400"><b>Caixa</b> só gera QR de venda e valida resgates. <b>Gerente</b> também cuida de clientes, recompensas, cardápio, campanhas, relatórios e dados da loja, mas não mexe na equipe nem desativa a loja.</p>
       </div>
-      <form onSubmit={invite} className="flex flex-col gap-2 sm:flex-row">
-        <input type="email" className="input flex-1" placeholder="email@dofuncionario.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="E-mail do funcionário" maxLength={254} />
-        <select className="input sm:w-36" value={newRole} onChange={(e) => setNewRole(e.target.value as StaffRole)} aria-label="Papel do convidado">
+      <form onSubmit={invite} className="grid gap-2 sm:grid-cols-2">
+        <input type="email" className="input sm:col-span-2" placeholder="email@dofuncionario.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="E-mail do funcionário" maxLength={254} />
+        <select className="input" value={newRole} onChange={(e) => setNewRole(e.target.value as StaffRole)} aria-label="Papel do convidado">
           <option value="cashier">Caixa</option>
           <option value="manager">Gerente</option>
         </select>
@@ -76,14 +76,14 @@ export function StaffSection() {
       {list.data && list.data.length > 0 ? (
         <ul className="divide-y divide-ink-100">
           {list.data.map((s) => (
-            <li key={s.id} className="flex items-center gap-3 py-3">
-              <span className="min-w-0 flex-1 truncate">{s.email}</span>
+            <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+              <span className="w-full truncate">{s.email}</span>
               <select className="input w-auto py-1 text-sm" value={s.role} onChange={(e) => changeRole(s, e.target.value as StaffRole)} aria-label={`Papel de ${s.email}`}>
                 <option value="cashier">Caixa</option>
                 <option value="manager">Gerente</option>
               </select>
               {s.user_id ? <Badge tone="ok">Ativo</Badge> : <Badge tone="warn">Convite pendente</Badge>}
-              <button type="button" onClick={() => remove(s)} className="grid h-10 w-10 place-items-center rounded-xl text-ink-400 hover:bg-red-50 hover:text-red-600" aria-label={`Remover ${s.email}`}>
+              <button type="button" onClick={() => remove(s)} className="ml-auto grid h-10 w-10 place-items-center rounded-xl text-ink-400 hover:bg-red-50 hover:text-red-600" aria-label={`Remover ${s.email}`}>
                 <UserMinus className="h-5 w-5" />
               </button>
             </li>

@@ -4,12 +4,13 @@ import { CalendarRange, Download, Gift, Printer, Receipt, Stamp, Users } from "l
 import { useAuth } from "@/auth/AuthProvider";
 import { useLoad } from "@/lib/useLoad";
 import { rpc } from "@/lib/supabase";
-import { brl, num } from "@/lib/format";
+import { brl, num, plural } from "@/lib/format";
 import { CHANNELS } from "@/lib/config";
 import { downloadCsv } from "@/lib/csv";
 import { buildReport, dailyCsv, lastDays } from "@/lib/report";
 import { loadReportInput } from "@/lib/reportData";
-import { Button, EmptyState, Page, PageHeader, Segmented, Skeleton } from "@/components/ui";
+import { addDays, dayIn, storeMidnight } from "@/lib/storeTime";
+import { Button, LoadError, Page, PageHeader, Segmented, Skeleton } from "@/components/ui";
 import { StatCard } from "@/components/StatCard";
 import { Bars, HBars } from "@/components/Charts";
 
@@ -22,17 +23,17 @@ export default function Reports() {
   const [preset, setPreset] = useState<Preset>("30");
   const [custom, setCustom] = useState(() => lastDays(30, new Date(), tz));
   const range = preset === "custom" ? custom : lastDays(Number(preset), new Date(), tz);
-  const validRange = range.from <= range.to;
+  const validRange = !!range.from && !!range.to && range.from <= range.to;
 
   const data = useLoad(
-    () => (validRange ? loadReportInput(restaurant!.id, range.from, range.to) : Promise.resolve(null)),
-    [restaurant?.id, range.from, range.to]
+    () => (validRange ? loadReportInput(restaurant!.id, range.from, range.to, tz) : Promise.resolve(null)),
+    [restaurant?.id, range.from, range.to, tz]
   );
   const referred = useLoad(
     () => validRange
-      ? rpc<number>("referral_stats", { p_from: `${range.from}T00:00:00`, p_to: new Date(new Date(`${range.to}T00:00:00`).getTime() + 86_400_000).toISOString() }).catch(() => 0)
+      ? rpc<number>("referral_stats", { p_from: storeMidnight(range.from, tz).toISOString(), p_to: storeMidnight(addDays(range.to, 1), tz).toISOString() }).catch(() => 0)
       : Promise.resolve(0),
-    [restaurant?.id, range.from, range.to]
+    [restaurant?.id, range.from, range.to, tz]
   );
   const report = useMemo(() => (data.data ? buildReport(data.data, range.from, range.to, tz) : null), [data.data, range.from, range.to, tz]);
 
@@ -71,28 +72,28 @@ export default function Reports() {
               <label className="text-sm">Até<input type="date" className="input mt-1" value={custom.to} min={custom.from} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} /></label>
             </div>
           )}
-          {!validRange && <p className="text-sm text-red-600">A data inicial precisa ser antes da final.</p>}
+          {!validRange && <p className="text-sm text-red-600">Escolha as duas datas, com a inicial antes da final.</p>}
         </div>
       </div>
 
       <div className="report-print space-y-6">
-        {validRange && <UnitsReport from={range.from} to={range.to} />}
+        {validRange && <UnitsReport from={range.from} to={range.to} tz={tz} />}
         <div>
           <h2 className="text-xl font-bold">{restaurant?.name}</h2>
           <p className="flex items-center gap-2 text-sm text-ink-500"><CalendarRange className="h-4 w-4" /> {br(range.from)} a {br(range.to)}</p>
         </div>
 
         {data.error ? (
-          <EmptyState icon={<Receipt />} title="Não foi possível carregar" text="Confira a conexão e tente de novo." />
+          <LoadError onRetry={() => data.reload()} />
         ) : !report || !t ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32" />)}</div>
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard index={0} tone="brand" icon={<Users className="h-5 w-5" />} label="Clientes ativos" value={num(t.activeCustomers)} hint={`${num(t.newCustomers)} novos · ${num(t.returningCustomers)} voltaram${referred.data ? ` · ${num(referred.data)} por indicação` : ""}`} />
-              <StatCard index={1} icon={<Stamp className="h-5 w-5" />} label="Selos emitidos" value={num(t.stampsEarned + t.birthdayStamps)} hint={`${num(t.visits)} visitas${t.birthdayStamps ? ` · ${num(t.birthdayStamps)} de aniversário` : ""}`} />
-              <StatCard index={2} icon={<Receipt className="h-5 w-5" />} label="Vendas com QR" value={brl(t.salesAmount)} hint={`${num(t.salesCount)} vendas (valor informado no QR)`} />
-              <StatCard index={3} tone="ink" icon={<Gift className="h-5 w-5" />} label="Resgates" value={num(t.redemptions)} hint={`${num(t.stampsRedeemed)} selos usados`} />
+              <StatCard index={0} tone="brand" icon={<Users className="h-5 w-5" />} label="Clientes ativos" value={num(t.activeCustomers)} hint={`${plural(t.newCustomers, "novo", "novos")} · ${plural(t.returningCustomers, "voltou", "voltaram")}${referred.data ? ` · ${num(referred.data)} por indicação` : ""}`} />
+              <StatCard index={1} icon={<Stamp className="h-5 w-5" />} label="Selos emitidos" value={num(t.stampsEarned + t.bonusStamps)} hint={`${plural(t.visits, "visita", "visitas")}${t.bonusStamps ? ` · ${num(t.bonusStamps)} de bônus` : ""}`} />
+              <StatCard index={2} icon={<Receipt className="h-5 w-5" />} label="Vendas com QR" value={brl(t.salesAmount)} hint={`${plural(t.salesCount, "venda", "vendas")} (valor informado no QR)`} />
+              <StatCard index={3} tone="ink" icon={<Gift className="h-5 w-5" />} label="Resgates" value={num(t.redemptions)} hint={plural(t.stampsRedeemed, "selo usado", "selos usados")} />
             </div>
             <p className="text-sm text-ink-500">
               {t.reviews
@@ -101,7 +102,8 @@ export default function Reports() {
             </p>
 
             <section className="card p-5 sm:p-6">
-              <h3 className="mb-4 font-bold">Visitas por dia</h3>
+              <h3 className="font-bold">Visitas por dia</h3>
+              <p className="mb-4 text-sm text-ink-400">Cada cliente conta uma visita por dia, mesmo comprando mais de uma vez.</p>
               <Bars values={report.days.map((d) => d.visits)} labels={report.days.map((d) => br(d.day).slice(0, 5))} labelEvery={labelEvery} unit="visitas" />
             </section>
 
@@ -119,7 +121,7 @@ export default function Reports() {
                     <tbody className="divide-y divide-ink-100">
                       {report.campaigns.map((c) => (
                         <tr key={c.title + c.sent_at}>
-                          <td className="py-2 pr-2">{c.title}<span className="block text-xs text-ink-400">{br(c.sent_at.slice(0, 10))}</span></td>
+                          <td className="py-2 pr-2">{c.title}<span className="block text-xs text-ink-400">{br(dayIn(c.sent_at, tz))}</span></td>
                           <td className="py-2 pr-2">{CHANNELS[c.channel] ?? c.channel}</td>
                           <td className="py-2 text-right tabular-nums">{num(c.recipients)}{c.channel === "email" && (c.email_sent || c.email_failed) ? <span className="block text-xs text-ink-400">{num(c.email_sent)} e-mails{c.email_failed ? `, ${num(c.email_failed)} falharam` : ""}</span> : null}</td>
                         </tr>

@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Maximize2, Minimize2, ScanLine, Zap } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/lib/supabase";
+import { fetchAll } from "@/lib/fetchAll";
+import { dayIn, storeMidnight } from "@/lib/storeTime";
 import { Page } from "@/components/ui";
 
 /** Modo Caixa: tela simples para o tablet do balcão, com os dois gestos do dia a dia em botões grandes. */
@@ -33,21 +35,25 @@ export default function CashierMode() {
     return () => { clearInterval(t); document.removeEventListener("fullscreenchange", onFs); };
   }, []);
 
+  // muda à meia-noite da loja: a contagem recomeça sozinha
+  const tz = restaurant?.timezone || "America/Sao_Paulo";
+  const day = dayIn(now, tz);
+
   // selos dados hoje nesta unidade, ao vivo
   useEffect(() => {
     if (!restaurant) return;
     const load = async () => {
-      const start = new Date(); start.setHours(0, 0, 0, 0);
-      const { count } = await supabase.from("stamp_movements").select("id", { count: "exact", head: true })
-        .eq("restaurant_id", restaurant.id).neq("kind", "redeem").gte("created_at", start.toISOString());
-      setToday(count ?? 0);
+      const start = storeMidnight(day, tz).toISOString();
+      const rows = await fetchAll<{ delta: number }>((a, b) => supabase.from("stamp_movements").select("delta")
+        .eq("restaurant_id", restaurant.id).neq("kind", "adjust").gt("delta", 0).gte("created_at", start).order("created_at").order("id").range(a, b));
+      setToday(rows.reduce((t, r) => t + r.delta, 0));
     };
     load().catch(() => undefined);
     const ch = supabase.channel("caixa-" + restaurant.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "stamp_movements", filter: `restaurant_id=eq.${restaurant.id}` }, () => { load().catch(() => undefined); })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [restaurant?.id]);
+  }, [restaurant?.id, day, tz]);
 
   const toggleFull = () => {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => undefined);

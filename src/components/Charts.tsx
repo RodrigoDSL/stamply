@@ -22,10 +22,11 @@ export function Bars({
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...values);
+  const gap = values.length > 40 ? "gap-px sm:gap-0.5" : "gap-[3px] sm:gap-1"; // muitas barras no celular: espaço menor para caber
   const peak = values.indexOf(Math.max(...values));
   return (
     <div>
-      <div className="relative flex items-end gap-[3px] sm:gap-1" style={{ height }}>
+      <div className={cn("relative flex items-end", gap)} style={{ height }}>
         {values.map((v, i) => {
           const on = hover === i;
           const strong = highlight !== undefined ? i === highlight : v > 0 && i === peak;
@@ -55,9 +56,9 @@ export function Bars({
           );
         })}
       </div>
-      <div className="mt-2 flex gap-[3px] sm:gap-1">
+      <div className={cn("mt-2 flex h-4", gap)}>
         {labels.map((l, i) => (
-          <span key={i} className="relative min-w-0 flex-1 text-center text-[11px] text-ink-400"><span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{i % labelEvery === 0 ? l : ""}</span>&nbsp;</span>
+          <span key={i} className="relative min-w-0 flex-1 text-center text-[11px] text-ink-400"><span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{i % labelEvery === 0 ? l : ""}</span></span>
         ))}
       </div>
     </div>
