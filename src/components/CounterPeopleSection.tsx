@@ -6,9 +6,10 @@ import { rpc } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { errorText, techError } from "@/lib/errors";
 import type { CounterPerson } from "@/lib/counter";
+import { CARGO_LABEL, type Cargo } from "@/lib/access";
 import { Badge, Button, Field, LoadError, Sheet } from "@/components/ui";
 
-type Draft = { id: string | null; name: string; pin: string };
+type Draft = { id: string | null; name: string; pin: string; role: Cargo };
 
 /** Equipe → balcão (só o dono): pessoas com nome e PIN, sem e-mail. */
 export function CounterPeopleSection() {
@@ -36,7 +37,7 @@ export function CounterPeopleSection() {
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (!draft) return;
-    run("save_counter_person", { p_id: draft.id, p_name: draft.name, p_pin: draft.pin || null }, draft.id ? "Dados salvos." : `${draft.name.trim()} já pode usar o balcão.`);
+    run("save_counter_person", { p_id: draft.id, p_name: draft.name, p_pin: draft.pin || null, p_role: draft.role }, draft.id ? "Dados salvos." : `${draft.name.trim()} já pode usar o balcão.`);
   };
 
   return (
@@ -49,15 +50,15 @@ export function CounterPeopleSection() {
         <ul className="divide-y divide-ink-100">
           {list.data.map((p) => (
             <li key={p.id} className="flex items-center gap-2 py-2">
-              <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{p.name}</span><span className="block text-sm text-ink-500">{CARGO_LABEL[p.role ?? "cashier"]}</span></span>
               {p.locked && <Badge tone="error">Bloqueado</Badge>}
-              <button type="button" onClick={() => setDraft({ id: p.id, name: p.name, pin: "" })} className="grid h-11 w-11 place-items-center rounded-xl text-ink-500 hover:bg-ink-50" aria-label={`Editar ${p.name}`}><Pencil className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setDraft({ id: p.id, name: p.name, pin: "", role: p.role ?? "cashier" })} className="grid h-11 w-11 place-items-center rounded-xl text-ink-500 hover:bg-ink-50" aria-label={`Editar ${p.name}`}><Pencil className="h-4 w-4" /></button>
               <button type="button" onClick={() => setGone(p)} className="grid h-11 w-11 place-items-center rounded-xl text-ink-500 hover:bg-red-50 hover:text-red-600" aria-label={`Remover ${p.name}`}><UserMinus className="h-5 w-5" /></button>
             </li>
           ))}
         </ul>
       ) : !list.loading && <p className="text-sm text-ink-500">Ninguém no balcão ainda.</p>}
-      <Button variant="soft" icon={<UserPlus className="h-5 w-5" />} onClick={() => setDraft({ id: null, name: "", pin: "" })}>Adicionar pessoa</Button>
+      <Button variant="soft" icon={<UserPlus className="h-5 w-5" />} onClick={() => setDraft({ id: null, name: "", pin: "", role: "cashier" })}>Adicionar pessoa</Button>
 
       <Sheet open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? "Editar pessoa" : "Nova pessoa no balcão"}>
         {draft && (
@@ -66,6 +67,11 @@ export function CounterPeopleSection() {
             <Field label={draft.id ? "PIN novo (opcional)" : "PIN"} htmlFor="cpp" hint={draft.id ? "Vazio = continua o mesmo. Um PIN novo também tira o bloqueio." : "4 números. Peça para a pessoa escolher e não contar a ninguém."}>
               <input id="cpp" className="input tracking-[.4em]" inputMode="numeric" autoComplete="off" pattern="\d{4}" title="4 números" maxLength={4} required={!draft.id} value={draft.pin}
                 onChange={(e) => setDraft({ ...draft, pin: e.target.value.replace(/\D/g, "") })} />
+            </Field>
+            <Field label="Cargo" htmlFor="cpr" hint={draft.role === "manager" ? "Abre o painel. Só funciona se o aparelho estiver com a conta do dono ou de um gerente." : "Só dá selos e valida resgates."}>
+              <select id="cpr" className="input" value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value as Cargo })}>
+                <option value="cashier">Atendente</option><option value="manager">Gerente</option>
+              </select>
             </Field>
             <Button type="submit" className="w-full" loading={busy}>Salvar</Button>
           </form>

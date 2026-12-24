@@ -1,10 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { Profile, Restaurant, Role } from "@/lib/types";
-import { pickRole } from "@/lib/access";
+import { pickRole, roleWithPin } from "@/lib/access";
 import { roleAt, type Door } from "@/lib/door";
-import { setCounterSession } from "@/lib/counter";
+import { counterSession, onCounterChange, pinStore, rawSession, setCounterSession } from "@/lib/counter";
 
 const DOOR = "stamply.door"; // área em uso neste aparelho, para quem é da equipe e também cliente
 
@@ -120,7 +120,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [load]);
 
-  const role = roleAt(roles, door) ?? roles[0] ?? null;
+  const account = roleAt(roles, door) ?? roles[0] ?? null;
+  // aparelho do balcão com PIN: menus e telas seguem o cargo da pessoa, não o da conta aberta
+  const pin = useSyncExternalStore(onCounterChange, pinStore);
+  const person = counterSession(useSyncExternalStore(onCounterChange, rawSession));
+  const role = account && account !== "customer" && restaurant && pin === restaurant.id
+    ? roleWithPin(account, person?.store === restaurant.id ? person.role ?? "cashier" : null)
+    : account;
   const enter = useCallback((d: Door) => {
     localStorage.setItem(DOOR, d);
     if (d === "customer") setCounterSession(null);

@@ -46,7 +46,7 @@ describe("Cada porta só aceita a própria conta", () => {
   it.each(["restaurant", "manager", "staff"])("equipe da loja (%s) entra pela porta da loja", async (role) => {
     m.fetchRole.mockResolvedValue(role);
     await login("restaurant");
-    await waitFor(() => expect(m.navigate).toHaveBeenCalledWith(role === "staff" ? "/restaurant/qr-venda" : "/restaurant", { replace: true }));
+    await waitFor(() => expect(m.navigate).toHaveBeenCalledWith(role === "staff" ? "/restaurant/caixa" : "/restaurant", { replace: true }));
     expect(m.signOut).not.toHaveBeenCalled();
   });
 

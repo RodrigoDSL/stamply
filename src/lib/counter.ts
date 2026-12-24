@@ -1,6 +1,8 @@
 /** Modo Caixa com PIN: quem está atendendo neste aparelho. Sem dependência do Supabase. */
-export type CounterPerson = { id: string; name: string; locked: boolean };
-export type CounterSession = { id: string; name: string; token: string; expires_at: string; store: string };
+import type { Cargo } from "./access.ts";
+
+export type CounterPerson = { id: string; name: string; role?: Cargo; locked: boolean };
+export type CounterSession = { id: string; name: string; token: string; expires_at: string; store: string; role?: Cargo };
 export type ActivityRow = { key: string; name: string; day: string; stamps: number; sales: number; rewards: number; alerts: number };
 export type PersonActivity = Omit<ActivityRow, "day"> & { days: ActivityRow[] };
 

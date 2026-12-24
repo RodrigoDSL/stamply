@@ -53,7 +53,7 @@ exception when insufficient_privilege then null; end $$;
 select 'ok  tabela dos PINs fechada para o app';
 
 select pg_temp.sou(:'ST');
-select pg_temp.ok('balcão vê só nome e bloqueio', (select count(*) = 2 and bool_and((select count(*) from jsonb_object_keys(x)) = 3) from jsonb_array_elements(counter_people_list()) x));
+select pg_temp.ok('balcão vê só nome, cargo e bloqueio', (select count(*) = 2 and bool_and((select array_agg(k order by k) from jsonb_object_keys(x) k) = array['id', 'locked', 'name', 'role']) from jsonb_array_elements(counter_people_list()) x));
 select pg_temp.ok('PIN errado avisa quantas faltam', counter_login(:'bru', '0000')->>'left' = '4');
 select counter_login(:'bru', '7391') as j \gset
 select pg_temp.ok('PIN certo entra e zera os erros', (:'j'::jsonb->>'ok')::boolean and :'j'::jsonb->>'name' = 'Bruna');

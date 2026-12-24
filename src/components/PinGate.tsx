@@ -1,20 +1,19 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Delete, Lock, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
-import { isAdmin } from "@/lib/access";
-import { rpc } from "@/lib/supabase";
+import { CARGO_LABEL, isAdmin } from "@/lib/access";
+import { rpc, supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { techError } from "@/lib/errors";
 import { cn, plural } from "@/lib/format";
 import { counterSession, IDLE_MS, onCounterChange, pinStore, rawSession, setCounterSession, setPinStore, type CounterPerson, type CounterSession } from "@/lib/counter";
-import { Button, EmptyState, LoadError, Skeleton } from "@/components/ui";
+import { Button, EmptyState, Field, LoadError, Sheet, Skeleton } from "@/components/ui";
 
-const COUNTER_PATHS = ["/restaurant/caixa", "/restaurant/qr-venda", "/restaurant/validar"];
 type LoginResult = { ok: boolean; error?: string; left?: number; locked_until?: string } & Partial<CounterSession>;
 
-function useCounter() {
+export function useCounter() {
   const { restaurant } = useAuth();
   const store = useSyncExternalStore(onCounterChange, pinStore);
   const raw = useSyncExternalStore(onCounterChange, rawSession);
@@ -29,12 +28,9 @@ function leave(token?: string) {
   if (token) rpc("counter_logout", { p_token: token }).catch(() => undefined);
 }
 
-/** Aparelho do balcão com PIN ligado: as telas do caixa só abrem depois de a pessoa se identificar. */
-export function PinGate({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
-  const { on, person } = useCounter();
-  const token = person?.token;
-
+/** Com alguém identificado: volta aos nomes quando o aparelho fica parado ou o PIN ou o cargo muda. */
+export function CounterWatch() {
+  const token = useCounter().person?.token;
   // parado: volta aos nomes. Com um QR na tela esperando o cliente, espera ele terminar.
   useEffect(() => {
     if (!token) return;
@@ -49,13 +45,26 @@ export function PinGate({ children }: { children: ReactNode }) {
     return () => { clearInterval(t); evs.forEach((e) => removeEventListener(e, touch)); };
   }, [token]);
 
-  if (!on || !COUNTER_PATHS.includes(pathname.replace(/\/+$/, ""))) return <>{children}</>;
+  useEffect(() => {
+    if (!token) return;
+    // o banco recusa quem foi removido ou trocou de cargo, e o rpc() volta aos nomes
+    const t = setInterval(() => { rpc("counter_check").catch(() => undefined); }, 60_000);
+    return () => clearInterval(t);
+  }, [token]);
+  return null;
+}
+
+/** Aparelho do balcão com PIN ligado: nada abre antes de a pessoa se identificar. */
+export function PinGate({ children }: { children: ReactNode }) {
+  const { on, person } = useCounter();
+  if (!on) return <>{children}</>;
   if (!person) return <PinPad />;
   return (
     <>
+      <CounterWatch />
       <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-ink-900 px-4 py-3 text-white">
-        <p className="min-w-0 truncate"><span className="text-white/70">Atendendo: </span><b>{person.name}</b></p>
-        <button type="button" onClick={() => leave(token)} className="min-h-[40px] shrink-0 rounded-xl bg-white/10 px-4 text-sm font-semibold hover:bg-white/20">Trocar pessoa</button>
+        <p className="min-w-0 leading-tight"><span className="block truncate"><span className="text-white/70">Atendendo: </span><b>{person.name}</b></span><span className="block text-sm text-white/70">{CARGO_LABEL[person.role ?? "cashier"]}</span></p>
+        <button type="button" onClick={() => leave(person.token)} className="min-h-[40px] shrink-0 rounded-xl bg-white/10 px-4 text-sm font-semibold hover:bg-white/20">Trocar pessoa</button>
       </div>
       {children}
     </>
@@ -63,8 +72,7 @@ export function PinGate({ children }: { children: ReactNode }) {
 }
 
 function PinPad() {
-  const { restaurant, role } = useAuth();
-  const nav = useNavigate();
+  const { restaurant } = useAuth();
   const people = useLoad(() => rpc<CounterPerson[]>("counter_people_list"), [restaurant?.id]);
   const [who, setWho] = useState<CounterPerson | null>(null);
   const [pin, setPin] = useState("");
@@ -76,7 +84,7 @@ function PinPad() {
     setBusy(true);
     try {
       const r = await rpc<LoginResult>("counter_login", { p_person: p.id, p_pin: code });
-      if (r.ok) return setCounterSession({ id: r.id!, name: r.name!, token: r.token!, expires_at: r.expires_at!, store: restaurant!.id });
+      if (r.ok) return setCounterSession({ id: r.id!, name: r.name!, token: r.token!, expires_at: r.expires_at!, store: restaurant!.id, role: r.role });
       if (r.error === "wrong_pin") setMsg(`PIN errado. ${r.left === 1 ? "Resta" : "Restam"} ${plural(r.left ?? 0, "tentativa", "tentativas")}.`);
       else if (r.error === "pin_locked") setMsg("Muitas tentativas. Espere 15 minutos ou peça ao dono um PIN novo.");
       else { pick(null); people.reload(true); }
@@ -144,7 +152,7 @@ function PinPad() {
             {people.data.map((p) => (
               <li key={p.id}>
                 <button type="button" onClick={() => pick(p)} className="flex min-h-[84px] w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-5 text-left text-xl font-bold hover:border-brand-500">
-                  <span className="min-w-0 truncate">{p.name}</span>
+                  <span className="min-w-0"><span className="block truncate">{p.name}</span><span className="block text-sm font-medium text-muted">{CARGO_LABEL[p.role ?? "cashier"]}</span></span>
                   {p.locked && <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-bad"><Lock className="h-4 w-4" /> Bloqueado</span>}
                 </button>
               </li>
@@ -152,13 +160,46 @@ function PinPad() {
           </ul>
         )}
       </div>
-      {isAdmin(role) && (
-        <div className="mt-8 flex flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => setPinStore(null)}>Parar de pedir PIN neste aparelho</Button>
-          <Button variant="ghost" onClick={() => nav("/restaurant/equipe")}>Abrir Equipe</Button>
-        </div>
-      )}
+      <PinOff />
     </div>
+  );
+}
+
+/** Desligar o PIN abre a conta do aparelho inteira: pede a senha dela. */
+function PinOff() {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const close = () => { setOpen(false); setPw(""); setMsg(null); };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: user?.email ?? "", password: pw });
+      if (error) return setMsg(/invalid login/i.test(error.message) ? "Senha incorreta." : techError(error));
+      setPinStore(null);
+    } catch (err) {
+      setMsg(techError(err));
+    } finally {
+      setPw("");
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Button className="mt-8" variant="ghost" onClick={() => setOpen(true)}>Parar de pedir PIN neste aparelho</Button>
+      <Sheet open={open} onClose={close} title="Parar de pedir PIN">
+        <form onSubmit={submit} className="space-y-4">
+          <p className="text-sm text-muted">Sem o PIN, este aparelho abre tudo o que a conta da loja permite. Digite a senha da conta aberta nele.</p>
+          <Field label="Senha da conta" htmlFor="pinoff"><input id="pinoff" type="password" autoComplete="off" required className="input" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+          {msg && <p role="alert" className="text-sm font-semibold text-bad">{msg}</p>}
+          <Button type="submit" className="w-full" loading={busy}>Parar de pedir PIN</Button>
+        </form>
+      </Sheet>
+    </>
   );
 }
 
@@ -176,7 +217,7 @@ export function PinSetup() {
         <h2 className="text-lg font-bold">Várias pessoas neste aparelho?</h2>
         <p className="mt-1 text-sm text-muted">
           {has ? "Peça o PIN antes de atender: cada selo e resgate fica no nome de quem fez." : "Cadastre o nome e um PIN para cada pessoa. Assim, cada selo e resgate fica no nome de quem fez."}
-          {isAdmin(role) && has ? " Neste aparelho você está com a sua conta, que abre o painel inteiro. No tablet da loja, prefira entrar com um login de Caixa." : ""}
+          {isAdmin(role) && has ? " O atendente vê só o balcão; o gerente vê o painel. Para desligar, será preciso a senha da sua conta." : ""}
         </p>
       </div>
       {has

@@ -38,7 +38,7 @@ const app = (path: string) => render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<RequireRole role="customer" />}><Route path="/app" element={<><p>meus cartões</p><StorePanelLink /></>} /></Route>
-        <Route element={<RequireRole role="restaurant" />}><Route path="/restaurant/qr-venda" element={<><p>caixa</p><MyStampsLink /><UnitSwitcher /></>} /></Route>
+        <Route element={<RequireRole role="restaurant" />}><Route path="/restaurant/caixa" element={<><p>caixa</p><MyStampsLink /><UnitSwitcher /></>} /></Route>
         <Route path="/login" element={<p>login</p>} />
       </Routes>
     </MemoryRouter>
@@ -60,7 +60,7 @@ describe("Mesmo e-mail na equipe e como cliente", () => {
   });
 
   it("funcionário que não era cliente passa a ser ao abrir Meus selos", async () => {
-    app("/restaurant/qr-venda");
+    app("/restaurant/caixa");
     fireEvent.click(await screen.findByRole("button", { name: "Meus selos" }));
     expect(await screen.findByText("meus cartões")).toBeTruthy();
     expect(m.calls).toContain("use_as_customer");
@@ -73,14 +73,14 @@ describe("Mesmo e-mail na equipe e como cliente", () => {
 
   it("cliente não abre o painel nem vê o atalho", async () => {
     m.roles = ["customer"]; m.staff = null;
-    app("/restaurant/qr-venda");
+    app("/restaurant/caixa");
     expect(await screen.findByText("meus cartões")).toBeTruthy();
     expect(screen.queryByText("Painel da loja")).toBeNull();
   });
 
   it("quem saiu da equipe continua no app do cliente", async () => {
     m.roles = ["customer", "staff"]; m.staff = null;
-    app("/restaurant/qr-venda");
+    app("/restaurant/caixa");
     expect(await screen.findByText("meus cartões")).toBeTruthy();
     expect(screen.queryByText("Painel da loja")).toBeNull();
   });
@@ -90,7 +90,7 @@ describe("Mesma pessoa em várias lojas", () => {
   const two = [{ id: "r1", name: "Loja A" }, { id: "r2", name: "Loja B" }];
   it("caixa com duas lojas escolhe em qual está", async () => {
     m.units = two;
-    app("/restaurant/qr-venda");
+    app("/restaurant/caixa");
     fireEvent.change(await screen.findByLabelText("Unidade"), { target: { value: "r2" } });
     await waitFor(() => expect(m.calls).toContain("switch_unit"));
   });
@@ -98,7 +98,7 @@ describe("Mesma pessoa em várias lojas", () => {
   it("tablet do balcão com PIN não troca de loja nem abre selos", async () => {
     m.units = two;
     setPinStore("r1");
-    app("/restaurant/qr-venda");
+    app("/restaurant/caixa");
     await screen.findByText("caixa");
     await waitFor(() => expect(m.calls).toContain("my_units"));
     expect(screen.queryByLabelText("Unidade")).toBeNull();

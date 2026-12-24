@@ -24,6 +24,7 @@ import { BillingBanner } from "@/components/BillingBanner";
 import { UnitSwitcher } from "@/components/UnitSwitcher";
 import { usePartnerArea } from "@/lib/area";
 import { PinGate } from "@/components/PinGate";
+import { CounterLayout } from "@/layouts/CounterLayout";
 import { MyStampsLink } from "@/components/AreaLinks";
 import { NoticesBell } from "@/components/StoreNotices";
 
@@ -163,7 +164,12 @@ function NavItems({ collapsed, onNavigate, animated = true }: { collapsed?: bool
   );
 }
 
+/** Cada cargo tem a sua tela: atendente fica no balcão; gerente e dono têm o painel. */
 export function RestaurantLayout() {
+  return useAuth().role === "staff" ? <CounterLayout /> : <PanelLayout />;
+}
+
+function PanelLayout() {
   const { restaurant, signOut, role } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -206,7 +212,7 @@ export function RestaurantLayout() {
               {!collapsed && (
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-white">{restaurant?.name}</span>
-                  <span className="block truncate text-xs text-ink-400">{restaurant?.category}</span>
+                  <span className="block truncate text-xs text-ink-400">{role === "manager" ? "Gerente" : "Dono"}</span>
                 </span>
               )}
             </StoreMark>

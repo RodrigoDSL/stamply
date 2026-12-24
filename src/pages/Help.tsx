@@ -23,7 +23,7 @@ export const FAQ: Record<Audience, Faq[]> = {
     { q: "Como dou selos para um cliente?", a: "Em QR de venda (ou no Modo Caixa), escolha quantos selos e mostre o QR para o cliente ler. A tela avisa quando ele leu." },
     { q: "Como confirmo um prêmio?", a: "Em Validar resgate, leia o QR do cliente com a câmera ou digite o código. O desconto dos selos acontece uma única vez." },
     { q: "Qual tela uso no tablet do balcão?", a: "O Modo Caixa: botões grandes para dar selos e validar, relógio e selos do dia. No teclado, S abre Dar selos e V abre Validar." },
-    { q: "Como coloco funcionários?", a: "No menu, em Equipe. Dá para convidar por e-mail (caixa ou gerente) ou cadastrar só nome e PIN de 4 números, para quem divide o tablet do balcão." },
+    { q: "Como coloco funcionários?", a: "No menu, em Equipe. Dá para convidar por e-mail ou cadastrar só nome e PIN de 4 números, para quem divide o tablet do balcão. O cargo decide a tela: o Atendente só dá selos e valida resgates; o Gerente abre o painel." },
     { q: "Posso fazer os selos vencerem?", a: "Sim, em Recompensas → Validade dos selos. O padrão é nunca vencer." },
     { q: "Como divulgo o programa?", a: "Em Kit de divulgação há cartazes e adesivos prontos para imprimir com o QR da loja." },
     { q: "Como funciona a cobrança?", a: "Você começa com teste grátis. Em Plano, escolha Essencial ou Pro; os clientes nunca perdem selos se o plano vencer." }
