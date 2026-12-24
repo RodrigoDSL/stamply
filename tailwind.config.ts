@@ -18,8 +18,6 @@ export default {
         bad: "rgb(var(--c-bad) / <alpha-value>)",
         head: "rgb(var(--c-head) / <alpha-value>)",
         navy: "#1F2A44",
-        // cores de apoio dos sites públicos e dos logins (comida de verdade); "partner" é o índigo do portal
-        sun: "#FFC533", tomato: "#D3372C", acai: "#5B2A86", mint: "#BDEBD3", leaf: "#12805C", partner: "#4F46E5",
         brand: Object.fromEntries(
           [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((k) => [k, `rgb(var(--brand-${k}) / <alpha-value>)`])
         ),

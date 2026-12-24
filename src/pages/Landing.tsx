@@ -54,7 +54,7 @@ const FAQ: [string, string][] = [
 /** Desenho de cada passo, com as peças reais do app: QR, selos e código do prêmio. */
 function StepArt({ n }: { n: number }) {
   return (
-    <div className={cn("grid h-44 place-items-center rounded-3xl", ["bg-sun", "bg-mint", "bg-acai"][n])} aria-hidden>
+    <div className={cn("grid h-44 place-items-center rounded-3xl", ["bg-brand-500", "bg-navy", "bg-brand-200"][n])} aria-hidden>
       {n === 0 && <div className="rounded-2xl bg-white p-4"><QrCode className="h-20 w-20 text-navy" strokeWidth={1.6} /></div>}
       {n === 1 && (
         <div className="grid grid-cols-4 gap-2 rounded-2xl bg-white p-4">
@@ -159,7 +159,7 @@ export default function Landing() {
       <FaqSection items={FAQ} helpPath={site.help} />
 
       <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-sun p-8 sm:p-12">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-brand-500 p-8 sm:p-12">
           <div>
             <h2 className="font-display text-3xl font-extrabold sm:text-4xl">Junte selos hoje</h2>
             <p className="mt-2 max-w-[40ch] text-lg">Crie a conta e leia o QR na próxima compra numa loja parceira.</p>

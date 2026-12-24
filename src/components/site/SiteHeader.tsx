@@ -18,7 +18,7 @@ export function SiteHeader({ home, tag, nav, actions, onDark = false }: {
       <header className="flex h-20 items-center justify-between gap-3">
         <Link to={home} aria-label={tag ? `Stamply ${tag}, início` : "Stamply, início"} className="flex items-center gap-2.5">
           <Logo light={onDark} className={onDark ? undefined : "text-navy"} />
-          {tag && <span className="hidden rounded-md bg-sun px-2 py-0.5 text-sm font-bold text-navy sm:inline">{tag}</span>}
+          {tag && <span className="hidden rounded-md bg-brand-500 px-2 py-0.5 text-sm font-bold text-navy sm:inline">{tag}</span>}
         </Link>
         <nav aria-label="Seções" className="hidden items-center gap-1 text-sm font-semibold lg:flex">
           {nav.map(([href, label]) => <a key={href} href={href} className={cn("rounded-lg px-3 py-2", hover)}>{label}</a>)}

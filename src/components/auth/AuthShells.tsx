@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Coffee, IceCreamBowl, Pizza, type LucideIcon } from "lucide-react";
-import { usePartnerArea } from "@/lib/area";
 import { cn } from "@/lib/format";
 import { SITES } from "@/lib/site";
 import { Logo } from "@/components/Logo";
@@ -14,9 +13,9 @@ type ShellProps = { title: string; subtitle?: string; children: ReactNode; foote
 
 // lojas fictícias, as mesmas da demonstração da página inicial
 const CARDS: { store: string; icon: LucideIcon; stamps: number; card: string; on: string; off: string }[] = [
-  { store: "Forno da Praça", icon: Pizza, stamps: 4, card: "bg-tomato text-white", on: "bg-white text-tomato", off: "border-white/60" },
-  { store: "Açaí da Orla", icon: IceCreamBowl, stamps: 9, card: "bg-acai text-white", on: "bg-sun text-acai", off: "border-white/60" },
-  { store: "Café Grão Fino", icon: Coffee, stamps: 7, card: "bg-mint text-navy", on: "bg-navy text-mint", off: "border-navy/45" }
+  { store: "Forno da Praça", icon: Pizza, stamps: 4, card: "bg-navy text-white", on: "bg-brand-500 text-navy", off: "border-white/45" },
+  { store: "Açaí da Orla", icon: IceCreamBowl, stamps: 9, card: "bg-brand-200 text-navy", on: "bg-navy text-brand-200", off: "border-navy/45" },
+  { store: "Café Grão Fino", icon: Coffee, stamps: 7, card: "bg-white text-navy", on: "bg-brand-500 text-navy", off: "border-navy/35" }
 ];
 
 function StoreCard({ c, i }: { c: (typeof CARDS)[number]; i: number }) {
@@ -50,9 +49,9 @@ function Wallet() {
     <div className="relative mx-auto h-[196px] w-full max-w-[460px] overflow-hidden lg:h-[420px]" aria-hidden>
       {CARDS.map((c, i) => <StoreCard key={c.store} c={c} i={i} />)}
       {/* bolso, com a costura */}
-      <div className="absolute inset-x-0 bottom-0 h-[46px] rounded-t-[22px] bg-brand-500 p-2.5 pb-0 lg:h-[108px] lg:rounded-[26px] lg:pb-2.5">
-        <div className="flex h-full items-center justify-center rounded-t-[14px] border-2 border-b-0 border-dashed border-navy/35 lg:rounded-[18px] lg:border-b-2">
-          <Logo className="hidden text-navy lg:inline-flex" />
+      <div className="absolute inset-x-0 bottom-0 h-[46px] rounded-t-[22px] bg-brand-700 p-2.5 pb-0 lg:h-[108px] lg:rounded-[26px] lg:pb-2.5">
+        <div className="flex h-full items-center justify-center rounded-t-[14px] border-2 border-b-0 border-dashed border-white/45 lg:rounded-[18px] lg:border-b-2">
+          <Logo light className="hidden lg:inline-flex" />
         </div>
       </div>
     </div>
@@ -61,8 +60,8 @@ function Wallet() {
 
 export function CustomerShell({ title, subtitle, children, footer }: ShellProps) {
   return (
-    <div className="flex min-h-[100svh] flex-col bg-sun text-navy lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(460px,1fr)] lg:bg-white">
-      <div className="flex flex-col px-5 pt-5 safe-t lg:sticky lg:top-0 lg:min-h-[100svh] lg:self-start lg:justify-center lg:gap-10 lg:bg-sun lg:px-12 lg:py-8">
+    <div className="flex min-h-[100svh] flex-col bg-brand-500 text-navy lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(460px,1fr)] lg:bg-white">
+      <div className="flex flex-col px-5 pt-5 safe-t lg:sticky lg:top-0 lg:min-h-[100svh] lg:self-start lg:justify-center lg:gap-10 lg:bg-brand-500 lg:px-12 lg:py-8">
         <Link to={SITES.customer.home} aria-label="Stamply, início" className="mb-5 self-start focus-visible:outline-navy lg:hidden"><Logo className="text-navy" /></Link>
         <p className="mx-auto hidden w-full max-w-[460px] font-display text-[48px] font-extrabold leading-[1.02] tracking-[-.03em] [text-wrap:balance] lg:block">
           Todas as suas lojas num bolso só.
@@ -85,11 +84,10 @@ export function CustomerShell({ title, subtitle, children, footer }: ShellProps)
 /* ---------- Parceiro: a fachada da loja ---------- */
 
 export function PartnerShell({ title, subtitle, children, footer, storeName }: ShellProps & { storeName?: string }) {
-  usePartnerArea();
   return (
-    <div className="flex min-h-[100svh] flex-col bg-partner text-navy">
+    <div className="flex min-h-[100svh] flex-col bg-navy text-navy">
       {/* letreiro */}
-      <header className="bg-navy">
+      <header className="bg-ink-950">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <Link to={SITES.partner.home} aria-label="Stamply Parceiros, início"><Logo light /></Link>
           <span className="text-sm font-semibold text-white/85">Portal do Parceiro</span>

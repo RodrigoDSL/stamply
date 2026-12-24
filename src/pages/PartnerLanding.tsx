@@ -78,25 +78,25 @@ export default function PartnerLanding() {
   return (
     <SignedOutOnly>
       <div className="min-h-[100svh] bg-white text-navy">
-        <div className="bg-navy">
+        <div className="bg-ink-950">
           <div className="mx-auto max-w-6xl px-5 safe-t">
             <SiteHeader home={site.home} tag="Parceiros" nav={NAV} onDark actions={
               <>
                 <Link to={site.login} className="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-semibold hover:bg-white/10">Entrar</Link>
-                <Link to={site.signup} className="hidden min-h-[44px] items-center rounded-xl bg-sun px-4 text-sm font-semibold text-navy hover:bg-sun/90 sm:flex">Cadastrar loja</Link>
+                <Link to={site.signup} className="hidden min-h-[44px] items-center rounded-xl bg-brand-500 px-4 text-sm font-semibold text-navy hover:bg-brand-400 sm:flex">Cadastrar loja</Link>
               </>
             } />
           </div>
         </div>
 
         <main>
-          <div className="overflow-hidden bg-partner">
+          <div className="overflow-hidden bg-navy">
             <Awning />
             <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-12 lg:grid-cols-[1fr_1.05fr] lg:pb-24 lg:pt-16">
               <div>
                 <h1 className="font-display text-[42px] font-extrabold leading-[1] tracking-[-.03em] text-white sm:text-[58px] lg:text-[64px]">Saiba quem volta e quem sumiu.</h1>
                 <p className="mt-6 max-w-[42ch] text-lg text-white/90 sm:text-xl">O programa de fidelidade, o caixa e os números da sua loja no mesmo lugar.</p>
-                <Link to={site.signup} className="mt-9 inline-flex min-h-[56px] items-center rounded-xl bg-sun px-7 text-lg font-semibold text-navy hover:bg-sun/90">Testar 14 dias grátis</Link>
+                <Link to={site.signup} className="mt-9 inline-flex min-h-[56px] items-center rounded-xl bg-brand-500 px-7 text-lg font-semibold text-navy hover:bg-brand-400">Testar 14 dias grátis</Link>
                 <p className="mt-3 text-white/80">Sem cartão de crédito e sem equipamento novo.</p>
               </div>
               <PanelPreview />
@@ -111,15 +111,15 @@ export default function PartnerLanding() {
             {PAPER.map(([q, paper, ours]) => (
               <tr key={q} className="block border-t border-ink-100 py-4 sm:table-row sm:py-0">
                 <th scope="row" className="block pb-2 text-lg font-semibold text-navy sm:table-cell sm:py-4 sm:pr-6 sm:text-base">{q}</th>
-                <td className="block text-ink-500 sm:table-cell sm:py-4 sm:pr-6"><X className="mr-2 inline h-4 w-4 text-tomato" aria-hidden />{paper}</td>
-                <td className="mt-1 block text-navy sm:mt-0 sm:table-cell sm:py-4"><Check className="mr-2 inline h-4 w-4 text-leaf" aria-hidden />{ours}</td>
+                <td className="block text-ink-500 sm:table-cell sm:py-4 sm:pr-6"><X className="mr-2 inline h-4 w-4 text-ink-400" aria-hidden />{paper}</td>
+                <td className="mt-1 block text-navy sm:mt-0 sm:table-cell sm:py-4"><Check className="mr-2 inline h-4 w-4 text-brand-700" aria-hidden />{ours}</td>
               </tr>
             ))}
           </tbody>
         </table>
           </section>
 
-          <section id="recursos" aria-labelledby="rc-t" className="scroll-mt-6 bg-[#EEF0FD]">
+          <section id="recursos" aria-labelledby="rc-t" className="scroll-mt-6 bg-brand-50">
             <div className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
               <h2 id="rc-t" className="max-w-[18ch] font-display text-4xl font-extrabold leading-tight tracking-[-.02em] sm:text-5xl">Do balcão ao relatório</h2>
               <div className="mt-8">
@@ -132,7 +132,7 @@ export default function PartnerLanding() {
                     <ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2">
                       {g.items.map((it) => (
                         <li key={it.t} className="flex gap-4">
-                          <it.icon className="mt-0.5 h-6 w-6 shrink-0 text-partner" aria-hidden />
+                          <it.icon className="mt-0.5 h-6 w-6 shrink-0 text-brand-700" aria-hidden />
                           <div>
                             <p className="font-semibold">{it.t}</p>
                             <p className="mt-0.5 text-ink-500">{it.d}</p>
@@ -146,7 +146,7 @@ export default function PartnerLanding() {
             </div>
           </section>
 
-          <section id="comecar" aria-labelledby="cm-t" className="scroll-mt-6 bg-sun">
+          <section id="comecar" aria-labelledby="cm-t" className="scroll-mt-6 bg-brand-500">
             <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
               <h2 id="cm-t" className="font-display text-4xl font-extrabold tracking-[-.02em] sm:text-5xl">No ar em uns 10 minutos</h2>
               <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -163,7 +163,7 @@ export default function PartnerLanding() {
           <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
             <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-navy p-8 sm:p-12">
               <h2 className="max-w-[18ch] font-display text-3xl font-extrabold leading-tight text-white sm:text-4xl">Coloque a sua loja no bolso dos clientes</h2>
-              <Link to={site.signup} className="inline-flex min-h-[56px] items-center rounded-xl bg-sun px-7 text-lg font-semibold text-navy hover:bg-sun/90">Cadastrar loja</Link>
+              <Link to={site.signup} className="inline-flex min-h-[56px] items-center rounded-xl bg-brand-500 px-7 text-lg font-semibold text-navy hover:bg-brand-400">Cadastrar loja</Link>
             </div>
           </section>
         </main>
