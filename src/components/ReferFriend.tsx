@@ -4,6 +4,7 @@ import { UserPlus } from "lucide-react";
 import { rpc } from "@/lib/supabase";
 import { APP_URL } from "@/lib/config";
 import { referralLink } from "@/lib/referral";
+import { plural } from "@/lib/format";
 import { Button } from "@/components/ui";
 
 /** "Indicar um amigo": compartilha o link de cadastro com o código do cliente e a loja. */
@@ -14,7 +15,7 @@ export function ReferFriend({ slug, storeName, referrerStamps, friendStamps }: {
     try {
       const code = await rpc<string>("my_referral_code");
       const url = referralLink(APP_URL, code, slug);
-      const text = `Vem pro ${storeName} comigo! Cadastre-se no Stamply por este link e ganhe ${friendStamps} selo(s) extra na primeira compra:`;
+      const text = `Vem pro ${storeName} comigo! Cadastre-se no Stamply por este link e ganhe ${plural(friendStamps, "selo extra", "selos extras")} na primeira compra:`;
       if (navigator.share) {
         await navigator.share({ title: storeName, text, url }).catch(() => undefined);
       } else {
@@ -32,7 +33,7 @@ export function ReferFriend({ slug, storeName, referrerStamps, friendStamps }: {
       <UserPlus className="h-8 w-8 shrink-0 text-brand-500" />
       <div className="min-w-0 flex-1">
         <h2 className="font-bold">Indique um amigo</h2>
-        <p className="text-sm text-muted">Quando ele fizer a primeira compra, você ganha {referrerStamps} e ele ganha {friendStamps} selo(s).</p>
+        <p className="text-sm text-muted">Quando a pessoa fizer a primeira compra, você ganha {plural(referrerStamps, "selo", "selos")} e a pessoa ganha {plural(friendStamps, "selo", "selos")}.</p>
       </div>
       <Button variant="soft" loading={busy} onClick={share}>Indicar um amigo</Button>
     </section>
