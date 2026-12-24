@@ -14,6 +14,7 @@ import { EmptyState, Page, Segmented, Sheet, Skeleton } from "@/components/ui";
 import { ReviewPrompt } from "@/components/ReviewPrompt";
 import { rpc, supabase } from "@/lib/supabase";
 import { Photo } from "@/components/Photo";
+import { Seal } from "@/components/Seal";
 
 type Filter = "all" | "earn" | "redeem";
 
@@ -78,7 +79,7 @@ export default function History() {
             {[3, 2].map((rows, g) => (
               <section key={g} className="mb-6">
                 <Skeleton className="mb-2 h-4 w-28 rounded-lg" />
-                <ul className="card divide-y divide-dashed divide-line overflow-hidden">
+                <ul className="card divide-y divide-line overflow-hidden">
                   {Array.from({ length: rows }, (_, i) => (
                     <li key={i} className="flex items-center gap-3 px-4 py-3.5">
                       <Skeleton className="h-11 w-11 shrink-0" />
@@ -98,23 +99,27 @@ export default function History() {
         ) : (
           groups.map((g) => (
             <section key={g.day} className="mb-6">
-              <h2 className="mb-2 text-sm font-semibold capitalize text-muted">{g.day}</h2>
-              <ul className="card divide-y divide-dashed divide-line overflow-hidden">
+              <h2 className="mb-2 text-sm font-semibold text-muted first-letter:uppercase">{g.day}</h2>
+              <ul className="card divide-y divide-line overflow-hidden">
                 {g.items.map((m, i) => (
-                  <motion.li key={m.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 10) * 0.03 }} className="flex items-center gap-3 px-4 py-3.5">
-                    {/* resgate: foto da recompensa; selo: capa da loja. Sem foto, o ícone de antes sobre a cor da marca */}
+                  <motion.li key={m.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 10) * 0.04 }} className="flex items-center gap-3 px-4 py-3.5">
+                    {/* resgate: foto da recompensa; selo: capa da loja. Sem foto, o selo Stamply */}
                     <div className="relative h-11 w-11 shrink-0">
                       <div className="h-11 w-11 overflow-hidden rounded-2xl">
-                        {m.kind === "redeem" ? (
+                        {m.kind === "redeem" && !m.redemptions?.rewards?.image_url ? (
+                          <Seal size={44} className="text-brand-500/15"><Gift className="h-5 w-5 text-accent" /></Seal>
+                        ) : m.kind === "redeem" ? (
                           <Photo src={m.redemptions?.rewards?.image_url} alt={m.redemptions?.reward_name ?? "Recompensa"} color="#1F2A44"
                             className="h-full w-full object-cover" fallback={<Gift className="h-5 w-5" />} />
+                        ) : !m.restaurants?.cover_url ? (
+                          <Seal size={44} color="#FF7A00"><Star className="h-5 w-5 text-navy" fill="currentColor" /></Seal>
                         ) : (
                           <Photo src={m.restaurants?.cover_url} alt={m.restaurants?.name ?? "Loja"} color={m.restaurants?.brand_color ?? undefined}
                             className="h-full w-full object-cover" fallback={<Star className="h-5 w-5" fill="currentColor" />} />
                         )}
                       </div>
-                      {m.kind === "redeem" && (
-                        <div className="absolute -bottom-1 -right-1 h-5 w-5 overflow-hidden rounded-md ring-2 ring-white" title={m.restaurants?.name ?? "Loja"}>
+                      {m.kind === "redeem" && m.restaurants?.cover_url && (
+                        <div className="absolute -bottom-1 -right-1 h-5 w-5 overflow-hidden rounded-md ring-2 ring-surface" title={m.restaurants?.name ?? "Loja"}>
                           <Photo src={m.restaurants?.cover_url} alt="" color={m.restaurants?.brand_color ?? undefined} className="h-full w-full object-cover" />
                         </div>
                       )}

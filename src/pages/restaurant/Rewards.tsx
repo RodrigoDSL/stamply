@@ -202,7 +202,7 @@ export default function Rewards() {
               tone="ink"
               header={<div className="flex w-full items-center justify-between"><div><p className="text-sm text-white/60">Prévia do cartão</p><p className="font-display text-xl font-bold text-white">{restaurant?.name}</p></div><span className="font-display text-2xl font-bold text-brand-300">{shown > card.goal ? shown : `${shown}/${card.goal}`}</span></div>}
             >
-              <StampGrid total={card.goal} filled={shown} color={restaurant?.brand_color} dark />
+              <StampGrid total={card.goal} filled={shown} dark />
               <input type="range" min={0} max={previewMax} value={shown} onChange={(e) => setPreview(Number(e.target.value))}
                 className="mt-5 w-full accent-brand-500" aria-label="Simular selos" />
               <p className="mt-2 text-sm text-white/75" aria-live="polite">

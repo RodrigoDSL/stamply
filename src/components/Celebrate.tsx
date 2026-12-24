@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { useMemo } from "react";
+import { SEAL_PATH } from "./Seal";
 
 /** Chuva de confete leve (SVG + framer-motion), sem dependências extras. */
 export function Confetti({ count = 46 }: { count?: number }) {
@@ -37,12 +38,16 @@ export function Confetti({ count = 46 }: { count?: number }) {
   );
 }
 
-/** Selo de sucesso: círculo que se desenha com um check. */
+/** Sucesso: o selo Stamply é carimbado, solta uma onda e o check se desenha. */
 export function SuccessMark({ size = 96 }: { size?: number }) {
   return (
-    <motion.svg width={size} height={size} viewBox="0 0 96 96" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 15 }}>
-      <circle cx="48" cy="48" r="44" fill="#FF7A00" />
-      <circle cx="48" cy="48" r="36" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth="2" strokeDasharray="5 5" />
+    <motion.svg width={size} height={size} viewBox="0 0 96 96" className="overflow-visible">
+      <motion.circle cx="48" cy="48" r="44" fill="none" stroke="#FF7A00" strokeWidth="3" style={{ transformOrigin: "48px 48px" }}
+        initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1.6, opacity: [0, 0.6, 0] }} transition={{ delay: 0.18, duration: 0.7, ease: "easeOut" }} />
+      <motion.g style={{ transformOrigin: "48px 48px" }} initial={{ scale: 1.9, rotate: -24, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 20 }}>
+        <path d={SEAL_PATH} transform="scale(.96)" fill="#FF7A00" />
+        <circle cx="48" cy="48" r="35" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth="2" />
+      </motion.g>
       <motion.path d="M30 49 l12 12 l24 -26" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"
         pathLength={1} strokeDasharray="1" initial={{ strokeDashoffset: 1 }} animate={{ strokeDashoffset: 0 }} transition={{ delay: 0.25, duration: 0.45 }} />
     </motion.svg>

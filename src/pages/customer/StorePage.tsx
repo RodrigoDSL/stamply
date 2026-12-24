@@ -27,6 +27,7 @@ import { Button, EmptyState, Page, Sheet, Skeleton } from "@/components/ui";
 import { Photo } from "@/components/Photo";
 import { Progress, StampGrid } from "@/components/StampGrid";
 import { TicketCard } from "@/components/Ticket";
+import { CountTo, SealBackdrop } from "@/components/Seal";
 import type { Reward } from "@/lib/types";
 import { DAY_LONG, dayHoursText, openStatus, WEEK_DISPLAY, weekdayIn } from "@/lib/openStatus";
 
@@ -124,7 +125,7 @@ export default function StorePage() {
 
   return (
     <Page>
-      <div className="sticky top-0 z-20 flex h-14 items-center bg-subtle/90 px-2 backdrop-blur safe-t">
+      <div className="sticky top-0 z-20 flex h-14 items-center bg-canvas/90 px-2 backdrop-blur safe-t">
         <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 font-medium text-muted"><ArrowLeft className="h-5 w-5" /> Voltar</button>
         <button onClick={() => share(r.name, r.slug)} aria-label="Compartilhar loja"
           className="ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-subtle">
@@ -176,10 +177,11 @@ export default function StorePage() {
               tone="ink"
               notchAt={92}
               header={
-                <div className="flex w-full items-center justify-between gap-3">
+                <div className="relative flex w-full items-center justify-between gap-3">
+                  <SealBackdrop className="-right-28 -top-24 h-72 w-72 text-white/[.05]" />
                   <div>
                     <p className="text-sm text-white/70">Seus selos</p>
-                    <p className="font-display text-3xl font-extrabold text-white">{bal}<span className="text-lg text-white/60">{bal > need ? " selos" : ` / ${need}`}</span></p>
+                    <p className="font-display text-3xl font-extrabold text-white"><CountTo value={bal} /><span className="text-lg text-white/60">{bal > need ? " selos" : ` / ${need}`}</span></p>
                   </div>
                   <div className="text-right text-sm text-white/80">
                     {nx ? <>{missing === 1 ? "Falta" : "Faltam"} <b className="text-brand-300">{plural(missing, "selo", "selos")}</b><br />para {nx.name}</> : allUnlocked ? <b className="text-brand-300">Tudo liberado!</b> : null}
@@ -187,7 +189,7 @@ export default function StorePage() {
                 </div>
               }
             >
-              <StampGrid total={need} filled={bal} color={color} dark />
+              <div className="relative"><StampGrid total={need} filled={bal} dark /></div>
               {program.description && <p className="mt-4 text-sm text-white/70">{program.description}</p>}
             </TicketCard>
           ) : (
@@ -213,10 +215,10 @@ export default function StorePage() {
                           <Photo src={rw.image_url} alt={rw.name} color={ok ? color : "#9AA3B2"}
                             fallback={ok ? <Gift className="h-6 w-6" /> : <Lock className="h-5 w-5" />} />
                         </div>
-                        <div className="min-w-0 flex-1 border-l-2 border-dashed border-line pl-4">
+                        <div className="min-w-0 flex-1">
                           <p className="font-semibold">{rw.name}</p>
                           <p className="text-sm text-muted">{plural(rw.stamps_cost, "selo", "selos")}{rw.stock !== null ? ` · ${rw.stock} restantes` : ""}{lim?.left_today != null && lim.left_today > 0 ? ` · ${lim.left_today} hoje` : ""}</p>
-                          {!ok && <Progress className="mt-2" value={Math.min(bal, rw.stamps_cost)} max={rw.stamps_cost} color={color} />}
+                          {!ok && <Progress className="mt-2" value={Math.min(bal, rw.stamps_cost)} max={rw.stamps_cost} />}
                         </div>
                         {ok ? (
                           <Button size="sm" className="relative z-10" onClick={() => setPick(rw)}>Resgatar</Button>
@@ -233,11 +235,11 @@ export default function StorePage() {
           </div>
         </section>
 
-        <div style={{ order: order.indexOf("promos") }}>
+        <div className="empty:hidden" style={{ order: order.indexOf("promos") }}>
           <StoreCampaignCards brandId={r.brand_id} userId={user!.id} color={color} onMissing={(n) => setMiss((m) => ({ ...m, promos: n }))} />
         </div>
 
-        <div style={{ order: order.indexOf("challenges") }}>
+        <div className="empty:hidden" style={{ order: order.indexOf("challenges") }}>
           <StoreChallenges restaurantId={r.id} onMissing={(n) => setMiss((m) => ({ ...m, challenges: n }))} />
         </div>
         </div>
@@ -260,7 +262,7 @@ export default function StorePage() {
                   <div className="p-3">
                     <p className="line-clamp-2 text-sm font-semibold leading-snug">{m.name}</p>
                     {m.description && <p className="mt-0.5 line-clamp-2 text-xs text-muted">{m.description}</p>}
-                    <p className="mt-1.5 font-display font-bold" style={{ color }}>{brl(m.price)}</p>
+                    <p className="mt-1.5 font-display font-bold">{brl(m.price)}</p>
                   </div>
                 </motion.li>
               ))}

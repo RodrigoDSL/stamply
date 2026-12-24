@@ -82,6 +82,16 @@
   .auth-form .input:hover { @apply border-ink-400; }
   .auth-form .input:focus { @apply border-brand-600; }
   .auth-form button[type="submit"] { box-shadow: none; }
+  /* App do cliente: sem recorte de cupom nem tracejado; quem lembra a marca é o selo (components/Seal) */
+  .app-cliente .ticket { -webkit-mask: none; mask: none; }
+  .app-cliente .ticket-wrap { filter: drop-shadow(0 8px 18px rgba(31, 42, 68, .08)); }
+  .app-cliente .coupon-edge { -webkit-mask: none; mask: none; border-radius: 1.5rem; }
+  .app-cliente .border-dashed, .app-cliente .dash-box { border-style: solid; border-width: 0; }
+  .app-cliente .border-t-2.border-dashed { border-top-width: 1px; }
+  .app-cliente .dash-box { @apply rounded-3xl bg-surface; }
+  .app-cliente .divide-dashed > * + * { border-style: solid; }
+  .app-cliente .card { box-shadow: 0 8px 24px -18px rgba(31, 42, 68, .3); }
+  .app-cliente .shadow-glow { box-shadow: 0 8px 18px -12px rgb(var(--brand-500) / .7); }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold; }
   .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 12px); }
   .safe-t { padding-top: max(env(safe-area-inset-top), 0px); }

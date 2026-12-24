@@ -9,6 +9,7 @@ import { initials, shortDate } from "@/lib/format";
 import { birthDateProblem, birthdayLabel } from "@/lib/automations";
 import { Button, Field, Page, Sheet, Switch } from "@/components/ui";
 import { InstallApp } from "@/components/InstallApp";
+import { Seal, SealBackdrop } from "@/components/Seal";
 import { Appearance } from "@/components/Appearance";
 import { Achievements } from "@/components/Achievements";
 
@@ -126,8 +127,9 @@ export default function ProfilePage() {
   return (
     <Page className="px-5 pt-8 safe-t">
       <div className="ticket-wrap">
-        <div className="ticket flex items-center gap-4 bg-navy p-5 text-white" style={{ ["--notch" as string]: "11px" }}>
-          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-brand-500 font-display text-2xl font-bold text-navy">{initials(profile?.full_name ?? "")}</div>
+        <div className="ticket overflow-hidden flex items-center gap-4 bg-navy p-5 text-white" style={{ ["--notch" as string]: "11px" }}>
+          <SealBackdrop className="-right-14 -top-16 h-56 w-56 text-white/[.06]" />
+          <Seal size={72} color="#FF7A00"><span className="font-display text-2xl font-bold text-navy">{initials(profile?.full_name ?? "")}</span></Seal>
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-bold text-white">{profile?.full_name || "Meu perfil"}</h1>
             <p className="truncate text-sm text-white/70">{user?.email}</p>

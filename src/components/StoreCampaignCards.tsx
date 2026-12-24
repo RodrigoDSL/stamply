@@ -111,11 +111,11 @@ export function StoreCampaignCards({ brandId, userId, color, onMissing }: { bran
                   <p className="text-sm text-muted">{c.rule_text}</p>
                   {cond && <p className="mt-0.5 text-xs text-muted">{cond}</p>}
                 </div>
-                <p className="shrink-0 font-display text-2xl font-extrabold" style={{ color }}>{bal}<span className="text-sm text-muted"> / {c.goal}</span></p>
+                <p className="shrink-0 font-display text-2xl font-extrabold text-accent">{bal}<span className="text-sm text-muted"> / {c.goal}</span></p>
               </div>
-              <div className="mt-4"><StampGrid total={c.goal} filled={bal} color={color} size="sm" /></div>
+              <div className="mt-4"><StampGrid total={c.goal} filled={bal} size="sm" /></div>
               <p className="mt-3 text-sm font-semibold">
-                {c.goal - bal === 1 ? "Falta 1 selo" : `Faltam ${c.goal - bal} selos`} para <span style={{ color }}>{c.reward_name}</span>
+                {c.goal - bal === 1 ? "Falta 1 selo" : `Faltam ${c.goal - bal} selos`} para <span className="text-accent">{c.reward_name}</span>
                 {c.max_per_customer === 1 ? <span className="font-normal text-muted"> · uma vez por cliente</span> : null}
               </p>
               {c.reward_description && <p className="mt-1 text-xs text-muted">{c.reward_description}</p>}

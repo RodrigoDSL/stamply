@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useDraft } from "@/lib/useDraft";
 import { Link, useOutletContext } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Bell, ChevronRight, Heart, Clock, Crosshair, Gift, LocateOff, MapPin, Navigation, Search, Star, Store } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useFavorites } from "@/lib/favorites";
@@ -14,9 +15,11 @@ import { filterAndSort, type DiscoverFilters } from "@/lib/discoverFilters";
 import { openStatus } from "@/lib/openStatus";
 import { categoryLabel, SYSTEM_CATEGORIES, systemCategory, type CategoryId } from "@/lib/categories";
 import { matchStore, myPrizes, storeRewardRows, type RewardStatus } from "@/lib/discoverView";
-import { CATEGORY_ICON, CategoryIcon } from "@/components/CategoryIcon";
+import { CategoryIcon } from "@/components/CategoryIcon";
 import { Logo } from "@/components/Logo";
 import { Photo } from "@/components/Photo";
+import { Progress } from "@/components/StampGrid";
+import { SealBackdrop, SealProgress } from "@/components/Seal";
 import type { Reward } from "@/lib/types";
 import type { CustomerOutlet } from "@/layouts/CustomerLayout";
 
@@ -138,10 +141,10 @@ export default function Discover() {
   const shownPrizes = allPrizes ? prizes : prizes.slice(0, PRIZES_SHOWN);
 
   return (
-    <Page className="bg-dots">
-      {/* Cabeçalho laranja da marca com malha de pontos; texto azul-marinho */}
-      <header className="relative overflow-hidden rounded-b-[2rem] bg-brand-500 px-5 pb-6 pt-6 text-navy safe-t">
-        <div className="bg-dots-head pointer-events-none absolute inset-0" aria-hidden />
+    <Page>
+      {/* Cabeçalho laranja da marca com o selo em tom sobre tom; a busca fica apoiada na borda */}
+      <header className="relative overflow-hidden rounded-b-[2rem] bg-brand-500 px-5 pb-12 pt-6 text-navy safe-t">
+        <SealBackdrop className="-bottom-28 -right-20 h-80 w-80 text-navy/[.07]" />
         <div className="relative">
         <div className="flex items-center justify-between">
           <span role="img" aria-label="Stamply"><Logo className="text-navy" /></span>
@@ -157,8 +160,74 @@ export default function Discover() {
         </div>
       </header>
 
+      {/* Busca, categorias e filtros */}
+      <div className="relative z-10 -mt-7 px-5">
+        <label className="relative block">
+          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted/70" />
+          <input type="search" aria-label="Buscar loja ou recompensa" placeholder="Buscar loja ou recompensa"
+            className="h-[52px] w-full rounded-full bg-surface pl-12 pr-4 text-fg shadow-ticket ring-1 ring-line placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+      </div>
+
+      {cats.length > 0 && (
+        <div role="group" aria-label="Categorias" className="no-scrollbar mt-5 flex gap-3 overflow-x-auto px-5 pb-1">
+          {([ALL, ...cats.map((c) => c.id)] as (CategoryId | typeof ALL)[]).map((id) => {
+            const active = cat === id;
+            const label = id === ALL ? "Todas" : SYSTEM_CATEGORIES.find((c) => c.id === id)!.label;
+            return (
+              <button key={id} type="button" aria-pressed={active} onClick={() => setCat(id)} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5">
+                <span className={cn("grid h-[60px] w-[60px] place-items-center rounded-[20px] ring-1 transition duration-300 active:scale-90", active ? "bg-brand-500 ring-brand-500" : "bg-surface ring-line")}>
+                  {active ? <CategoryIcon id={id} className="h-7 w-7 !text-navy" /> : <CategoryIcon id={id} className="h-7 w-7 !text-fg" />}
+                </span>
+                <span className={cn("w-full text-center text-xs leading-tight", active ? "font-bold text-fg" : "font-semibold text-muted")}>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto px-5 py-0.5 [&>button]:shrink-0" role="group" aria-label="Filtros">
+        <button type="button" aria-pressed={openNow} onClick={() => setOpenNow((v) => !v)}
+          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", openNow ? "bg-brand-500 text-navy ring-brand-500" : "bg-surface text-fg ring-line")}>
+          <Clock className="h-4 w-4" /> Aberto agora
+        </button>
+        <button type="button" aria-pressed={withReward} onClick={() => setWithReward((v) => !v)}
+          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", withReward ? "bg-brand-500 text-navy ring-brand-500" : "bg-surface text-fg ring-line")}>
+          <Star className={cn("h-4 w-4", withReward ? "fill-navy" : "fill-brand-500 text-brand-500")} aria-hidden /> Com prêmio
+        </button>
+        {fav.ids.size > 0 && (
+          <button type="button" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)}
+            className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", onlyFav ? "bg-brand-500 text-navy ring-brand-500" : "bg-surface text-fg ring-line")}>
+            <Heart className={cn("h-4 w-4", onlyFav ? "fill-navy" : "fill-brand-500 text-brand-500")} aria-hidden /> Favoritas
+          </button>
+        )}
+      </div>
+
+      {/* Seus prêmios: só lojas onde o cliente tem selos, em linhas */}
+      {showPrizes && (
+        <section aria-labelledby="prizes-t" className="mt-7 px-5">
+          <h2 id="prizes-t" className="text-lg font-bold">Seus prêmios</h2>
+          <p className="mb-3 text-sm text-muted">O que você já pode resgatar e o que está quase lá.</p>
+          <ul className="space-y-3">
+            <li><NextPrize p={prizes[0]} /></li>
+            {shownPrizes.slice(1).map((p) => (
+              <motion.li key={p.reward.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-3xl bg-surface ring-1 ring-line">
+                <RewardLine slug={p.store.restaurant.slug} reward={p.reward} status={p.status} missing={p.missing}
+                  color={p.store.restaurant.brand_color} storeName={p.store.restaurant.name} />
+              </motion.li>
+            ))}
+          </ul>
+          {prizes.length > PRIZES_SHOWN && (
+            <button type="button" className="mt-2 w-full rounded-2xl py-2 text-sm font-semibold text-accent" onClick={() => setAllPrizes((v) => !v)}>
+              {allPrizes ? "Ver menos" : `Ver todos (${prizes.length})`}
+            </button>
+          )}
+        </section>
+      )}
+
       {/* Localização: navegador ou CEP; nada disso é salvo */}
-      <section className="mx-5 mt-3 rounded-3xl bg-surface p-4 shadow-sm ring-1 ring-line" aria-label="Localização">
+      <section className="mx-5 mt-8 rounded-3xl bg-surface p-4 ring-1 ring-line" aria-label="Localização">
         {geo === "asking" && !origin ? (
           <p className="flex items-center gap-2 text-sm text-muted"><Crosshair className="h-4 w-4 animate-pulse text-brand-500" /> Pedindo sua localização para mostrar as lojas mais próximas…</p>
         ) : origin && !showCep ? (
@@ -199,78 +268,8 @@ export default function Discover() {
         )}
       </section>
 
-      {/* Busca, categorias e filtros */}
-      <div className="px-5 pt-5">
-        <label className="relative block">
-          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted/70" />
-          <input type="search" aria-label="Buscar loja ou recompensa" placeholder="Buscar loja ou recompensa"
-            className="h-[52px] w-full rounded-full bg-surface pl-12 pr-4 text-fg shadow-sm ring-1 ring-line placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-brand-500"
-            value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-      </div>
-
-      {cats.length > 0 && (
-        <div role="group" aria-label="Categorias" className="no-scrollbar mt-4 flex gap-4 overflow-x-auto px-5 pb-1">
-          {([ALL, ...cats.map((c) => c.id)] as (CategoryId | typeof ALL)[]).map((id) => {
-            const active = cat === id;
-            const label = id === ALL ? "Todas" : SYSTEM_CATEGORIES.find((c) => c.id === id)!.label;
-            return (
-              <button key={id} type="button" aria-pressed={active} onClick={() => setCat(id)} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5">
-                <span className={cn("grid h-16 w-16 place-items-center rounded-full transition", active ? "bg-brand-500 shadow-glow" : CATEGORY_ICON[id].bg)}>
-                  {active ? <CategoryIcon id={id} className="h-7 w-7 !text-navy" /> : <CategoryIcon id={id} />}
-                </span>
-                <span className={cn("w-full text-center text-xs leading-tight", active ? "font-bold text-fg" : "font-semibold text-muted")}>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="mt-4 flex flex-wrap gap-2 px-5" role="group" aria-label="Filtros">
-        <button type="button" aria-pressed={openNow} onClick={() => setOpenNow((v) => !v)}
-          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", openNow ? "bg-brand-500 text-navy ring-brand-500" : "bg-surface text-fg ring-line")}>
-          <Clock className="h-4 w-4" /> Aberto agora
-        </button>
-        <button type="button" aria-pressed={withReward} onClick={() => setWithReward((v) => !v)}
-          className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", withReward ? "bg-brand-500 text-navy ring-brand-500" : "bg-surface text-fg ring-line")}>
-          <Star className={cn("h-4 w-4", withReward ? "fill-navy" : "fill-brand-500 text-brand-500")} aria-hidden /> Com prêmio
-        </button>
-        {fav.ids.size > 0 && (
-          <button type="button" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)}
-            className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", onlyFav ? "bg-brand-500 text-navy ring-brand-500" : "bg-surface text-fg ring-line")}>
-            <Heart className={cn("h-4 w-4", onlyFav ? "fill-navy" : "fill-brand-500 text-brand-500")} aria-hidden /> Favoritas
-          </button>
-        )}
-      </div>
-
-      <div className="dash-brand mx-5 mt-6" aria-hidden />
-
-      {/* Seus prêmios: só lojas onde o cliente tem selos, em linhas */}
-      {showPrizes && (
-        <section aria-labelledby="prizes-t" className="mt-5 px-5">
-          <h2 id="prizes-t" className="text-lg font-bold">Seus prêmios</h2>
-          <p className="mb-2 text-sm text-muted">O que você já pode resgatar e o que está quase lá.</p>
-          <div className="relative overflow-hidden rounded-3xl bg-surface ring-1 ring-line">
-          <CornerStars />
-          <ul className="divide-y divide-line">
-            {shownPrizes.map((p) => (
-              <li key={p.reward.id}><RewardLine slug={p.store.restaurant.slug} reward={p.reward} status={p.status} missing={p.missing}
-                color={p.store.restaurant.brand_color} storeName={p.store.restaurant.name} /></li>
-            ))}
-          </ul>
-          </div>
-          {prizes.length > PRIZES_SHOWN && (
-            <button type="button" className="mt-2 w-full rounded-2xl py-2 text-sm font-semibold text-accent" onClick={() => setAllPrizes((v) => !v)}>
-              {allPrizes ? "Ver menos" : `Ver todos (${prizes.length})`}
-            </button>
-          )}
-        </section>
-      )}
-
-      {showPrizes && <div className="dash-brand mx-5 mt-6" aria-hidden />}
-
       {/* Lugares: cada loja em um bloco, com as recompensas dela */}
-      <section aria-labelledby="places-t" className="mt-5 px-5 pb-6">
+      <section aria-labelledby="places-t" className="mt-8 px-5 pb-6">
         <div className="mb-3 flex items-baseline justify-between">
           <h2 id="places-t" className="text-lg font-bold">Lugares</h2>
           {data && <span className="text-sm text-muted">{plural(list.length, "lugar", "lugares")}</span>}
@@ -293,7 +292,7 @@ export default function Discover() {
             <div className="space-y-4">{list.map((s) => <PlaceBlock key={s.id} s={s} now={now} />)}</div>
             {farther.length > 0 && (
               <>
-                <h3 className="mb-3 mt-6 text-sm font-bold uppercase tracking-wide text-muted">Mais longe ou sem endereço</h3>
+                <h3 className="mb-3 mt-6 text-sm font-bold text-muted">Mais longe ou sem endereço</h3>
                 <div className="space-y-4">{farther.map((s) => <PlaceBlock key={s.id} s={s} now={now} />)}</div>
               </>
             )}
@@ -301,6 +300,33 @@ export default function Discover() {
         )}
       </section>
     </Page>
+  );
+}
+
+/** O prêmio mais próximo, em destaque: o selo se completa conforme os selos chegam. */
+function NextPrize({ p }: { p: ReturnType<typeof myPrizes<StoreCard>>[number] }) {
+  const { reward, store } = p;
+  const bal = Math.min(store.balance?.balance ?? 0, reward.stamps_cost);
+  const ready = p.status === "ready";
+  return (
+    <motion.div whileTap={{ scale: 0.98 }}>
+      <Link to={`/app/loja/${store.restaurant.slug}?recompensa=${reward.id}`} className="flex items-center gap-4 rounded-3xl bg-surface p-4 shadow-ticket ring-1 ring-line">
+        <SealProgress value={ready ? reward.stamps_cost : bal} max={reward.stamps_cost}>
+          {ready ? (
+            <motion.span animate={{ rotate: [0, -12, 12, -8, 8, 0] }} transition={{ duration: 0.8, delay: 1, repeat: Infinity, repeatDelay: 4 }}><Gift className="h-8 w-8" /></motion.span>
+          ) : <span className="font-display text-lg font-extrabold leading-none">{bal}<span className="text-xs text-muted">/{reward.stamps_cost}</span></span>}
+        </SealProgress>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm text-muted">{store.restaurant.name}</p>
+          <p className="line-clamp-2 font-display text-xl font-bold leading-tight">{reward.name}</p>
+          <p className={cn("mt-1 text-sm font-semibold", ready ? "text-ok" : p.status === "missing" ? "text-accent" : "text-muted")}>
+            {p.status === "out_of_stock" ? "Esgotado no momento" : ready ? "Pode resgatar" : p.missing === 1 ? "Falta 1 selo" : `Faltam ${p.missing} selos`}
+            <span className="font-normal text-muted"> · {reward.stamps_cost === 1 ? "1 selo" : `${reward.stamps_cost} selos`}</span>
+          </p>
+        </div>
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
+      </Link>
+    </motion.div>
   );
 }
 
@@ -312,7 +338,6 @@ function PlaceBlock({ s, now }: { s: Place; now: Date }) {
   const st = r.opening_schedule ? openStatus(r.opening_schedule, now, r.timezone || "America/Sao_Paulo") : null;
   return (
     <article aria-label={r.name} className="relative overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line">
-      <CornerStars />
       <Link to={`/app/loja/${r.slug}`} className="flex items-center gap-3 p-4">
         <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl ring-1 ring-line">
           <Photo src={r.logo_url} alt={`Logo ${r.name}`} color={r.brand_color} className="object-contain p-1"
@@ -358,18 +383,9 @@ function RewardLine({ slug, reward, status, missing, color, storeName }: {
         <p className="truncate font-semibold">{reward.name}</p>
         {storeName && <p className="truncate text-xs text-muted">{storeName}</p>}
         <p className={cn("text-xs font-semibold", state.c)}>{state.t}</p>
+        {status !== "out_of_stock" && !!missing && <Progress className="mt-1.5 max-w-[160px]" value={reward.stamps_cost - missing} max={reward.stamps_cost} />}
       </div>
       <span className="shrink-0 rounded-full bg-subtle px-2.5 py-1 text-xs font-bold text-fg">{plural(reward.stamps_cost, "selo", "selos")}</span>
     </Link>
-  );
-}
-
-/** Estrelas do selo, pequenas, nos cantos de cima do card (decorativas). */
-function CornerStars() {
-  return (
-    <>
-      <Star className="pointer-events-none absolute right-3 top-3 h-3 w-3 fill-brand-500 text-brand-500" aria-hidden />
-      <Star className="pointer-events-none absolute right-7 top-5 h-2 w-2 fill-brand-300 text-brand-300" aria-hidden />
-    </>
   );
 }
