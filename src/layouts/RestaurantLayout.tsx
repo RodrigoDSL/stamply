@@ -11,7 +11,8 @@ import {
   HeartPulse,
   ShieldCheck,
   Smile,
-  PlugZap
+  PlugZap,
+  IdCard
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { cn, initials } from "@/lib/format";
@@ -21,6 +22,7 @@ import { Photo } from "@/components/Photo";
 import { BillingBanner } from "@/components/BillingBanner";
 import { UnitSwitcher } from "@/components/UnitSwitcher";
 import { usePartnerArea } from "@/lib/area";
+import { PinGate } from "@/components/PinGate";
 
 type Item = { to: string; label: string; icon: typeof BarChart3; end?: boolean; group: string };
 const items: Item[] = [
@@ -35,6 +37,7 @@ const items: Item[] = [
   { to: "/restaurant/campanhas", label: "Campanhas", icon: Megaphone, group: "Fidelidade" },
   { to: "/restaurant/nps", label: "Satisfação (NPS)", icon: Smile, group: "Fidelidade" },
   { to: "/restaurant/cardapio", label: "Cardápio", icon: UtensilsCrossed, group: "Fidelidade" },
+  { to: "/restaurant/equipe", label: "Equipe", icon: IdCard, group: "Gestão" },
   { to: "/restaurant/relatorios", label: "Relatórios", icon: FileBarChart, group: "Gestão" },
   { to: "/restaurant/seguranca", label: "Segurança", icon: ShieldCheck, group: "Gestão" },
   { to: "/restaurant/integracoes", label: "Integrações", icon: PlugZap, group: "Gestão" },
@@ -273,7 +276,7 @@ export function RestaurantLayout() {
             <UnitSwitcher className="mb-4 block lg:hidden" />
             {role !== "staff" && pathname !== "/restaurant/plano" && <BillingBanner />}
             <Suspense fallback={<div className="grid h-[60svh] place-items-center"><Spinner /></div>}>
-              <Outlet />
+              <PinGate><Outlet /></PinGate>
             </Suspense>
           </div>
         </main>

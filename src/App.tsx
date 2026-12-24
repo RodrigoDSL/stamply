@@ -21,6 +21,7 @@ const Legal = lazyPage(() => import("./pages/Legal"));
 const Help = lazyPage(() => import("./pages/Help"));
 const AdminPanel = lazyPage(() => import("./pages/admin/AdminPanel"));
 const StorePreview = lazyPage(() => import("./pages/restaurant/StorePreview"));
+const Team = lazyPage(() => import("./pages/restaurant/Team"));
 const CashierMode = lazyPage(() => import("./pages/restaurant/CashierMode"));
 
 const Discover = lazyPage(() => import("./pages/customer/Discover"));
@@ -136,6 +137,7 @@ export default function App() {
             <Route path="/restaurant/relatorios" element={<Reports />} />
             <Route path="/restaurant/kit" element={<CounterKit />} />
             <Route path="/restaurant/configuracoes" element={<Settings />} />
+            <Route path="/restaurant/equipe" element={<Team />} />
             <Route path="/restaurant/plano" element={<Plan />} />
             <Route path="/restaurant/risco" element={<AtRisk />} />
             <Route path="/restaurant/seguranca" element={<Security />} />
