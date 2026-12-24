@@ -7,6 +7,7 @@ import { fetchAll } from "@/lib/fetchAll";
 import { dayIn, storeMidnight } from "@/lib/storeTime";
 import { Page } from "@/components/ui";
 import { PinSetup } from "@/components/PinGate";
+import { WaitingRedemptions } from "@/components/StoreNotices";
 
 /** Modo Caixa: tela simples para o tablet do balcão, com os dois gestos do dia a dia em botões grandes. */
 export default function CashierMode() {
@@ -79,6 +80,8 @@ export default function CashierMode() {
           </button>
         </div>
       </div>
+
+      <WaitingRedemptions />
 
       <div className="mt-8 grid gap-5 md:grid-cols-2">
         <Link to="/restaurant/qr-venda" className="group flex min-h-[260px] flex-col justify-between rounded-3xl bg-brand-500 p-8 text-navy">

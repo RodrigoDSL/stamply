@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => ({ restaurant: { id: "r1", name: "Loja" }, role: "restaurant", signOut: vi.fn() }) }));
 vi.mock("@/components/UnitSwitcher", () => ({ UnitSwitcher: () => null }));
 vi.mock("@/components/BillingBanner", () => ({ BillingBanner: () => null }));
+vi.mock("@/components/StoreNotices", () => ({ NoticesBell: () => null }));
 vi.mock("@/components/QRScanner", () => ({ QRScanner: () => <div>leitor</div> }));
 
 import { RestaurantLayout } from "@/layouts/RestaurantLayout";
@@ -43,7 +44,7 @@ describe("Menu ☰ do painel do restaurante", () => {
     }
     await u.click(screen.getByLabelText("Abrir menu"));
     expect(await screen.findByLabelText("Fechar menu")).toBeTruthy();
-  });
+  }, 15_000); // abre o menu 5 vezes: passa de 5 s com a suíte inteira rodando
 
   it("o voltar do celular fecha o menu aberto", async () => {
     const u = userEvent.setup();

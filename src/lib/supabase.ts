@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { fetchAll } from "./fetchAll";
-import { withCounterToken } from "./counter";
+import { setCounterSession, withCounterToken } from "./counter";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
@@ -19,7 +19,11 @@ export type RpcResult<T = Record<string, unknown>> = ({ ok: true } & T) | { ok: 
 /** Chama uma função do banco e lança erro só para falhas técnicas (rede, permissão). */
 export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args ?? {});
-  if (error) throw error;
+  if (error) {
+    // PIN trocado, pessoa removida ou prazo vencido: a tela volta aos nomes
+    if (/counter_session_ended/.test(error.message)) setCounterSession(null);
+    throw error;
+  }
   return data as T;
 }
 
