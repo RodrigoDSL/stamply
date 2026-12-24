@@ -76,6 +76,7 @@ export function techError(e: unknown): string {
   const m = (e as { message?: string })?.message ?? "";
   if (/subscription_blocked/.test(m)) return "Painel bloqueado: regularize o plano em Plano para voltar a usar este recurso.";
   if (/counter_session_ended/.test(m)) return "Sua identificação no caixa terminou. Digite o PIN de novo.";
+  if (/self_stamp/.test(m)) return "Ninguém pode dar selos a si mesmo. Peça a outra pessoa da equipe.";
   if (/staff_limit/.test(m)) return "O plano Essencial permite até 2 funcionários. Mude para o Pro em Plano.";
   if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
   if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";

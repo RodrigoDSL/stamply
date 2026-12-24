@@ -11,6 +11,7 @@ import { Button, Field, Page, Sheet, Switch } from "@/components/ui";
 import { InstallApp } from "@/components/InstallApp";
 import { Seal, SealBackdrop } from "@/components/Seal";
 import { Appearance } from "@/components/Appearance";
+import { StorePanelLink } from "@/components/AreaLinks";
 import { Achievements } from "@/components/Achievements";
 
 export default function ProfilePage() {
@@ -137,6 +138,8 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      <StorePanelLink />
 
       {user && <Achievements userId={user.id} />}
 

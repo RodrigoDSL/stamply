@@ -3,12 +3,20 @@ import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { Profile, Restaurant, Role } from "@/lib/types";
 import { pickRole } from "@/lib/access";
+import { roleAt, type Door } from "@/lib/door";
+import { setCounterSession } from "@/lib/counter";
+
+const DOOR = "stamply.door"; // área em uso neste aparelho, para quem é da equipe e também cliente
 
 interface AuthState {
   session: Session | null;
   user: User | null;
   /** Papel lido da tabela protegida user_roles (nunca dos metadados). */
   role: Role | null;
+  /** Todos os papéis da conta: o da loja primeiro, depois o de cliente. */
+  roles: Role[];
+  /** Passa para a outra área da mesma conta. */
+  enter: (door: Door) => void;
   profile: Profile | null;
   restaurant: Restaurant | null;
   loading: boolean;
@@ -18,22 +26,34 @@ interface AuthState {
 
 const Ctx = createContext<AuthState | null>(null);
 
-/** Busca o papel na tabela de permissões. Dono > funcionário > cliente. */
-export async function fetchRole(userId: string): Promise<Role | null> {
+/** Busca os papéis na tabela de permissões: o da loja (dono ou equipe) e o de cliente. */
+async function fetchRoles(userId: string): Promise<Role[]> {
   // liga convites de funcionário pendentes ao e-mail confirmado (idempotente; ignora falhas)
   await supabase.rpc("accept_staff_invite").then(() => undefined, () => undefined);
   const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
   if (error) throw error;
-  const r = pickRole((data ?? []).map((r) => r.role as string));
-  if (r !== "staff") return r;
+  const names = (data ?? []).map((r) => r.role as string);
+  const r = pickRole(names);
+  if (!r) return [];
+  if (r !== "staff") return [r];
+  const customer: Role[] = names.includes("customer") ? ["customer"] : [];
   // funcionário: caixa ou gerente (papel na tabela da equipe)
   const { data: staffRole } = await supabase.rpc("my_staff_role");
-  return staffRole === "manager" ? "manager" : "staff";
+  // saiu da equipe: quem também é cliente continua no app do cliente
+  if (!staffRole && customer.length) return customer;
+  return [staffRole === "manager" ? "manager" : "staff", ...customer];
+}
+
+/** Papel da conta na porta pedida ou, se não tiver, o que ela tem. */
+export async function fetchRole(userId: string, door: Door): Promise<Role | null> {
+  const roles = await fetchRoles(userId);
+  return roleAt(roles, door) ?? roles[0] ?? null;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [role, setRole] = useState<Role | null>(null);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [door, setDoor] = useState<Door>(() => (localStorage.getItem(DOOR) === "customer" ? "customer" : "restaurant"));
   const [profile, setProfile] = useState<Profile | null>(null);
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(async (s: Session | null) => {
     if (!s) {
-      setRole(null);
+      setRoles([]);
       setProfile(null);
       setRestaurant(null);
       setLoading(false);
@@ -50,12 +70,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     try {
       // logo após o cadastro o gatilho do banco pode levar um instante: tenta algumas vezes
-      let r: Role | null = null;
-      for (let i = 0; i < 4 && !r; i++) {
-        r = await fetchRole(s.user.id);
-        if (!r) await new Promise((res) => setTimeout(res, 400 * (i + 1)));
+      let rs: Role[] = [];
+      for (let i = 0; i < 4 && !rs.length; i++) {
+        rs = await fetchRoles(s.user.id);
+        if (!rs.length) await new Promise((res) => setTimeout(res, 400 * (i + 1)));
       }
-      setRole(r);
+      setRoles(rs);
+      const r = rs[0];
       const { data: p } = await supabase.from("profiles").select("*").eq("id", s.user.id).maybeSingle();
       setProfile((p as Profile) ?? null);
       if (r === "restaurant") {
@@ -99,20 +120,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [load]);
 
+  const role = roleAt(roles, door) ?? roles[0] ?? null;
+  const enter = useCallback((d: Door) => {
+    localStorage.setItem(DOOR, d);
+    if (d === "customer") setCounterSession(null);
+    setDoor(d);
+  }, []);
+
   const value = useMemo<AuthState>(
     () => ({
       session,
       user: session?.user ?? null,
       role,
+      roles,
+      enter,
       profile,
-      restaurant,
+      restaurant: role === "customer" ? null : restaurant,
       loading,
       refresh: () => load(session),
       signOut: async () => {
         await supabase.auth.signOut();
       }
     }),
-    [session, role, profile, restaurant, loading, load]
+    [session, role, roles, enter, profile, restaurant, loading, load]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
