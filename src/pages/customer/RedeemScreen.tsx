@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { syncWallet } from "@/lib/wallet";
 import { ArrowLeft, Clock, Gift, XCircle } from "lucide-react";
@@ -98,7 +98,6 @@ export default function RedeemScreen() {
     <Page className="px-5 pt-3 safe-t">
       <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-1 font-medium text-muted"><ArrowLeft className="h-5 w-5" /> Voltar</button>
 
-      <AnimatePresence mode="wait">
         {row.status === "confirmed" ? (
           <motion.div key="done" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} className="pt-6 text-center">
             <Confetti />
@@ -149,7 +148,6 @@ export default function RedeemScreen() {
             <Button variant="ghost" className="mt-4 w-full" onClick={cancel} loading={busy}>Cancelar resgate</Button>
           </motion.div>
         )}
-      </AnimatePresence>
     </Page>
   );
 }

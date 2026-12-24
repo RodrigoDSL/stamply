@@ -10,6 +10,7 @@ import { rpc, rpcAll, supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { AUDIENCES, CHANNELS } from "@/lib/config";
 import { errorText, techError } from "@/lib/errors";
+import { functionError } from "@/lib/functions";
 import { brl, num, pct, plural, when } from "@/lib/format";
 import { whatsappLink } from "@/lib/insights";
 import { parseMoney } from "@/lib/money";
@@ -203,7 +204,7 @@ function AiPanel({ onUse }: { onUse: (s: AiSuggestion) => void }) {
       const up = await supabase.from("loyalty_goals").upsert(goals);
       if (up.error) throw up.error;
       const { data, error } = await supabase.functions.invoke("campaign-recommendations", { body: { goals } });
-      if (error) throw error;
+      if (error) throw await functionError(error);
       if (!data?.ok) throw new Error(data?.message ?? "A IA não respondeu. Tente de novo.");
       setRes({ suggestions: data.suggestions, metrics: data.metrics });
     } catch (e2) {
@@ -410,7 +411,7 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
     setBusy(true);
     try {
       const { data: r, error } = await supabase.functions.invoke("send-campaign", { body: { campaign_id: c.id } });
-      if (error) throw error;
+      if (error) throw await functionError(error);
       if (!r?.ok) throw new Error(r?.message ?? "Falha no envio.");
       if (r.failed) toast.warning(`E-mail enviado para ${plural(r.sent, "cliente", "clientes")}; ${plural(r.failed, "falhou", "falharam")}.`);
       else toast.success(`E-mail enviado para ${plural(r.sent, "cliente", "clientes")}.`);
@@ -447,7 +448,7 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
     setBusy(true);
     try {
       const { data: r, error } = await supabase.functions.invoke("send-whatsapp", { body: { campaign_id: c.id } });
-      if (error) throw error;
+      if (error) throw await functionError(error);
       if (!r?.ok) throw new Error(r?.message ?? "Falha no envio.");
       const extra = [r.failed ? `${num(r.failed)} falharam (sem custo)` : "", r.skipped_budget ? `${num(r.skipped_budget)} ficaram fora pelo limite do mês` : ""].filter(Boolean).join("; ");
       (extra ? toast.warning : toast.success)(`WhatsApp enviado para ${num(r.sent)} clientes.${extra ? " " + extra + "." : ""}`);

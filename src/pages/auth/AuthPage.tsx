@@ -9,6 +9,7 @@ import { fetchRole, useAuth } from "@/auth/AuthProvider";
 import { homeFor } from "@/auth/guards";
 import { APP_URL, CATEGORIES } from "@/lib/config";
 import { techError } from "@/lib/errors";
+import { signupProblem } from "@/lib/signup";
 import { Button, Field, FullScreenLoader } from "@/components/ui";
 import { CustomerShell, PartnerShell } from "@/components/auth/AuthShells";
 import { cn } from "@/lib/format";
@@ -46,6 +47,8 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const problem = signupProblem({ mode, store: isRest, storeName: restName, name, email, password });
+    if (problem) return setErr(problem);
     setErr(null);
     setBusy(true);
     try {
@@ -64,7 +67,6 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
         nav(fits && next ? next : homeFor(r), { replace: true });
         return;
       } else {
-        if (password.length < 8) throw new Error("Password should be at least 8 characters");
         const meta: Record<string, unknown> = isRest
           ? { account_type: "restaurant", full_name: name.trim(), restaurant_name: restName.trim(), category, city: city.trim(), phone: phone.trim() }
           : { account_type: "customer", full_name: name.trim(), phone: phone.trim(), marketing_opt_in: optIn,
@@ -79,7 +81,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
           setSent(true);
           return;
         }
-        toast.success(isRest ? "Restaurante criado! Vamos preparar sua loja." : "Conta criada! Bem-vindo ao Stamply.");
+        toast.success(isRest ? "Loja criada! Vamos deixar tudo pronto." : "Conta criada! Bem-vindo ao Stamply.");
         nav(isRest ? "/restaurant" : next ?? "/app", { replace: true });
       }
     } catch (e2) {
@@ -106,7 +108,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
                       {mode === "signup" && (
                         <>
                           {isRest && (
-                            <Field label="Nome do restaurante" htmlFor="rn">
+                            <Field label="Nome da loja" htmlFor="rn">
                               <input id="rn" className="input" required maxLength={80} value={restName} onChange={(e) => setRestName(e.target.value)} placeholder="Ex.: Café Grão Fino" />
                             </Field>
                           )}
@@ -120,7 +122,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
                                   {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
                                 </select>
                               </Field>
-                              <Field label="Cidade" htmlFor="ct">
+                              <Field label="Cidade (opcional)" htmlFor="ct">
                                 <input id="ct" className="input" value={city} onChange={(e) => setCity(e.target.value)} />
                               </Field>
                             </div>
@@ -130,7 +132,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
                               Você foi indicado por um amigo: ganhe selos extras na primeira compra nesta loja.
                             </p>
                           )}
-                          <Field label="Celular (WhatsApp)" htmlFor="ph" hint={isRest ? undefined : "Opcional"}>
+                          <Field label="Celular (WhatsApp)" htmlFor="ph" hint="Opcional">
                             <input id="ph" className="input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(11) 99999-0000" />
                           </Field>
                         </>
@@ -155,7 +157,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
                       )}
                       {err && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{err}</p>}
                       <Button type="submit" size="lg" className="w-full" loading={busy} variant="primary">
-                        {mode === "login" ? "Entrar" : isRest ? "Criar restaurante" : "Criar conta"}
+                        {mode === "login" ? "Entrar" : isRest ? "Criar loja" : "Criar conta"}
                       </Button>
                       {mode === "signup" && (
                         <p className="text-center text-xs text-ink-500">

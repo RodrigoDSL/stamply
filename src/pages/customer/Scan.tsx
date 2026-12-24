@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { cardSize, stampsText } from "@/lib/cardGoal";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { AlertTriangle, ArrowLeft, Gift, Keyboard, RotateCcw, XCircle } from "lucide-react";
 import { rpc } from "@/lib/supabase";
 import { saleError, techError } from "@/lib/errors";
@@ -107,9 +107,8 @@ export default function Scan() {
           )}
         </div>
 
-        <AnimatePresence mode="wait">
           {st.s === "scan" && (
-            <motion.div key="scan" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div key="scan" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <h1 className="mt-4 text-[26px] font-bold text-white">Escanear QR de venda</h1>
               <p className="mt-1 text-white/65">Aponte para o QR que o atendente mostrou depois do pagamento.</p>
               {manual ? (
@@ -127,7 +126,7 @@ export default function Scan() {
           )}
 
           {st.s === "busy" && (
-            <motion.div key="busy" className="grid h-[60svh] place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div key="busy" className="grid h-[60svh] place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <div className="text-center">
                 <Spinner className="mx-auto h-10 w-10" />
                 <p className="mt-4 text-white/75">Validando o QR…</p>
@@ -196,7 +195,6 @@ export default function Scan() {
               <Button size="lg" className="mt-6 w-full" onClick={reset} icon={<RotateCcw className="h-5 w-5" />}>Tentar de novo</Button>
             </motion.div>
           )}
-        </AnimatePresence>
       </div>
     </div>
   );

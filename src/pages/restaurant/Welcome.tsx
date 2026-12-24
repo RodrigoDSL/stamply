@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowRight, BellRing, Gift, QrCode, ScanLine, Users, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
@@ -20,7 +20,7 @@ type Step = 1 | 2 | 3;
 const GAINS = [
   { icon: <Wallet className="h-5 w-5" />, text: "Seu cliente vê quanto falta para o prêmio." },
   { icon: <Users className="h-5 w-5" />, text: "Você vê quem parou de voltar." },
-  { icon: <BellRing className="h-5 w-5" />, text: "Você chama de volta com uma campanha por e-mail." }
+  { icon: <BellRing className="h-5 w-5" />, text: "Você chama de volta com uma campanha." }
 ];
 
 const HOW = [
@@ -137,8 +137,8 @@ export default function Welcome() {
           ))}
         </div>
 
-        <AnimatePresence mode="wait">
-          <motion.section key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22 }}
+        {/* sem AnimatePresence mode="wait": se a saída trava, o passo seguinte nunca aparece */}
+          <motion.section key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22 }}
             className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
             {step === 1 && (
               <>
@@ -230,7 +230,6 @@ export default function Welcome() {
               </>
             )}
           </motion.section>
-        </AnimatePresence>
       </main>
     </div>
   );
