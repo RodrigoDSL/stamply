@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StoreChallenges } from "@/components/StoreChallenges";
 import { StoreCampaignCards } from "@/components/StoreCampaignCards";
 import { BlockHeader } from "@/components/StoreBlock";
@@ -19,6 +19,7 @@ import { loadStore, loadStoreMenu } from "@/lib/customerData";
 import { cardGoal } from "@/lib/cardGoal";
 import { rpc } from "@/lib/supabase";
 import { StoreCardSheet } from "@/components/StoreCardSheet";
+import { syncWalletIfChanged } from "@/lib/wallet";
 import { errorText, techError } from "@/lib/errors";
 import { useLoad } from "@/lib/useLoad";
 import { brl, faltam, plural } from "@/lib/format";
@@ -65,6 +66,15 @@ export default function StorePage() {
   const closeDetails = () => (window.history.state?.idx > 0 ? nav(-1) : setParams((p) => { p.delete("recompensa"); return p; }, { replace: true }));
   const [busy, setBusy] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
+
+  // o que o cartão da carteira mostra: saldo, tamanho da cartela, prêmios e dados da loja
+  const walletShown = data?.program
+    ? JSON.stringify([data.balance?.balance ?? 0, data.program.stamps_required, data.rewards.map((x) => [x.name, x.stamps_cost, x.stock]), data.restaurant.name, data.restaurant.logo_url])
+    : null;
+  const storeId = data?.restaurant.id;
+  useEffect(() => {
+    if (user && storeId && walletShown) void syncWalletIfChanged(user.id, storeId, walletShown);
+  }, [user?.id, storeId, walletShown]);
 
   if (loading && !data)
     return (
