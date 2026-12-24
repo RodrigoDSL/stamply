@@ -8,6 +8,7 @@ import { useLoad } from "@/lib/useLoad";
 import { downloadCsv } from "@/lib/csv";
 import { ago, num, plural, shortDate, when } from "@/lib/format";
 import { whatsappLink } from "@/lib/insights";
+import { formatPhone } from "@/lib/phone";
 import { isGain, movementLabel } from "@/lib/movement";
 import { dayIn } from "@/lib/storeTime";
 import type { CustomerRow, Movement } from "@/lib/types";
@@ -208,7 +209,7 @@ function CustomerDetail({ c, restaurantId }: { c: CustomerRow; restaurantId: str
       </div>
       {(c.email || c.phone) && (
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
-          {wa && <a className="chip bg-ink-100 py-2 text-ink-700" href={wa} target="_blank" rel="noreferrer"><Phone className="h-4 w-4" /> {c.phone}</a>}
+          {wa && <a className="chip bg-ink-100 py-2 text-ink-700" href={wa} target="_blank" rel="noreferrer"><Phone className="h-4 w-4" /> {formatPhone(c.phone)}</a>}
           {c.email && <a className="chip bg-ink-100 py-2 text-ink-700" href={`mailto:${c.email}`}><Mail className="h-4 w-4" /> {c.email}</a>}
         </div>
       )}

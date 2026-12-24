@@ -128,7 +128,7 @@ export default function ValidateRedemption() {
 
   return (
     <Page>
-      <PageHeader title="Validar resgate" subtitle="Leia o QR de resgate ou o QR do cartão na carteira do celular, ou digite o código (6 letras; vales de cartela de campanha têm 7). Os selos são descontados uma única vez." />
+      <PageHeader title="Validar resgate" subtitle="Leia o QR de resgate ou o QR do cartão na carteira do celular, ou digite o código (6 letras e números; vales de cartela de campanha têm 7). Os selos são descontados uma única vez." />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section className="card p-5 sm:p-6">

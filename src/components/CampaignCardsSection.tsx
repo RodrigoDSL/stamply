@@ -88,7 +88,7 @@ export function CampaignCardsSection() {
       ) : list.loading && !list.data ? (
         <Skeleton className="h-16" />
       ) : (list.data ?? []).length === 0 ? (
-        <p className="rounded-2xl bg-white p-4 text-sm text-ink-500 ring-1 ring-ink-100">Nenhuma cartela de campanha. Exemplo: "a cada 10 compras acima de R$50, ganhe um whopper".</p>
+        <p className="rounded-2xl bg-white p-4 text-sm text-ink-500 ring-1 ring-ink-100">Nenhuma cartela de campanha. Exemplo: "a cada 10 compras acima de R$50, ganhe uma pizza grátis".</p>
       ) : (
         <ul className="space-y-3">
           {list.data!.map((c) => (
@@ -113,7 +113,7 @@ export function CampaignCardsSection() {
               <Field label="Meta (selos)" htmlFor="cc-g"><input id="cc-g" type="number" min={2} max={50} className="input" value={d.goal} onChange={(e) => setD({ ...d, goal: Math.round(Number(e.target.value) || 0) })} /></Field>
               <Field label="Valor mínimo (opcional)" htmlFor="cc-m" hint="O caixa informa o valor da venda"><input id="cc-m" className="input" inputMode="decimal" placeholder="R$ 0,00" value={d.min_amount} onChange={(e) => setD({ ...d, min_amount: e.target.value.replace(/[^\d,.]/g, "") })} /></Field>
             </div>
-            <Field label="Prêmio ao completar" htmlFor="cc-p"><input id="cc-p" className="input" maxLength={80} placeholder="Ex.: Whopper grátis" value={d.reward_name} onChange={(e) => setD({ ...d, reward_name: e.target.value })} /></Field>
+            <Field label="Prêmio ao completar" htmlFor="cc-p"><input id="cc-p" className="input" maxLength={80} placeholder="Ex.: Pizza grátis" value={d.reward_name} onChange={(e) => setD({ ...d, reward_name: e.target.value })} /></Field>
             <Field label="Detalhes do prêmio (opcional)" htmlFor="cc-pd"><input id="cc-pd" className="input" maxLength={300} value={d.reward_description} onChange={(e) => setD({ ...d, reward_description: e.target.value })} /></Field>
 
             <fieldset>
