@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { cardSize, stampsText } from "@/lib/cardGoal";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AlertTriangle, ArrowLeft, Gift, Keyboard, RotateCcw, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Gift, Keyboard, RotateCcw, Star, XCircle } from "lucide-react";
 import { rpc } from "@/lib/supabase";
 import { saleError, techError } from "@/lib/errors";
 import { faltam, plural } from "@/lib/format";
 import { QRScanner } from "@/components/QRScanner";
 import { syncWallet } from "@/lib/wallet";
-import { Button, Spinner } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { StampGrid } from "@/components/StampGrid";
+import { Seal } from "@/components/Seal";
 import { Confetti, SuccessMark } from "@/components/Celebrate";
 import { PushPrompt } from "@/components/PushPrompt";
 import { InstallInvite } from "@/components/InstallApp";
@@ -128,7 +129,9 @@ export default function Scan() {
           {st.s === "busy" && (
             <motion.div key="busy" className="grid h-[60svh] place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <div className="text-center">
-                <Spinner className="mx-auto h-10 w-10" />
+                <motion.div className="mx-auto w-fit" animate={{ scale: [1, 0.86, 1], rotate: [0, -10, 0] }} transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut" }}>
+                  <Seal size={88} color="#FF7A00"><Star className="h-9 w-9 fill-navy text-navy" /></Seal>
+                </motion.div>
                 <p className="mt-4 text-white/75">Validando o QR…</p>
               </div>
             </motion.div>
@@ -147,7 +150,7 @@ export default function Scan() {
                   </div>
                   <div className="mx-6 border-t-2 border-dashed border-line" />
                   <div className="p-6">
-                    <StampGrid total={cardSize(st.r.stamps_required)} filled={st.r.balance} fresh={st.r.stamps_added + (st.r.bonus_stamps ?? 0)} color={st.r.restaurant.brand_color} />
+                    <StampGrid total={cardSize(st.r.stamps_required)} filled={st.r.balance} fresh={st.r.stamps_added + (st.r.bonus_stamps ?? 0)} />
                     <p className="mt-4 text-center font-semibold">Agora você tem {stampsText(st.r.balance, cardSize(st.r.stamps_required))}</p>
                     {st.r.reward_unlocked ? (
                       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className="mt-4 rounded-2xl bg-brand-500 p-4 text-center text-navy">
@@ -162,7 +165,7 @@ export default function Scan() {
                 </div>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-3">
-                <Button variant="ghost" className="bg-surface/10 text-white hover:bg-surface/15" onClick={reset} icon={<RotateCcw className="h-5 w-5" />}>Escanear outro</Button>
+                <Button variant="ghost" className="whitespace-nowrap bg-white/10 !px-3 text-white hover:bg-white/15" onClick={reset} icon={<RotateCcw className="h-5 w-5" />}>Escanear outro</Button>
                 <Link to="/app/selos" className="inline-flex min-h-[46px] items-center justify-center rounded-2xl bg-brand-500 font-semibold text-navy">
                   {st.r.reward_unlocked ? "Resgatar" : "Meus selos"}
                 </Link>

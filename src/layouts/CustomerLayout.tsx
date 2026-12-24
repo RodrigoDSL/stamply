@@ -1,11 +1,12 @@
 import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Compass, History, ScanLine, Ticket, UserRound } from "lucide-react";
+import { motion, MotionConfig } from "framer-motion";
+import { Badge, Compass, History, ScanLine, UserRound } from "lucide-react";
 import { cn } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/auth/AuthProvider";
 import { Spinner } from "@/components/ui";
+import { Seal } from "@/components/Seal";
 import { toast } from "sonner";
 import { applyTheme } from "@/lib/theme";
 import { ensurePushKey } from "@/lib/push";
@@ -13,7 +14,7 @@ import { CustomerIntro } from "@/components/CustomerIntro";
 
 const items = [
   { to: "/app", label: "Descobrir", icon: Compass, end: true },
-  { to: "/app/selos", label: "Meus selos", icon: Ticket },
+  { to: "/app/selos", label: "Meus selos", icon: Badge },
   { to: "/app/escanear", label: "Escanear", icon: ScanLine, center: true },
   { to: "/app/historico", label: "Histórico", icon: History },
   { to: "/app/perfil", label: "Perfil", icon: UserRound }
@@ -60,7 +61,8 @@ export function CustomerLayout() {
   }, [user, nav]);
 
   return (
-    <div className="min-h-[100svh] bg-canvas text-fg">
+    <MotionConfig reducedMotion="user">
+    <div className="app-cliente min-h-[100svh] bg-canvas text-fg">
       <CustomerIntro />
       <main className={cn("mx-auto w-full max-w-xl", fullBleed ? "" : "pb-28")}>
         <Suspense fallback={<div className="grid h-[60svh] place-items-center"><Spinner /></div>}>
@@ -68,7 +70,7 @@ export function CustomerLayout() {
         </Suspense>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur safe-b" aria-label="Menu principal">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(31,42,68,.25)] backdrop-blur safe-b" aria-label="Menu principal">
         <ul className="mx-auto grid max-w-xl grid-cols-5 items-end px-2 pt-2">
           {items.map((it) => (
             <li key={it.to} className="flex justify-center">
@@ -86,18 +88,19 @@ export function CustomerLayout() {
                   it.center ? (
                     <>
                       <motion.span
-                        whileTap={{ scale: 0.92 }}
-                        className="-mt-8 grid h-[62px] w-[62px] place-items-center rounded-full bg-brand-500 text-navy shadow-glow ring-[5px] ring-surface"
+                        whileTap={{ scale: 0.86, rotate: -14 }}
+                        transition={{ type: "spring", stiffness: 500, damping: 16 }}
+                        className="relative -mt-9 grid h-[72px] w-[72px] place-items-center text-surface"
                       >
-                        <it.icon className="h-7 w-7" />
+                        <Seal className="h-[72px] w-[72px]"><Seal className="h-[62px] w-[62px]" color="#FF7A00"><it.icon className="h-7 w-7 text-navy" /></Seal></Seal>
                       </motion.span>
                       <span className={isActive ? "text-accent" : "text-muted"}>{it.label}</span>
                     </>
                   ) : (
                     <>
-                      <span className="relative grid h-9 w-9 place-items-center">
+                      <span className="relative grid h-8 w-14 place-items-center">
+                        {isActive && <motion.span layoutId="cnav" transition={{ type: "spring", stiffness: 480, damping: 34 }} className="absolute inset-0 rounded-full bg-brand-500/15" />}
                         <it.icon className="relative h-[22px] w-[22px]" strokeWidth={isActive ? 2.5 : 2} />
-                        {isActive && <motion.span layoutId="cnav" className="absolute -top-2 h-[3px] w-6 rounded-full bg-brand-500" />}
                       </span>
                       {it.label}
                     </>
@@ -109,6 +112,7 @@ export function CustomerLayout() {
         </ul>
       </nav>
     </div>
+    </MotionConfig>
   );
 }
 

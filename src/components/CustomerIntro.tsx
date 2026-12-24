@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Gift, QrCode, Ticket } from "lucide-react";
+import { Badge, Gift, QrCode } from "lucide-react";
+import { Seal } from "./Seal";
 
 export const INTRO_KEY = "stamply-intro-visto";
 
 const STEPS = [
   { icon: QrCode, title: "Escaneie no caixa", text: "Depois de pagar, leia o QR da loja pelo botão Escanear. Os selos caem na hora." },
-  { icon: Ticket, title: "Junte selos", text: "Cada loja tem seu cartão. Você acompanha quanto falta em Meus selos." },
+  { icon: Badge, title: "Junte selos", text: "Cada loja tem seu cartão. Você acompanha quanto falta em Meus selos." },
   { icon: Gift, title: "Troque por prêmios", text: "Com selos suficientes, gere o QR do prêmio e mostre no caixa. Sem papel." }
 ];
 
@@ -24,9 +25,9 @@ export function CustomerIntro() {
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink-950/60 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Como funciona o Stamply">
       <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="w-full max-w-sm rounded-3xl bg-surface p-6 text-center shadow-ticket">
           <motion.div key={i} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-            <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-brand-500 text-navy">
-              <s.icon className="h-9 w-9" />
-            </div>
+            <motion.div className="mx-auto w-fit" initial={{ scale: 1.7, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 20 }}>
+              <Seal size={96} color="#FF7A00"><s.icon className="h-10 w-10 text-navy" /></Seal>
+            </motion.div>
             <h2 className="mt-5 text-2xl font-bold">{s.title}</h2>
             <p className="mt-2 text-muted">{s.text}</p>
           </motion.div>

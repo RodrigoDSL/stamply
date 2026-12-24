@@ -197,7 +197,7 @@ export default function Welcome() {
                   </div>
                   <div>
                     <TicketCard tone="ink" header={<div><p className="text-sm text-white/60">Assim o cliente vê seu cartão</p><p className="font-display text-xl font-bold text-white">{restaurant.name}</p></div>}>
-                      <StampGrid total={Math.min(30, Math.max(1, stamps))} filled={Math.min(3, Math.max(1, stamps))} color={restaurant.brand_color} dark size="sm" />
+                      <StampGrid total={Math.min(30, Math.max(1, stamps))} filled={Math.min(3, Math.max(1, stamps))} dark size="sm" />
                       <p className="mt-4 flex items-center gap-2 text-white"><Gift className="h-4 w-4 text-brand-300" />{name.trim() || "Seu prêmio"}</p>
                       <p className="text-sm text-white/60">Faltam {Math.max(0, stamps - 3)} selos</p>
                     </TicketCard>

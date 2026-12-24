@@ -138,7 +138,7 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "bran
 export function StoreAvatar({ name, color, size = 56, className }: { name: string; color?: string; size?: number; className?: string }) {
   return (
     <div
-      className={cn("grid shrink-0 place-items-center rounded-2xl font-display font-bold text-white", className)}
+      className={cn("grid shrink-0 place-items-center rounded-2xl font-display font-bold text-white dark:ring-1 dark:ring-white/15", className)}
       style={{ width: size, height: size, fontSize: size * 0.36, background: `linear-gradient(135deg, ${color || "#FF7A00"}, ${color || "#FF7A00"}cc)` }}
       aria-hidden
     >

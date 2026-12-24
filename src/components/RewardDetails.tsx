@@ -37,9 +37,9 @@ export function RewardDetails({ reward, balance, limit, color, rules, onClose, o
           <div className="rounded-2xl bg-subtle p-4">
             <div className="flex items-baseline justify-between gap-3">
               <p className="font-semibold">Você tem {plural(balance, "selo", "selos")}</p>
-              <p className="text-sm font-bold" style={{ color }}>{st.missing > 0 ? blockText("missing", st.missing) : "Já dá para resgatar"}</p>
+              <p className="text-sm font-bold text-accent">{st.missing > 0 ? blockText("missing", st.missing) : "Já dá para resgatar"}</p>
             </div>
-            <Progress className="mt-2" value={Math.min(balance, reward.stamps_cost)} max={reward.stamps_cost} color={color} />
+            <Progress className="mt-2" value={Math.min(balance, reward.stamps_cost)} max={reward.stamps_cost} />
           </div>
 
           {reward.description && (

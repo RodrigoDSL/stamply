@@ -2,7 +2,7 @@ import { NpsPrompt } from "@/components/NpsPrompt";
 import { useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AlarmClock, Bell, Flame, Gem, Gift, History, QrCode, ScanLine, Ticket } from "lucide-react";
+import { AlarmClock, Badge, Bell, ChevronRight, Flame, Gem, Gift, QrCode, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { rpc, supabase } from "@/lib/supabase";
 import { TierBadge } from "@/components/TierBadge";
@@ -15,7 +15,8 @@ import { ago, faltam, plural } from "@/lib/format";
 import { errorText, techError } from "@/lib/errors";
 import { almostThere, CARD_SORTS, dormant, greeting, monthSummary, readyRewards, sortCards, type CardSort } from "@/lib/dashboard";
 import { EmptyState, Page, Skeleton, StoreAvatar } from "@/components/ui";
-import { StampGrid } from "@/components/StampGrid";
+import { Progress, StampGrid } from "@/components/StampGrid";
+import { CountTo, Seal, SealBackdrop } from "@/components/Seal";
 import type { CustomerOutlet } from "@/layouts/CustomerLayout";
 
 type OpenCode = { id: string; reward_name: string; expires_at: string; restaurants: { name: string } | null };
@@ -94,7 +95,7 @@ export default function MyStamps() {
       {cards.length === 0 ? (
         <div className="mt-6">
           <EmptyState
-            icon={<Ticket />}
+            icon={<Badge />}
             title="Nenhum selo ainda"
             text="Depois de pagar, peça o QR de venda ao atendente e escaneie pelo botão do meio."
             action={<Link to="/app/escanear" className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-brand-500 px-5 font-semibold text-navy"><ScanLine className="h-5 w-5" /> Escanear agora</Link>}
@@ -103,12 +104,13 @@ export default function MyStamps() {
       ) : (
         <div className="mt-5 space-y-7">
           {/* Resumo do mês */}
-          <section aria-labelledby="sum-t" className="rounded-3xl bg-navy p-5 text-white">
-            <div className="flex items-center justify-between">
+          <section aria-labelledby="sum-t" className="relative overflow-hidden rounded-3xl bg-navy p-5 text-white">
+            <SealBackdrop className="-right-16 -top-20 h-64 w-64 text-white/[.06]" />
+            <div className="relative flex items-center justify-between">
               <h2 id="sum-t" className="text-sm font-semibold text-white/70">Seus últimos 30 dias</h2>
-              <Link to="/app/historico" className="flex items-center gap-1 text-xs font-semibold text-white/70 hover:text-white"><History className="h-3.5 w-3.5" /> Histórico</Link>
+              <Link to="/app/historico" className="flex min-h-[32px] items-center text-sm font-semibold text-brand-300">Histórico <ChevronRight className="h-4 w-4" /></Link>
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+            <div className="relative mt-4 grid grid-cols-3 divide-x divide-white/15">
               <Stat value={sum?.visits} label={sum?.visits === 1 ? "visita" : "visitas"} />
               <Stat value={sum?.stamps} label="selos ganhos" />
               <Stat value={sum?.redeemed} label={sum?.redeemed === 1 ? "prêmio usado" : "prêmios usados"} />
@@ -142,18 +144,22 @@ export default function MyStamps() {
 
           {/* Pronto para resgatar */}
           {ready.length > 0 && (
-            <Section icon={<Gift className="h-4 w-4 text-brand-500" />} title="Pronto para resgatar" count={ready.length}>
+            <Section icon={<Gift className="h-5 w-5 text-brand-500" />} title="Pronto para resgatar" count={ready.length}>
               <div className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
-                {ready.map(({ card, reward }) => (
-                  <div key={reward.id} className="w-[240px] shrink-0 snap-start rounded-3xl p-4 text-white" style={{ background: card.restaurant.brand_color }}>
-                    <p className="truncate text-xs font-semibold text-white/80">{card.restaurant.name}</p>
-                    <p className="mt-1 line-clamp-2 min-h-[48px] font-display text-lg font-bold leading-tight">{reward.name}</p>
+                {ready.map(({ card, reward }, k) => (
+                  <motion.div key={reward.id} initial={{ opacity: 0, x: 32 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 260, damping: 26, delay: Math.min(k, 5) * 0.07 }}
+                    className={`relative shrink-0 snap-start overflow-hidden rounded-3xl p-4 text-white ${ready.length === 1 ? "w-full" : "w-[250px]"}`} style={{ background: card.restaurant.brand_color }}>
+                    <motion.span className="absolute right-4 top-4" initial={{ scale: 1.8, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18, delay: 0.25 + k * 0.08 }}>
+                      <Seal size={56} color="#FF7A00"><Gift className="h-6 w-6 text-navy" /></Seal>
+                    </motion.span>
+                    <p className="truncate pr-16 text-xs font-semibold text-white/80">{card.restaurant.name}</p>
+                    <p className="mt-1 line-clamp-2 min-h-[44px] pr-16 font-display text-lg font-bold leading-tight">{reward.name}</p>
                     <p className="text-xs text-white/80">{plural(reward.stamps_cost, "selo", "selos")}</p>
                     <button type="button" onClick={() => redeem(reward.id)} disabled={busy !== null}
                       className="mt-3 min-h-[44px] w-full rounded-2xl bg-white font-semibold text-navy disabled:opacity-60">
                       {busy === reward.id ? "Gerando código..." : "Usar agora"}
                     </button>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             </Section>
@@ -161,16 +167,14 @@ export default function MyStamps() {
 
           {/* Quase lá */}
           {near.length > 0 && (
-            <Section icon={<Flame className="h-4 w-4 text-orange-500" />} title="Quase lá">
-              {near.map(({ card, reward, missing, pct }) => (
+            <Section icon={<Flame className="h-5 w-5 text-brand-500" />} title="Quase lá">
+              {near.map(({ card, reward, missing }) => (
                 <Link key={card.restaurant.id} to={`/app/loja/${card.restaurant.slug}`} className="block rounded-2xl bg-surface p-4 ring-1 ring-line">
                   <div className="flex items-center justify-between gap-3">
                     <p className="min-w-0 truncate font-semibold">{card.restaurant.name}</p>
                     <p className="shrink-0 text-sm font-bold text-accent">{faltam(missing)}</p>
                   </div>
-                  <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-subtle" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progresso para ${reward.name}`}>
-                    <div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
-                  </div>
+                  <Progress className="mt-2" value={reward.stamps_cost - missing} max={reward.stamps_cost} />
                   <p className="mt-1.5 text-xs text-muted">para {reward.name}</p>
                 </Link>
               ))}
@@ -179,7 +183,7 @@ export default function MyStamps() {
 
           {/* Níveis */}
           {myTiers.length > 0 && (
-            <Section icon={<Gem className="h-4 w-4 text-brand-500" />} title="Seus níveis">
+            <Section icon={<Gem className="h-5 w-5 text-brand-500" />} title="Seus níveis">
               <div className="divide-y divide-line rounded-2xl bg-surface ring-1 ring-line">
                 {myTiers.map((t) => {
                   const c = cards.find((x) => x.restaurant.id === t.restaurant_id)!;
@@ -198,7 +202,7 @@ export default function MyStamps() {
           )}
 
           {/* Todos os cartões */}
-          <Section icon={<Ticket className="h-4 w-4 text-muted" />} title="Todos os cartões" count={cards.length}>
+          <Section icon={<Badge className="h-5 w-5 text-brand-500" />} title="Todos os cartões" count={cards.length}>
             <div className="flex gap-2" role="radiogroup" aria-label="Ordenar cartões">
               {CARD_SORTS.map((o) => (
                 <button key={o.value} type="button" role="radio" aria-checked={sort === o.value} onClick={() => setSort(o.value)}
@@ -221,9 +225,9 @@ export default function MyStamps() {
 
 function Stat({ value, label }: { value: number | undefined; label: string }) {
   return (
-    <div className="rounded-2xl bg-white/10 px-2 py-3">
-      <p className="font-display text-2xl font-extrabold">{value ?? "–"}</p>
-      <p className="text-[11px] leading-tight text-white/70">{label}</p>
+    <div className="px-4 first:pl-0">
+      <p className="font-display text-[34px] font-extrabold leading-none tabular-nums">{value === undefined ? "–" : <CountTo value={value} />}</p>
+      <p className="mt-1.5 text-xs leading-tight text-white/75">{label}</p>
     </div>
   );
 }
@@ -232,7 +236,7 @@ function Section({ icon, title, count, children }: { icon: React.ReactNode; titl
   const id = "sec-" + title.toLowerCase().replace(/\W+/g, "-");
   return (
     <section aria-labelledby={id} className="space-y-3">
-      <h2 id={id} className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted">
+      <h2 id={id} className="flex items-center gap-2 text-lg font-bold">
         {icon} {title}{count !== undefined && <span className="rounded-full bg-subtle px-2 text-xs text-muted">{count}</span>}
       </h2>
       {children}
@@ -245,7 +249,7 @@ function StampCard({ s, i, tier }: { s: StoreCard; i: number; tier: MyTier | und
   const { goal: need, next: nx } = cardGoal(s.rewards, bal, s.program?.stamps_required);
   const av = availableRewards(s.rewards, bal);
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 6) * 0.05 }}>
+    <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} whileTap={{ scale: 0.985 }} transition={{ type: "spring", stiffness: 260, damping: 26, delay: Math.min(i, 6) * 0.06 }}>
       <Link to={`/app/loja/${s.restaurant.slug}`} className="block">
         <div className="ticket-wrap">
           <div className="ticket bg-surface" style={{ ["--notch-y" as string]: "88px" }}>
@@ -261,9 +265,8 @@ function StampCard({ s, i, tier }: { s: StoreCard; i: number; tier: MyTier | und
                 <p className="-mt-1 text-xs text-muted">{bal > need ? "selos" : `de ${need}`}</p>
               </div>
             </div>
-            <div className="mx-5 border-t-2 border-dashed border-line" />
-            <div className="p-5">
-              <StampGrid total={need} filled={bal} color={s.restaurant.brand_color} size="sm" />
+            <div className="px-5 pb-5">
+              <StampGrid total={need} filled={bal} size="sm" />
               <p className="mt-4 text-sm font-semibold">
                 {av.length > 0 ? (
                   <span className="flex items-center gap-1.5 text-accent"><Gift className="h-4 w-4" /> {av.length === 1 ? `${av[0].name} liberado` : `${av.length} recompensas liberadas`}</span>
