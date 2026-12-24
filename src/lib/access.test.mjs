@@ -1,7 +1,7 @@
 // Rodar: node --experimental-strip-types --test src/lib/access.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canOpen, homeForRole, isAdmin, pickRole, STAFF_HOME } from "./access.ts";
+import { canOpen, homeForRole, isAdmin, pickRole, roleWithPin, STAFF_HOME } from "./access.ts";
 
 test("funcionário só abre QR de venda e validar resgate", () => {
   assert.equal(canOpen("staff", "/restaurant/qr-venda"), true);
@@ -18,7 +18,7 @@ test("dono abre tudo do painel; cliente nada do painel", () => {
 
 test("página inicial por papel", () => {
   assert.equal(homeForRole("staff"), STAFF_HOME);
-  assert.equal(STAFF_HOME, "/restaurant/qr-venda");
+  assert.equal(STAFF_HOME, "/restaurant/caixa");
   assert.equal(homeForRole("restaurant"), "/restaurant");
   assert.equal(homeForRole("customer"), "/app");
   assert.equal(homeForRole(null), "/app");
@@ -45,4 +45,13 @@ test("gerente abre todo o painel, menos as boas-vindas do dono", () => {
 
 test("funcionário abre o Modo Caixa", () => {
   assert.equal(canOpen("staff", "/restaurant/caixa"), true);
+});
+
+test("com PIN vale o cargo da pessoa, nunca acima da conta do aparelho", () => {
+  for (const account of ["restaurant", "manager"]) {
+    assert.equal(roleWithPin(account, "manager"), "manager");
+    assert.equal(roleWithPin(account, "cashier"), "staff");
+    assert.equal(roleWithPin(account, null), "staff");
+  }
+  assert.equal(roleWithPin("staff", "manager"), "staff");
 });

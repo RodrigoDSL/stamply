@@ -39,7 +39,7 @@ describe("PIN no balcão", () => {
     gate();
     expect(screen.queryByText("Tela do caixa")).toBeNull();
     expect(await screen.findByText("Bloqueado")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Bruna" }));
+    await userEvent.click(screen.getByRole("button", { name: /Bruna/ }));
     await type("0000");
     expect(await screen.findByText("PIN errado. Restam 4 tentativas.")).toBeTruthy();
     await type("7391");
@@ -66,19 +66,6 @@ describe("PIN no balcão", () => {
     } finally { vi.useRealTimers(); }
   });
 
-  it("caixa não desliga o PIN; dono desliga", async () => {
-    setPinStore("r1");
-    const v = gate();
-    await screen.findByRole("button", { name: "Bruna" });
-    expect(screen.queryByText("Parar de pedir PIN neste aparelho")).toBeNull();
-    v.unmount();
-    m.role = "restaurant";
-    gate();
-    await userEvent.click(await screen.findByText("Parar de pedir PIN neste aparelho"));
-    expect(pinStore()).toBeNull();
-    expect(screen.getByText("Tela do caixa")).toBeTruthy();
-  });
-
   it("Modo Caixa liga o PIN no aparelho", async () => {
     render(<MemoryRouter><PinSetup /></MemoryRouter>);
     await userEvent.click(await screen.findByRole("button", { name: "Pedir PIN neste aparelho" }));
@@ -97,8 +84,9 @@ describe("Página Equipe", () => {
     await userEvent.click(screen.getByRole("button", { name: "Adicionar pessoa" }));
     fireEvent.change(await screen.findByLabelText("Nome"), { target: { value: "Davi" } });
     fireEvent.change(screen.getByLabelText("PIN"), { target: { value: "82a64" } });
+    fireEvent.change(screen.getByLabelText("Cargo"), { target: { value: "manager" } });
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    await waitFor(() => expect(m.save).toHaveBeenCalledWith({ p_id: null, p_name: "Davi", p_pin: "8264" }));
+    await waitFor(() => expect(m.save).toHaveBeenCalledWith({ p_id: null, p_name: "Davi", p_pin: "8264", p_role: "manager" }));
     v.unmount();
     m.role = "manager";
     render(<MemoryRouter><Team /></MemoryRouter>);

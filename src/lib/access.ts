@@ -1,8 +1,15 @@
 /** Quem abre o quê no painel. Funções puras. */
 export type AppRole = "customer" | "restaurant" | "manager" | "staff";
 
-export const STAFF_HOME = "/restaurant/qr-venda";
-const STAFF_PATHS = new Set([STAFF_HOME, "/restaurant/validar", "/restaurant/caixa"]);
+export const STAFF_HOME = "/restaurant/caixa";
+const STAFF_PATHS = new Set([STAFF_HOME, "/restaurant/qr-venda", "/restaurant/validar"]);
+
+/** Cargos da equipe (nomes do banco) e como aparecem na tela. */
+export type Cargo = "cashier" | "manager";
+export const CARGO_LABEL: Record<Cargo, string> = { cashier: "Atendente", manager: "Gerente" };
+
+/** Aparelho com PIN: vale o cargo de quem digitou o PIN, nunca acima da conta aberta. Sem ninguém, só o balcão. */
+export const roleWithPin = (account: AppRole, cargo: Cargo | null): AppRole => (cargo === "manager" && account !== "staff" ? "manager" : "staff");
 
 export function canOpen(role: AppRole | null, path: string): boolean {
   const p = path.replace(/\/+$/, "") || "/";

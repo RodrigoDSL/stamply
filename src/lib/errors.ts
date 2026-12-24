@@ -40,6 +40,7 @@ const GENERIC: Record<string, string> = {
   not_owner: "Só o dono da loja pode mudar a equipe.",
   invalid_name: "Escreva o nome, com até 40 letras.",
   invalid_pin: "O PIN precisa ter 4 números.",
+  invalid_role: "Escolha o cargo: Atendente ou Gerente.",
   weak_pin: "Este PIN é fácil de adivinhar. Evite números repetidos ou em sequência.",
   name_taken: "Já existe alguém com este nome no balcão.",
   people_limit: "O balcão aceita até 30 pessoas.",

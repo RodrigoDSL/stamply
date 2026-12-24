@@ -8,6 +8,7 @@ import { cn, dayLabel, plural } from "@/lib/format";
 import { byPerson, type ActivityRow } from "@/lib/counter";
 import { CounterPeopleSection } from "@/components/CounterPeopleSection";
 import { StaffSection } from "@/components/StaffSection";
+import { CargosSection } from "@/components/CargosSection";
 import { Badge, EmptyState, LoadError, Page, PageHeader, Segmented, Skeleton } from "@/components/ui";
 
 /** Quem trabalha na loja e o que cada um fez. O gerente vê a atividade; só o dono mexe nas pessoas. */
@@ -18,11 +19,12 @@ export default function Team() {
       <PageHeader title="Equipe" subtitle={`Quem trabalha em ${restaurant?.name ?? "sua loja"} e o que cada pessoa fez.`} />
       <div className="space-y-6">
         {role === "restaurant" && (
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <CounterPeopleSection />
             <StaffSection />
           </div>
         )}
+        {role === "restaurant" && <CargosSection />}
         <Activity />
       </div>
     </Page>

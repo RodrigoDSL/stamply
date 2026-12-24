@@ -22,6 +22,7 @@ const Help = lazyPage(() => import("./pages/Help"));
 const AdminPanel = lazyPage(() => import("./pages/admin/AdminPanel"));
 const StorePreview = lazyPage(() => import("./pages/restaurant/StorePreview"));
 const Team = lazyPage(() => import("./pages/restaurant/Team"));
+import { CounterWatch } from "@/components/PinGate";
 const StoreNoticesPage = lazyPage(() => import("./pages/restaurant/StoreNoticesPage"));
 const CashierMode = lazyPage(() => import("./pages/restaurant/CashierMode"));
 
@@ -124,7 +125,7 @@ export default function App() {
 
         <Route element={<RequireRole role="restaurant" />}>
           <Route path="/restaurant/boas-vindas" element={<Welcome />} />
-          <Route path="/restaurant/ver-loja" element={<StorePreview />} />
+          <Route path="/restaurant/ver-loja" element={<><CounterWatch /><StorePreview /></>} />
           <Route element={<RestaurantLayout />}>
             <Route path="/restaurant" element={<Dashboard />} />
             <Route path="/restaurant/qr-venda" element={<SaleQR />} />

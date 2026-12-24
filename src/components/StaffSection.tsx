@@ -10,7 +10,7 @@ import { Badge, Button } from "@/components/ui";
 
 type StaffRole = "cashier" | "manager";
 type StaffRow = { id: string; email: string; name: string | null; role: StaffRole; user_id: string | null; accepted_at: string | null; created_at: string };
-const ROLE_LABEL: Record<StaffRole, string> = { cashier: "Caixa", manager: "Gerente" };
+const ROLE_LABEL: Record<StaffRole, string> = { cashier: "Atendente", manager: "Gerente" };
 
 /** Equipe → login próprio (só o dono): convida caixa ou gerente, troca o papel e remove o acesso. */
 export function StaffSection() {
@@ -78,13 +78,13 @@ export function StaffSection() {
     <section className="card space-y-4 p-5 sm:p-6">
       <div>
         <h2 className="text-lg font-bold">Com login próprio</h2>
-        <p className="mt-1 text-sm text-ink-400">Cada pessoa entra com o próprio e-mail e senha. <b>Caixa</b> só gera QR de venda e valida resgates. <b>Gerente</b> também cuida de clientes, recompensas, cardápio, campanhas, relatórios e dados da loja, mas não mexe na equipe nem desativa a loja. Quem trabalha em mais de uma unidade: convide o mesmo e-mail em cada uma.</p>
+        <p className="mt-1 text-sm text-ink-400">Cada pessoa entra com o próprio e-mail e senha. <b>Atendente</b> só gera QR de venda e valida resgates. <b>Gerente</b> também cuida de clientes, recompensas, cardápio, campanhas, relatórios e dados da loja, mas não mexe na equipe nem desativa a loja. Quem trabalha em mais de uma unidade: convide o mesmo e-mail em cada uma.</p>
       </div>
       <form onSubmit={invite} className="grid gap-2 sm:grid-cols-2">
         <input className="input" placeholder="Nome" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome do funcionário" maxLength={60} />
         <input type="email" className="input" placeholder="email@dofuncionario.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="E-mail do funcionário" maxLength={254} />
         <select className="input" value={newRole} onChange={(e) => setNewRole(e.target.value as StaffRole)} aria-label="Papel do convidado">
-          <option value="cashier">Caixa</option>
+          <option value="cashier">Atendente</option>
           <option value="manager">Gerente</option>
         </select>
         <Button type="submit" loading={busy} icon={<UserPlus className="h-5 w-5" />}>Convidar</Button>
@@ -99,7 +99,7 @@ export function StaffSection() {
                 <p className="truncate text-sm text-ink-500">{s.email}</p>
               </div>
               <select className="input w-auto py-1 text-sm" value={s.role} onChange={(e) => changeRole(s, e.target.value as StaffRole)} aria-label={`Papel de ${s.email}`}>
-                <option value="cashier">Caixa</option>
+                <option value="cashier">Atendente</option>
                 <option value="manager">Gerente</option>
               </select>
               {s.user_id ? <Badge tone="ok">Ativo</Badge> : <Badge tone="warn">Convite pendente</Badge>}
