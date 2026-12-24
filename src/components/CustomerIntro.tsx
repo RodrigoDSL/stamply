@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Gift, QrCode, Ticket } from "lucide-react";
 
 export const INTRO_KEY = "stamply-intro-visto";
@@ -23,15 +23,13 @@ export function CustomerIntro() {
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink-950/60 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Como funciona o Stamply">
       <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="w-full max-w-sm rounded-3xl bg-surface p-6 text-center shadow-ticket">
-        <AnimatePresence mode="wait">
-          <motion.div key={i} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+          <motion.div key={i} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
             <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-brand-500 text-navy">
               <s.icon className="h-9 w-9" />
             </div>
             <h2 className="mt-5 text-2xl font-bold">{s.title}</h2>
             <p className="mt-2 text-muted">{s.text}</p>
           </motion.div>
-        </AnimatePresence>
         <div className="mt-6 flex justify-center gap-1.5" aria-hidden>
           {STEPS.map((_, n) => <span key={n} className={`h-2 rounded-full transition-all ${n === i ? "w-6 bg-brand-500" : "w-2 bg-line"}`} />)}
         </div>

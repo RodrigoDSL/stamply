@@ -5,6 +5,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { techError } from "@/lib/errors";
+import { functionError } from "@/lib/functions";
 import { Badge, Button } from "@/components/ui";
 
 type StaffRole = "cashier" | "manager";
@@ -30,7 +31,7 @@ export function StaffSection() {
     setBusy(true);
     try {
       const { data, error } = await supabase.functions.invoke("invite-staff", { body: { email: email.trim(), role: newRole } });
-      if (error) throw error;
+      if (error) throw await functionError(error);
       if (!data?.ok) return toast.error(data?.message ?? "Não foi possível convidar.");
       toast.success(data.existing_account
         ? "Pronto! Essa pessoa já tem conta: é só entrar pelo login de restaurantes."

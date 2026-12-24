@@ -16,7 +16,7 @@ describe("Telas de entrada", () => {
     show(<AuthPage kind="restaurant" />);
     expect(screen.getByRole("heading", { name: "Entre no painel da loja" })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Criar conta" }));
-    fireEvent.change(screen.getByLabelText("Nome do restaurante"), { target: { value: "Padaria Bela Vista" } });
+    fireEvent.change(screen.getByLabelText("Nome da loja"), { target: { value: "Padaria Bela Vista" } });
     expect(screen.getByText("Padaria Bela Vista")).toBeTruthy();
   });
 

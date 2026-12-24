@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, CreditCard } from "lucide-react";
+import { Check, CreditCard, ExternalLink } from "lucide-react";
 import { rpc, supabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import { daysLeft, formatPrice, PLAN_FEATURES, type Sub } from "@/lib/billing";
 import { techError } from "@/lib/errors";
+import { functionError } from "@/lib/functions";
 import { extraUnitsText } from "@/lib/units";
 import { cn, shortDate } from "@/lib/format";
 import { Badge, Button, Field, Page, PageHeader, Spinner } from "@/components/ui";
@@ -21,7 +22,7 @@ const STATE_LABEL: Record<Sub["state"], { text: string; tone: "brand" | "ok" | "
 
 async function billing(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("billing-checkout", { body });
-  if (error) throw error;
+  if (error) throw await functionError(error);
   if (!data?.ok) throw new Error(data?.message ?? "Não foi possível concluir.");
   return data as { ok: true; invoice_url?: string | null };
 }
@@ -35,6 +36,7 @@ export default function Plan() {
   }, []);
   const [doc, setDoc] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [payUrl, setPayUrl] = useState<string | null>(null);
 
   if (sub.loading || plans.loading) return <div className="grid h-[50svh] place-items-center"><Spinner /></div>;
   const s = sub.data;
@@ -45,7 +47,7 @@ export default function Plan() {
     try {
       const r = await billing(body);
       toast.success(ok);
-      if (r.invoice_url) window.open(r.invoice_url, "_blank", "noopener");
+      setPayUrl(r.invoice_url ?? null);
       await sub.reload(true);
     } catch (e) {
       toast.error(techError(e));
@@ -58,7 +60,17 @@ export default function Plan() {
   return (
     <Page>
       <PageHeader title="Plano" subtitle="Sua assinatura do Stamply" />
-      <BillingBanner />
+      <BillingBanner key={s.state + s.has_subscription} />
+
+      {/* link de verdade, e não janela aberta pelo código: o celular bloqueia janela aberta depois de uma espera */}
+      {payUrl && (
+        <section role="status" className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-5">
+          <p className="min-w-0 flex-1 font-medium text-brand-900">Sua fatura está pronta. O pagamento é feito na página do Asaas, por Pix, boleto ou cartão.</p>
+          <a href={payUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-brand-500 px-5 font-semibold text-navy hover:bg-brand-400">
+            Abrir página de pagamento <ExternalLink className="h-4 w-4" />
+          </a>
+        </section>
+      )}
 
       <section className="mb-6 card p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-3">
@@ -77,7 +89,7 @@ export default function Plan() {
 
       {s.is_owner && !s.has_subscription && (
         <div className="mb-6 max-w-sm">
-          <Field label="CPF ou CNPJ de quem paga" htmlFor="doc" hint="Usado só na cobrança.">
+          <Field label="CPF ou CNPJ de quem paga" htmlFor="doc" hint="Preencha para liberar os botões de assinar. Usado só na cobrança.">
             <input id="doc" className="input" inputMode="numeric" value={doc} onChange={(e) => setDoc(e.target.value)} placeholder="000.000.000-00" />
           </Field>
         </div>
@@ -98,7 +110,7 @@ export default function Plan() {
                   {current ? <Badge tone="ok">Seu plano</Badge>
                     : s.has_subscription
                       ? <Button variant="outline" loading={busy === p.id} onClick={() => run(p.id, { action: "change", plan: p.id }, `Plano trocado para ${p.name}.`)}>Trocar para {p.name}</Button>
-                      : <Button loading={busy === p.id} disabled={!doc.trim()} onClick={() => run(p.id, { action: "subscribe", plan: p.id, document: doc }, "Assinatura criada. Abrimos a página de pagamento.")}>Assinar {p.name}</Button>}
+                      : <Button loading={busy === p.id} disabled={!doc.trim()} onClick={() => run(p.id, { action: "subscribe", plan: p.id, document: doc }, "Assinatura criada. Agora é só pagar a fatura.")}>Assinar {p.name}</Button>}
                 </div>
               )}
             </article>
@@ -108,7 +120,7 @@ export default function Plan() {
 
       {s.is_owner && s.has_subscription && (
         <div className="mt-8 flex flex-wrap gap-3">
-          <Button variant="outline" loading={busy === "invoice"} onClick={() => run("invoice", { action: "invoice" }, "Abrimos a página de pagamento.")}>Ver fatura em aberto</Button>
+          <Button variant="outline" loading={busy === "invoice"} onClick={() => run("invoice", { action: "invoice" }, "Fatura encontrada.")}>Ver fatura em aberto</Button>
           <Button variant="ghost" loading={busy === "cancel"} onClick={() => {
             if (confirm("Cancelar a assinatura? O painel continua liberado até o fim do período pago.")) {
               run("cancel", { action: "cancel" }, "Assinatura cancelada.");

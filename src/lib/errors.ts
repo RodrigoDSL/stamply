@@ -75,7 +75,10 @@ export function techError(e: unknown): string {
   if (/User already registered/i.test(m)) return "Já existe uma conta com este e-mail.";
   if (/Password should be/i.test(m)) return "A senha precisa ter pelo menos 8 caracteres.";
   if (/rate limit/i.test(m)) return "Muitas tentativas. Aguarde um minuto e tente de novo.";
-  if (/Failed to fetch|NetworkError/i.test(m)) return "Sem conexão. Verifique a internet.";
+  if (/RESEND_API_KEY/.test(m)) return "O envio por e-mail ainda não está disponível no Stamply. Use o aviso no app ou o WhatsApp.";
+  if (/LOVABLE_API_KEY|OPENAI_API_KEY/.test(m)) return "As recomendações com IA ainda não estão disponíveis no Stamply. Você pode criar a campanha à mão.";
+  if (/non-2xx/i.test(m)) return "O serviço não respondeu como esperado. Tente de novo em instantes.";
+  if (/Failed to fetch|Failed to send a request|NetworkError/i.test(m)) return "Sem conexão. Verifique a internet.";
   if (/permission denied|row-level security/i.test(m)) return "Você não tem permissão para isso.";
   return m || "Algo deu errado. Tente de novo.";
 }

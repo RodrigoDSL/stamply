@@ -76,7 +76,8 @@ Deno.serve(async (req) => {
 
     // cobrança: avisa o dono 3 dias antes do fim do teste grátis (uma vez só)
     let trialReminders = 0;
-    const { data: ending, error: tErr } = await admin.rpc("trial_reminders", args);
+    // trial_reminders marca a loja como avisada: só chamamos quando o e-mail pode mesmo sair
+    const { data: ending, error: tErr } = key && from ? await admin.rpc("trial_reminders", args) : { data: [], error: null };
     if (tErr) console.error("daily-jobs trial_reminders", tErr);
     if (key && from) {
       const appUrl = Deno.env.get("PUBLIC_APP_URL") ?? "https://stamply.app";

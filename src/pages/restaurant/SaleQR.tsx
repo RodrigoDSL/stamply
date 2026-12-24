@@ -122,7 +122,7 @@ export default function SaleQR() {
   const urlWarn = !appUrlFromEnv || looksLikePreview(APP_URL);
 
   const qrView = qr && (
-    <AnimatePresence mode="wait">
+    <>
       {qr.status === "used" ? (
         <motion.div key="used" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center py-6 text-center">
           <SuccessMark size={96} />
@@ -148,7 +148,7 @@ export default function SaleQR() {
           </p>
         </motion.div>
       )}
-    </AnimatePresence>
+    </>
   );
 
   return (

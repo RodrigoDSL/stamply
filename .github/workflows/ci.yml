@@ -60,7 +60,8 @@ jobs:
       - run: npm ci
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # versão fixa: "latest" consulta o GitHub a cada rodada e às vezes falha por limite de acessos
+          version: 3.8.0
       - name: Sobe o Supabase local (aplica as migrations)
         # PostgREST fixo: em 2026-12-06 o CLI passou a pedir postgrest:v17.1, imagem que não existe nos registros
         run: |

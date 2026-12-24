@@ -32,6 +32,9 @@ export function bannerFor(s: Sub, now = new Date()): { tone: "info" | "warn" | "
     const limit = s.paid_until ? new Date(new Date(s.paid_until).getTime() + GRACE_DAYS * DAY).toISOString() : null;
     return { tone: "warn", text: `Pagamento em atraso. Regularize em até ${plural(daysLeft(limit, now))} para não bloquear o painel.` };
   }
+  if (s.state === "blocked" && s.has_subscription) {
+    return { tone: "error", text: "Painel bloqueado: falta pagar a fatura. Assim que o pagamento for confirmado, tudo volta sozinho. Seus clientes continuam com os selos." };
+  }
   if (s.state === "blocked") {
     return {
       tone: "error",

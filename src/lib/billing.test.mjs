@@ -32,3 +32,9 @@ test("preço em reais", () => {
   assert.equal(formatPrice(7900), "R$ 79,00");
   assert.equal(formatPrice(14900), "R$ 149,00");
 });
+
+test("bloqueado com assinatura criada: pede para pagar a fatura, não para escolher plano", () => {
+  const b = bannerFor({ plan: "pro", plan_name: "Pro", price_cents: 14900, state: "blocked", trial_ends_at: null, paid_until: null, has_subscription: true, is_owner: true });
+  assert.equal(b.tone, "error");
+  assert.match(b.text, /pagar a fatura/);
+});
