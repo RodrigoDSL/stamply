@@ -181,7 +181,7 @@ export default function StorePage({ preview }: { preview?: { slug: string; stage
           </div>
         </div>
 
-        <SectionTabs tabs={[
+        <SectionTabs topMenu={!preview} tabs={[
           { id: "loja-cartao", label: "Cartão e prêmios" },
           ...((menu.data ?? []).length ? [{ id: "loja-cardapio", label: "Cardápio" }] : []),
           ...(r.address || r.opening_hours || schedule || r.phone || r.instagram ? [{ id: "loja-sobre", label: "Sobre a loja" }] : [])
