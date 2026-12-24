@@ -164,7 +164,7 @@ export interface SaleQr {
 }
 
 export type Channel = "push" | "whatsapp" | "email";
-export type Audience = "all" | "inactive_30" | "near_reward" | "new_30" | "frequent" | "tier_gold" | "tier_diamond";
+export type Audience = "all" | "inactive_30" | "near_reward" | "new_30" | "frequent" | "tier_gold" | "tier_diamond" | "at_risk";
 
 export interface Campaign {
   id: string;

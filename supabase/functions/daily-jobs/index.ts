@@ -103,7 +103,33 @@ Deno.serve(async (req) => {
     const { data: expiry, error: xErr } = await admin.rpc("expire_stamps");
     if (xErr) console.error("daily-jobs expire_stamps", xErr);
 
+    // anti-fraude: analisa o dia anterior e avisa o dono por e-mail quando aparece alerta novo
+    let fraudAlerts = 0;
+    const { data: fraud, error: fErr } = await admin.rpc("run_fraud_scan", args);
+    if (fErr) console.error("daily-jobs run_fraud_scan", fErr);
+    const fr = fraud as { total?: number; stores?: { owner_id: string; name: string; alerts: number }[] } | null;
+    fraudAlerts = fr?.total ?? 0;
+    if (key && from) {
+      const appUrl = Deno.env.get("PUBLIC_APP_URL") ?? "https://stamply.app";
+      for (const s of fr?.stores ?? []) {
+        const { data: u } = await admin.auth.admin.getUserById(s.owner_id);
+        if (!u?.user?.email) continue;
+        const r = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from, to: [u.user.email], subject: `Stamply: ${s.alerts} ${s.alerts === 1 ? "alerta" : "alertas"} de selos em ${s.name}`,
+            html: campaignHtml("Stamply", "Encontramos selos fora do padrão",
+              `Ontem, em ${s.name}, alguns selos fugiram do normal (volume alto, selo de madrugada ou o mesmo cliente muitas vezes). Confira e marque cada alerta como normal ou como fraude.`,
+              appUrl + "/restaurant/seguranca")
+          })
+        });
+        if (!r.ok) console.error("daily-jobs alerta de fraude", r.status, await r.text());
+      }
+    }
+
     const summary = {
+      fraud_alerts: fraudAlerts,
       trial_reminders: trialReminders,
       stamps_warned: (expiry as { warned?: number } | null)?.warned ?? 0,
       stamps_expired: (expiry as { expired?: number } | null)?.expired ?? 0,

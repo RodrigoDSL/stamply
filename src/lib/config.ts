@@ -42,7 +42,8 @@ export const AUDIENCES: Record<string, string> = {
   new_30: "Novos (30 dias)",
   frequent: "Frequentes (4+ visitas/30 dias)",
   tier_gold: "Clientes Ouro (e Diamante)",
-  tier_diamond: "Clientes Diamante"
+  tier_diamond: "Clientes Diamante",
+  at_risk: "Em risco (fora do próprio ritmo)"
 };
 
 export const CHANNELS: Record<string, string> = {

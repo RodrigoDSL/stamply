@@ -37,3 +37,11 @@ verify_jwt = true
 # a Meta chama sem JWT; a função confere a assinatura X-Hub-Signature-256
 [functions.whatsapp-webhook]
 verify_jwt = false
+
+# sistema do parceiro (PDV/ERP) chama com a chave da loja, sem JWT
+[functions.partner-api]
+verify_jwt = false
+
+# chamada pelo pg_cron a cada minuto com o cabeçalho x-cron-secret
+[functions.webhooks-dispatch]
+verify_jwt = false

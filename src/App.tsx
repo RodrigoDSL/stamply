@@ -38,6 +38,10 @@ const Menu = lazy(() => import("./pages/restaurant/Menu"));
 const Campaigns = lazy(() => import("./pages/restaurant/Campaigns"));
 const Reports = lazy(() => import("./pages/restaurant/Reports"));
 const Settings = lazy(() => import("./pages/restaurant/Settings"));
+const AtRisk = lazy(() => import("./pages/restaurant/AtRisk"));
+const Security = lazy(() => import("./pages/restaurant/Security"));
+const Nps = lazy(() => import("./pages/restaurant/Nps"));
+const Integrations = lazy(() => import("./pages/restaurant/Integrations"));
 const Plan = lazy(() => import("./pages/restaurant/Plan"));
 
 /** /scan?c=TOKEN: link do QR de venda aberto pela câmera do celular. */
@@ -112,6 +116,10 @@ export default function App() {
             <Route path="/restaurant/kit" element={<CounterKit />} />
             <Route path="/restaurant/configuracoes" element={<Settings />} />
             <Route path="/restaurant/plano" element={<Plan />} />
+            <Route path="/restaurant/risco" element={<AtRisk />} />
+            <Route path="/restaurant/seguranca" element={<Security />} />
+            <Route path="/restaurant/nps" element={<Nps />} />
+            <Route path="/restaurant/integracoes" element={<Integrations />} />
           </Route>
         </Route>
 

@@ -7,7 +7,11 @@ import {
   MonitorSmartphone,
   LifeBuoy,
   FileBarChart,
-  CreditCard
+  CreditCard,
+  HeartPulse,
+  ShieldCheck,
+  Smile,
+  PlugZap
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { cn } from "@/lib/format";
@@ -26,9 +30,13 @@ const items: Item[] = [
   { to: "/restaurant/resgates", label: "Resgates", icon: ReceiptText, group: "Operação" },
   { to: "/restaurant/clientes", label: "Clientes", icon: Users, group: "Fidelidade" },
   { to: "/restaurant/recompensas", label: "Recompensas", icon: Gift, group: "Fidelidade" },
+  { to: "/restaurant/risco", label: "Clientes em risco", icon: HeartPulse, group: "Fidelidade" },
   { to: "/restaurant/campanhas", label: "Campanhas", icon: Megaphone, group: "Fidelidade" },
+  { to: "/restaurant/nps", label: "Satisfação (NPS)", icon: Smile, group: "Fidelidade" },
   { to: "/restaurant/cardapio", label: "Cardápio", icon: UtensilsCrossed, group: "Fidelidade" },
   { to: "/restaurant/relatorios", label: "Relatórios", icon: FileBarChart, group: "Gestão" },
+  { to: "/restaurant/seguranca", label: "Segurança", icon: ShieldCheck, group: "Gestão" },
+  { to: "/restaurant/integracoes", label: "Integrações", icon: PlugZap, group: "Gestão" },
   { to: "/restaurant/kit", label: "Kit de divulgação", icon: Printer, group: "Gestão" },
   { to: "/restaurant/plano", label: "Plano", icon: CreditCard, group: "Gestão" },
   { to: "/restaurant/configuracoes", label: "Configurações", icon: Settings, group: "Gestão" }

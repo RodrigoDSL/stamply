@@ -51,7 +51,7 @@ export default function Campaigns() {
   useEffect(() => {
     const pub = params.get("publico");
     if (pub && pub in AUDIENCES) {
-      setDraft({ ...blank, audience: pub as Audience, title: pub === "inactive_30" ? "Sentimos sua falta" : "" });
+      setDraft({ ...blank, audience: pub as Audience, title: pub === "inactive_30" || pub === "at_risk" ? "Sentimos sua falta" : "" });
       setParams({}, { replace: true });
     }
   }, []);

@@ -112,6 +112,24 @@ A rodada diária roda na Edge Function `daily-jobs`, chamada uma vez por dia pel
    ```
 O banco aplica as regras (um presente por cliente e marca por ano; reativação no máximo a cada 30 dias) e grava o aviso no app. A função só manda push e e-mail para quem aceitou receber ofertas.
 
+A mesma rodada roda o **anti-fraude** (`run_fraud_scan`, sobre o dia anterior) e manda e-mail ao dono quando aparece alerta novo. Os alertas ficam em **Segurança** no painel.
+
+### 2.1.1 Clientes em risco, NPS, API e webhooks
+- **Clientes em risco** (`/restaurant/risco`): compara a última visita com o ritmo de cada cliente; o botão leva a uma campanha com o público `at_risk`.
+- **NPS** (`/restaurant/nps`): o cliente responde no app até 7 dias depois de ganhar selo, no máximo 1 vez a cada 60 dias por loja. A loja pode desligar.
+- **API de parceiros** (plano Pro): `supabase functions deploy partner-api`. Rotas `GET /v1/me`, `GET /v1/customers`, `POST /v1/sale-qr`, com `Authorization: Bearer stp_live_...` (chave criada em **Integrações**). Limite: 120 chamadas por minuto por chave.
+- **Webhooks**: `supabase functions deploy webhooks-dispatch` e agende a cada minuto (mesmo segredo do cron):
+  ```sql
+  select cron.schedule('stamply-webhooks', '* * * * *', $$
+    select net.http_post(
+      url := 'https://SEU-PROJETO.supabase.co/functions/v1/webhooks-dispatch',
+      headers := jsonb_build_object('Content-Type', 'application/json',
+        'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+      body := '{}'::jsonb)
+  $$);
+  ```
+  Cada envio leva `Stamply-Signature: t=<segundos>,v1=<hex>`, o HMAC-SHA256 de `"<t>.<corpo>"` com o segredo `whsec_...` do endpoint. Falhas voltam em 1 min, 5 min, 30 min, 2 h e 12 h; 20 falhas seguidas desligam o endpoint.
+
 ### 2.2 Status de entrega do e-mail (webhook do Resend)
 
 1. No painel do Resend, em **Webhooks → Add endpoint**, use o endereço `https://<seu-projeto>.supabase.co/functions/v1/resend-webhook` e marque `email.delivered`, `email.opened`, `email.bounced` e `email.complained`.

@@ -1,3 +1,4 @@
+import { NpsPrompt } from "@/components/NpsPrompt";
 import { useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -87,6 +88,8 @@ export default function MyStamps() {
           {!!outlet?.unread && <span className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-navy">{outlet.unread}</span>}
         </Link>
       </div>
+
+      <NpsPrompt />
 
       {cards.length === 0 ? (
         <div className="mt-6">
