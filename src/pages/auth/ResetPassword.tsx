@@ -1,11 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { techError } from "@/lib/errors";
-import { Button, Field, Page, Spinner } from "@/components/ui";
-import { Logo } from "@/components/Logo";
+import { Button, Field, Spinner } from "@/components/ui";
+import { CustomerShell, PartnerShell } from "@/components/auth/AuthShells";
 
 export default function ResetPassword() {
   const [params] = useSearchParams();
@@ -45,33 +44,27 @@ export default function ResetPassword() {
     nav(isRest ? "/restaurant/login" : "/login", { replace: true });
   };
 
+  const Shell = isRest ? PartnerShell : CustomerShell;
   return (
-    <div className="grid min-h-[100svh] place-items-center bg-ink-50 p-4">
-      <Page className="w-full max-w-md">
-        <Link to="/" className="mb-6 inline-block"><Logo /></Link>
-        <div className="card p-6 sm:p-8">
-          <KeyRound className="h-10 w-10 text-brand-500" />
-          <h1 className="mt-3 text-2xl font-bold">Criar nova senha</h1>
-          {!ready ? (
-            invalid ? (
-              <p className="mt-3 text-ink-500">Este link é inválido ou expirou. <Link className="font-semibold text-brand-600" to={`/esqueci-senha?tipo=${isRest ? "restaurant" : "customer"}`}>Pedir um novo</Link>.</p>
-            ) : (
-              <div className="mt-6 flex justify-center"><Spinner /></div>
-            )
-          ) : (
-            <form onSubmit={submit} className="mt-4 space-y-4">
-              <Field label="Nova senha" htmlFor="p1" hint="Mínimo de 8 caracteres">
-                <input id="p1" type="password" className="input" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
-              </Field>
-              <Field label="Repita a senha" htmlFor="p2">
-                <input id="p2" type="password" className="input" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
-              </Field>
-              {err && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{err}</p>}
-              <Button type="submit" size="lg" className="w-full" loading={busy}>Salvar senha</Button>
-            </form>
-          )}
-        </div>
-      </Page>
-    </div>
+    <Shell title="Criar nova senha">
+      {!ready ? (
+        invalid ? (
+          <p className="text-ink-600">Este link é inválido ou expirou. <Link className="font-semibold text-brand-700 underline underline-offset-2" to={`/esqueci-senha?tipo=${isRest ? "restaurant" : "customer"}`}>Pedir um novo</Link>.</p>
+        ) : (
+          <div className="flex justify-center py-6"><Spinner /></div>
+        )
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <Field label="Nova senha" htmlFor="p1" hint="Mínimo de 8 caracteres">
+            <input id="p1" type="password" className="input" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          </Field>
+          <Field label="Repita a senha" htmlFor="p2">
+            <input id="p2" type="password" className="input" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+          </Field>
+          {err && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{err}</p>}
+          <Button type="submit" size="lg" className="w-full" loading={busy}>Salvar senha</Button>
+        </form>
+      )}
+    </Shell>
   );
 }
