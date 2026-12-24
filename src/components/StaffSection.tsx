@@ -35,7 +35,7 @@ export function StaffSection() {
       if (error) throw await functionError(error);
       if (!data?.ok) return toast.error(data?.message ?? "Não foi possível convidar.");
       toast.success(data.existing_account
-        ? "Pronto! Essa pessoa já tem conta: é só entrar pelo login de restaurantes."
+        ? "Pronto! Essa pessoa já tem conta: é só entrar pela página de parceiros com a mesma senha."
         : "Convite enviado! A pessoa recebe um e-mail para criar a senha.");
       // o nome é complemento: se falhar, o convite já foi e dá para escrever depois na lista
       if (name.trim()) await supabase.from("restaurant_staff").update({ name: name.trim() })
@@ -78,7 +78,7 @@ export function StaffSection() {
     <section className="card space-y-4 p-5 sm:p-6">
       <div>
         <h2 className="text-lg font-bold">Com login próprio</h2>
-        <p className="mt-1 text-sm text-ink-400">Cada pessoa entra com o próprio e-mail e senha. <b>Caixa</b> só gera QR de venda e valida resgates. <b>Gerente</b> também cuida de clientes, recompensas, cardápio, campanhas, relatórios e dados da loja, mas não mexe na equipe nem desativa a loja.</p>
+        <p className="mt-1 text-sm text-ink-400">Cada pessoa entra com o próprio e-mail e senha. <b>Caixa</b> só gera QR de venda e valida resgates. <b>Gerente</b> também cuida de clientes, recompensas, cardápio, campanhas, relatórios e dados da loja, mas não mexe na equipe nem desativa a loja. Quem trabalha em mais de uma unidade: convide o mesmo e-mail em cada uma.</p>
       </div>
       <form onSubmit={invite} className="grid gap-2 sm:grid-cols-2">
         <input className="input" placeholder="Nome" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome do funcionário" maxLength={60} />

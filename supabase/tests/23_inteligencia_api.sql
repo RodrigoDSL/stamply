@@ -67,8 +67,11 @@ select :'ra', :'prog', 'tk' || g, 'S' || lpad(g::text, 7, '0'), 5, 'used', now()
        case when g <= 5 then :'C3'::uuid else :'C2'::uuid end,
        ((:Y)::timestamp + interval '12 hours') at time zone 'America/Sao_Paulo'
 from generate_series(1, 5) g;
+-- registro anterior à trava que hoje impede dar selo a si mesmo
+alter table sale_qr_codes disable trigger trg_guard_self_stamp;
 insert into sale_qr_codes (restaurant_id, program_id, token, short_code, stamps, status, expires_at, created_by, used_by, used_at)
 values (:'ra', :'prog', 'tkself', 'SELF0001', 1, 'used', now(), :'OW', :'OW', ((:Y)::timestamp + interval '13 hours') at time zone 'America/Sao_Paulo');
+alter table sale_qr_codes enable trigger trg_guard_self_stamp;
 insert into sale_qr_codes (restaurant_id, program_id, token, short_code, stamps, status, expires_at, created_by, used_by, used_at)
 select :'ra', :'prog', 'tkn' || g, 'N' || lpad(g::text, 7, '0'), 1, 'used', now(), :'OW', :'C2',
        ((:Y)::timestamp + interval '2 hours') at time zone 'America/Sao_Paulo'

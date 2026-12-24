@@ -50,7 +50,9 @@ select pg_temp.ok('código ou loja inválidos não registram nada',
 create or replace function pg_temp.sell(p_customer uuid, p_stamps int) returns jsonb language plpgsql as $$
 declare v_code text; v_r jsonb;
 begin
-  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000d0000e1', false);
+  perform set_config('request.jwt.claim.sub',
+    -- o caixa vende; quando o caixa é quem compra, vende o dono (ninguém dá selo a si mesmo)
+    case when p_customer = '00000000-0000-0000-0000-00000d0000e1' then '00000000-0000-0000-0000-00000d0000a1' else '00000000-0000-0000-0000-00000d0000e1' end, false);
   v_code := public.create_sale_qr(p_stamps)->>'short_code';
   perform set_config('request.jwt.claim.sub', p_customer::text, false);
   v_r := public.claim_sale_qr(v_code);

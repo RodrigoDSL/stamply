@@ -24,6 +24,7 @@ import { BillingBanner } from "@/components/BillingBanner";
 import { UnitSwitcher } from "@/components/UnitSwitcher";
 import { usePartnerArea } from "@/lib/area";
 import { PinGate } from "@/components/PinGate";
+import { MyStampsLink } from "@/components/AreaLinks";
 import { NoticesBell } from "@/components/StoreNotices";
 
 type Item = { to: string; label: string; icon: typeof BarChart3; end?: boolean; group: string };
@@ -199,6 +200,7 @@ export function RestaurantLayout() {
         {!collapsed && <UnitSwitcher className="block px-4 pb-3" />}
         <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Menu do parceiro"><NavItems collapsed={collapsed} /></nav>
         <div className="border-t border-white/10 p-3">
+          <MyStampsLink collapsed={collapsed} className="w-full" />
           <div className={cn("flex items-center gap-3 rounded-lg p-2", collapsed && "justify-center")}>
             <StoreMark className={collapsed ? undefined : "flex-1"}>
               {!collapsed && (
@@ -240,6 +242,7 @@ export function RestaurantLayout() {
                 <button onClick={() => setOpen(false)} className="grid h-11 w-11 place-items-center rounded-lg text-ink-300 hover:bg-white/10" aria-label="Fechar menu"><X className="h-5 w-5" /></button>
               </div>
               <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Menu do parceiro"><NavItems animated={false} onNavigate={() => setOpen(false)} /></nav>
+              <MyStampsLink className="mx-3" />
               <NavLink to="/parceiros/ajuda" className="mx-3 mb-2 flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-ink-300 hover:bg-white/5 hover:text-white">
                 <LifeBuoy className="h-[18px] w-[18px]" /> Ajuda e suporte
               </NavLink>

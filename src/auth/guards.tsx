@@ -1,16 +1,20 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthProvider";
 import { FullScreenLoader } from "@/components/ui";
 import type { Role } from "@/lib/types";
 import { canOpen, homeForRole } from "@/lib/access";
+import { doorOf, roleAt } from "@/lib/door";
 
-/** Protege uma área por papel. Restaurante nunca entra no app do cliente e vice-versa. */
+/** Protege uma área por papel. Só passa de uma área à outra a conta que tem os dois papéis (equipe e cliente). */
 export function RequireRole({ role }: { role: Role }) {
-  const { user, role: current, loading } = useAuth();
+  const { user, role: current, roles, enter, loading } = useAuth();
   const loc = useLocation();
+  // o endereço manda: abrir um link da outra área da mesma conta troca de área
+  const change = !loading && !!user && !!current && doorOf(current) !== doorOf(role) && !!roleAt(roles ?? [], doorOf(role));
+  useEffect(() => { if (change) enter(doorOf(role)); }, [change, enter, role]);
 
-  if (loading) return <FullScreenLoader />;
+  if (loading || change) return <FullScreenLoader />;
 
   const loginPath = role === "restaurant" ? "/restaurant/login" : "/login";
   if (!user) {

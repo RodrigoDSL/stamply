@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { fetchRole, useAuth } from "@/auth/AuthProvider";
 import { homeFor } from "@/auth/guards";
-import { doorOf, loginOf } from "@/lib/door";
+import { doorOf, loginOf, roleAt } from "@/lib/door";
 import { APP_URL, CATEGORIES } from "@/lib/config";
 import { techError } from "@/lib/errors";
 import { signupProblem } from "@/lib/signup";
@@ -26,7 +26,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
   // indicação: ?ref=CODIGO&loja=slug (só no cadastro de cliente)
   const referral = isRest ? null : readReferral(params.toString());
   const nav = useNavigate();
-  const { user, role, loading, signOut } = useAuth();
+  const { user, role, roles, loading, signOut } = useAuth();
 
   // quem veio da outra porta já traz o e-mail digitado
   const [email, setEmail] = useState<string>((useLocation().state as { email?: string } | null)?.email ?? "");
@@ -50,8 +50,8 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
   const mine = isRest ? "restaurant" : "customer";
   const other = isRest ? "customer" : "restaurant";
   // já existe uma conta aberta: a da área certa segue; a da outra área não passa por esta porta
-  const openOther = !busy && !!user && !!role && doorOf(role) !== mine;
-  if (user && role && !busy && !openOther) return <Navigate to={next ?? homeFor(role)} replace />;
+  const openOther = !busy && !!user && !!role && !roleAt(roles ?? [role], mine);
+  if (user && role && !busy && !openOther) return <Navigate to={next ?? homeFor(roleAt(roles ?? [role], mine))} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -63,7 +63,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
       if (mode === "login") {
         const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
-        const r = await fetchRole(data.user.id);
+        const r = await fetchRole(data.user.id, mine);
         if (!r) {
           await supabase.auth.signOut();
           throw new Error("Invalid login credentials");

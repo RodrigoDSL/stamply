@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => ({ restaurant: { id: "r1", name: "Loja" }, role: "restaurant", signOut: vi.fn() }) }));
 vi.mock("@/components/UnitSwitcher", () => ({ UnitSwitcher: () => null }));
 vi.mock("@/components/BillingBanner", () => ({ BillingBanner: () => null }));
+vi.mock("@/components/AreaLinks", () => ({ MyStampsLink: () => null }));
 vi.mock("@/components/StoreNotices", () => ({ NoticesBell: () => null }));
 vi.mock("@/components/QRScanner", () => ({ QRScanner: () => <div>leitor</div> }));
 
