@@ -25,7 +25,7 @@ export function CustomerIntro() {
       <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="w-full max-w-sm rounded-3xl bg-surface p-6 text-center shadow-ticket">
         <AnimatePresence mode="wait">
           <motion.div key={i} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-            <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-rose-500 text-white">
+            <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-brand-500 text-navy">
               <s.icon className="h-9 w-9" />
             </div>
             <h2 className="mt-5 text-2xl font-bold">{s.title}</h2>

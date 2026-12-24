@@ -121,7 +121,7 @@ export default function StorePage() {
           <Share2 className="h-5 w-5" />
         </button>
         <button onClick={() => fav.toggle(r.id)} aria-pressed={fav.isFav(r.id)} aria-label={fav.isFav(r.id) ? "Remover dos favoritos" : "Salvar nos favoritos"}
-          className="grid h-11 w-11 place-items-center rounded-full text-rose-500 hover:bg-rose-500/10">
+          className="grid h-11 w-11 place-items-center rounded-full text-accent hover:bg-brand-500/10">
           <Heart className="h-6 w-6" fill={fav.isFav(r.id) ? "currentColor" : "none"} />
         </button>
       </div>

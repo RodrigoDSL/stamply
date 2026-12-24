@@ -103,7 +103,7 @@ export default function MyStamps() {
       ) : (
         <div className="mt-5 space-y-7">
           {/* Resumo do mês */}
-          <section aria-labelledby="sum-t" className="rounded-3xl bg-gradient-to-br from-brand-600 to-rose-600 p-5 text-white">
+          <section aria-labelledby="sum-t" className="rounded-3xl bg-navy p-5 text-white">
             <div className="flex items-center justify-between">
               <h2 id="sum-t" className="text-sm font-semibold text-white/70">Seus últimos 30 dias</h2>
               <Link to="/app/historico" className="flex items-center gap-1 text-xs font-semibold text-white/70 hover:text-white"><History className="h-3.5 w-3.5" /> Histórico</Link>
@@ -150,7 +150,7 @@ export default function MyStamps() {
                     <p className="mt-1 line-clamp-2 min-h-[48px] font-display text-lg font-bold leading-tight">{reward.name}</p>
                     <p className="text-xs text-white/80">{plural(reward.stamps_cost, "selo", "selos")}</p>
                     <button type="button" onClick={() => redeem(reward.id)} disabled={busy !== null}
-                      className="mt-3 min-h-[44px] w-full rounded-2xl bg-surface font-semibold text-fg disabled:opacity-60">
+                      className="mt-3 min-h-[44px] w-full rounded-2xl bg-white font-semibold text-navy disabled:opacity-60">
                       {busy === reward.id ? "Gerando código..." : "Usar agora"}
                     </button>
                   </div>
@@ -166,10 +166,10 @@ export default function MyStamps() {
                 <Link key={card.restaurant.id} to={`/app/loja/${card.restaurant.slug}`} className="block rounded-2xl bg-surface p-4 ring-1 ring-line">
                   <div className="flex items-center justify-between gap-3">
                     <p className="min-w-0 truncate font-semibold">{card.restaurant.name}</p>
-                    <p className="shrink-0 text-sm font-bold" style={{ color: card.restaurant.brand_color }}>{faltam(missing)}</p>
+                    <p className="shrink-0 text-sm font-bold text-accent">{faltam(missing)}</p>
                   </div>
                   <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-subtle" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progresso para ${reward.name}`}>
-                    <div className="h-full rounded-full" style={{ width: `${pct}%`, background: card.restaurant.brand_color }} />
+                    <div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
                   </div>
                   <p className="mt-1.5 text-xs text-muted">para {reward.name}</p>
                 </Link>
@@ -179,7 +179,7 @@ export default function MyStamps() {
 
           {/* Níveis */}
           {myTiers.length > 0 && (
-            <Section icon={<Gem className="h-4 w-4 text-violet-500" />} title="Seus níveis">
+            <Section icon={<Gem className="h-4 w-4 text-brand-500" />} title="Seus níveis">
               <div className="divide-y divide-line rounded-2xl bg-surface ring-1 ring-line">
                 {myTiers.map((t) => {
                   const c = cards.find((x) => x.restaurant.id === t.restaurant_id)!;
@@ -221,7 +221,7 @@ export default function MyStamps() {
 
 function Stat({ value, label }: { value: number | undefined; label: string }) {
   return (
-    <div className="rounded-2xl bg-surface/10 px-2 py-3">
+    <div className="rounded-2xl bg-white/10 px-2 py-3">
       <p className="font-display text-2xl font-extrabold">{value ?? "–"}</p>
       <p className="text-[11px] leading-tight text-white/70">{label}</p>
     </div>
@@ -257,7 +257,7 @@ function StampCard({ s, i, tier }: { s: StoreCard; i: number; tier: MyTier | und
                 <p className="text-sm text-muted">Última visita {ago(s.balance!.last_visit_at)}</p>
               </div>
               <div className="text-right">
-                <p className="font-display text-2xl font-extrabold" style={{ color: s.restaurant.brand_color }}>{bal}</p>
+                <p className="font-display text-2xl font-extrabold text-fg">{bal}</p>
                 <p className="-mt-1 text-xs text-muted">{bal > need ? "selos" : `de ${need}`}</p>
               </div>
             </div>
