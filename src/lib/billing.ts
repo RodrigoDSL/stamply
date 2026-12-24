@@ -57,6 +57,7 @@ export const PLAN_FEATURES: Record<"essencial" | "pro", string[]> = {
     "Tudo do Essencial",
     "Campanhas por push e e-mail",
     "Recomendações de campanha",
+    "API e webhooks para PDV e ERP",
     "Funcionários sem limite"
   ]
 };

@@ -25,6 +25,8 @@
     --brand-500: 99 102 241; --brand-600: 79 70 229; --brand-700: 67 56 202; --brand-800: 55 48 163; --brand-900: 49 46 129;
     --c-accent: 79 70 229; --c-bg: 246 247 251;
   }
+  /* Portal do Parceiro: títulos em Inter, com cara de ferramenta de trabalho */
+  .area-partner h1, .area-partner h2, .area-partner h3 { font-family: Inter, system-ui, sans-serif; letter-spacing: -.02em; }
   html { -webkit-tap-highlight-color: transparent; }
   body { @apply bg-canvas text-fg font-sans antialiased; }
   h1, h2, h3 { @apply font-display tracking-tight text-fg; }
@@ -80,6 +82,13 @@
   .area-partner main h1 { font-size: 1.625rem; font-weight: 700; letter-spacing: -.01em; }
   .area-partner main table thead th { @apply bg-subtle text-[11px] font-bold uppercase tracking-wider text-muted; }
   .area-partner main table tbody tr { @apply transition-colors hover:bg-brand-50/40; }
+  /* Formulário do login do parceiro sobre o fundo escuro */
+  .partner-form .input { border-color: rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #fff; }
+  .partner-form .input:focus { background: rgba(255,255,255,.07); }
+  .partner-form .input::placeholder { color: #6A7792; }
+  .partner-form .text-ink-600, .partner-form .text-ink-500 { color: #97A2B8; }
+  .partner-form .text-brand-600 { color: #A5B4FC; }
+  .partner-form select.input option { color: #1F2A44; }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold; }
   .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 12px); }
   .safe-t { padding-top: max(env(safe-area-inset-top), 0px); }
