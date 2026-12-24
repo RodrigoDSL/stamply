@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Copy, ImagePlus, KeyRound, LogOut, MapPin, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Eye, Copy, ImagePlus, KeyRound, LogOut, MapPin, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +14,8 @@ import { resizeImage } from "@/lib/image";
 import { formatCep, geocodeAddress, lookupCep, onlyDigits } from "@/lib/geo";
 import { DAY_LONG, scheduleLabel, WEEK_DISPLAY, type OpeningSchedule, type Weekday } from "@/lib/openStatus";
 import { Photo } from "@/components/Photo";
+import { InstallApp } from "@/components/InstallApp";
+import { isStandalone } from "@/lib/push";
 import { StoreProfileCard } from "@/components/StoreProfileCard";
 import { Button, Field, Page, PageHeader, Sheet, StoreAvatar, Switch } from "@/components/ui";
 import { StaffSection } from "@/components/StaffSection";
@@ -215,7 +217,8 @@ export default function Settings() {
 
   return (
     <Page>
-      <PageHeader title="Configurações" subtitle="Dados da loja, aparência no app e conta." />
+      <PageHeader title="Configurações" subtitle="Dados da loja, aparência no app e conta."
+        actions={<Button variant="soft" icon={<Eye className="h-5 w-5" />} onClick={() => nav("/restaurant/ver-loja")}>Ver como cliente</Button>} />
       {restaurant && <StoreProfileCard store={restaurant} />}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <form onSubmit={save} className="card space-y-4 p-5 sm:p-6">
@@ -364,6 +367,14 @@ export default function Settings() {
               </p>
             </div>
           </section>
+
+          {!isStandalone() && (
+            <section className="card space-y-3 p-5 sm:p-6">
+              <h2 className="text-lg font-bold">App da loja</h2>
+              <p className="text-sm text-ink-500">Instale no celular ou no tablet do balcão. Ele abre direto no painel, com atalhos para dar selos e validar prêmios.</p>
+              <InstallApp otherwise={<p className="text-sm text-ink-500">Para instalar, abra o menu do navegador e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p>} />
+            </section>
+          )}
 
           {isOwner && <UnitsSection />}
           {isOwner && <StaffSection />}
