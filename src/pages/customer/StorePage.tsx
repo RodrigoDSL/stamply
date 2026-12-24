@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { StoreMenu } from "@/components/DiscoverCards";
+import { SectionTabs } from "@/components/SectionTabs";
 import { StoreChallenges } from "@/components/StoreChallenges";
 import { StoreCampaignCards } from "@/components/StoreCampaignCards";
 import { BlockHeader } from "@/components/StoreBlock";
@@ -22,7 +24,7 @@ import { StoreCardSheet } from "@/components/StoreCardSheet";
 import { syncWalletIfChanged } from "@/lib/wallet";
 import { errorText, techError } from "@/lib/errors";
 import { useLoad } from "@/lib/useLoad";
-import { brl, faltam, plural } from "@/lib/format";
+import { faltam, plural } from "@/lib/format";
 import { Button, EmptyState, Page, Sheet, Skeleton } from "@/components/ui";
 import { Photo } from "@/components/Photo";
 import { Progress, StampGrid } from "@/components/StampGrid";
@@ -63,8 +65,15 @@ export default function StorePage() {
   // detalhes da recompensa ficam na URL (?recompensa=id): o voltar do celular fecha o painel
   const [params, setParams] = useSearchParams();
   const detailId = params.get("recompensa");
-  const openDetails = (id: string) => setParams((p) => { p.set("recompensa", id); return p; });
-  const closeDetails = () => (window.history.state?.idx > 0 ? nav(-1) : setParams((p) => { p.delete("recompensa"); return p; }, { replace: true }));
+  // quem abriu o painel aqui dentro volta com o histórico; quem chegou com ele aberto (vitrine, link) fica na loja
+  const openedHere = useRef(false);
+  const openPanel = (key: "recompensa" | "item", id: string) => { openedHere.current = true; setParams((p) => { p.set(key, id); return p; }); };
+  const closePanel = (key: "recompensa" | "item") => {
+    if (openedHere.current) { openedHere.current = false; return nav(-1); }
+    setParams((p) => { p.delete(key); return p; }, { replace: true });
+  };
+  const openDetails = (id: string) => openPanel("recompensa", id);
+  const closeDetails = () => closePanel("recompensa");
   const [busy, setBusy] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
 
@@ -125,7 +134,7 @@ export default function StorePage() {
 
   return (
     <Page>
-      <div className="sticky top-0 z-20 flex h-14 items-center bg-canvas/90 px-2 backdrop-blur safe-t">
+      <div className="sticky top-0 z-20 flex h-14 lg:top-[68px] items-center bg-canvas/90 px-2 backdrop-blur safe-t">
         <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 font-medium text-muted"><ArrowLeft className="h-5 w-5" /> Voltar</button>
         <button onClick={() => share(r.name, r.slug)} aria-label="Compartilhar loja"
           className="ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-subtle">
@@ -140,7 +149,7 @@ export default function StorePage() {
       <div className="space-y-6 px-5 pb-6">
         {/* Capa da loja com logo sobreposta */}
         <div className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line">
-          <div className="relative h-44">
+          <div className="relative h-44 md:h-64">
             <Photo src={r.cover_url} alt={r.name} color={color}
               fallback={<span className="font-display text-5xl font-bold">{r.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</span>} />
           </div>
@@ -165,10 +174,16 @@ export default function StorePage() {
           </div>
         </div>
 
+        <SectionTabs tabs={[
+          { id: "loja-cartao", label: "Cartão e prêmios" },
+          ...((menu.data ?? []).length ? [{ id: "loja-cardapio", label: "Cardápio" }] : []),
+          ...(r.address || r.opening_hours || schedule || r.phone || r.instagram ? [{ id: "loja-sobre", label: "Sobre a loja" }] : [])
+        ]} />
+
         {r.description && <p className="text-muted">{r.description}</p>}
 
         {/* blocos: o que está mais perto de virar prêmio aparece primeiro (sectionOrder) */}
-        <div className="flex flex-col gap-8">
+        <div id="loja-cartao" className="flex scroll-mt-32 flex-col gap-8">
         <section aria-labelledby="card-t" style={{ order: order.indexOf("card") }}>
           <BlockHeader id="card-t" icon={<Sparkles className="h-5 w-5 text-brand-500" />} title="Seu cartão"
             text={`Junte selos a cada compra e troque por recompensas${program?.name ? ` · ${program.name}` : ""}.`} />
@@ -189,7 +204,7 @@ export default function StorePage() {
                 </div>
               }
             >
-              <div className="relative"><StampGrid total={need} filled={bal} dark /></div>
+              <div className="relative mx-auto max-w-md"><StampGrid total={need} filled={bal} dark /></div>
               {program.description && <p className="mt-4 text-sm text-white/70">{program.description}</p>}
             </TicketCard>
           ) : (
@@ -250,28 +265,15 @@ export default function StorePage() {
 
 
         {(menu.data ?? []).length > 0 && (
-          <section>
+          <section id="loja-cardapio" className="scroll-mt-32">
             <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><UtensilsCrossed className="h-5 w-5 text-brand-500" /> Cardápio</h2>
-            <ul className="grid grid-cols-2 gap-3">
-              {menu.data!.map((m, i) => (
-                <motion.li key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.04 }}
-                  className="overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
-                  <div className="aspect-[4/3]">
-                    <Photo src={m.image_url} alt={m.name} color={color} className="h-full w-full object-cover" fallback={<UtensilsCrossed className="h-7 w-7" />} />
-                  </div>
-                  <div className="p-3">
-                    <p className="line-clamp-2 text-sm font-semibold leading-snug">{m.name}</p>
-                    {m.description && <p className="mt-0.5 line-clamp-2 text-xs text-muted">{m.description}</p>}
-                    <p className="mt-1.5 font-display font-bold">{brl(m.price)}</p>
-                  </div>
-                </motion.li>
-              ))}
-            </ul>
+            <StoreMenu items={menu.data!} color={color} openId={params.get("item")} onOpen={(id) => openPanel("item", id)} onClose={() => closePanel("item")} />
           </section>
         )}
 
         {(r.address || r.opening_hours || schedule || r.phone || r.instagram) && (
-          <section className="card space-y-3 p-5 text-sm">
+          <section id="loja-sobre" className="card scroll-mt-32 space-y-3 p-5 text-sm">
+            <h2 className="text-lg font-bold">Sobre a loja</h2>
             {r.address && <p className="flex gap-3"><MapPin className="h-5 w-5 shrink-0 text-brand-500" /> {r.address}</p>}
             {directionsUrl(r) && (
               <a href={directionsUrl(r)!} target="_blank" rel="noopener noreferrer"
@@ -294,7 +296,7 @@ export default function StorePage() {
             ) : (
               r.opening_hours && <p className="flex gap-3"><Clock className="h-5 w-5 shrink-0 text-brand-500" /> {r.opening_hours}</p>
             )}
-            {r.phone && <p className="flex gap-3"><Phone className="h-5 w-5 shrink-0 text-brand-500" /> {r.phone}</p>}
+            {r.phone && <a className="flex gap-3 font-semibold text-accent" href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}><Phone className="h-5 w-5 shrink-0" /> {r.phone}</a>}
             {r.instagram && (
               <a className="flex gap-3 font-semibold text-accent" href={`https://instagram.com/${r.instagram.replace(/^@/, "")}`} target="_blank" rel="noreferrer">
                 <Instagram className="h-5 w-5 shrink-0" /> @{r.instagram.replace(/^@/, "")}

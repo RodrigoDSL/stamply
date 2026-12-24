@@ -18,7 +18,7 @@ describe("Indique um amigo", () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { share });
     render(<ReferFriend slug="pao-amigo" storeName="Pão Amigo" referrerStamps={2} friendStamps={1} />);
-    expect(screen.getByText(/você ganha 2 e ele ganha 1/)).toBeTruthy();
+    expect(screen.getByText(/você ganha 2 selos e a pessoa ganha 1 selo/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Indicar um amigo" }));
     await waitFor(() => expect(share).toHaveBeenCalled());
     expect(share.mock.calls[0][0].url).toBe("https://stamply.app/cadastro?ref=AB23CD45&loja=pao-amigo");

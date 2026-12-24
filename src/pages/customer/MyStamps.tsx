@@ -15,6 +15,7 @@ import { ago, faltam, plural } from "@/lib/format";
 import { errorText, techError } from "@/lib/errors";
 import { almostThere, CARD_SORTS, dormant, greeting, monthSummary, readyRewards, sortCards, type CardSort } from "@/lib/dashboard";
 import { EmptyState, Page, Skeleton, StoreAvatar } from "@/components/ui";
+import { Photo } from "@/components/Photo";
 import { Progress, StampGrid } from "@/components/StampGrid";
 import { CountTo, Seal, SealBackdrop } from "@/components/Seal";
 import type { CustomerOutlet } from "@/layouts/CustomerLayout";
@@ -84,7 +85,7 @@ export default function MyStamps() {
           <h1 className="text-[28px] font-bold leading-tight">Meus selos</h1>
         </div>
         <Link to="/app/avisos" aria-label={outlet?.unread ? `Avisos, ${outlet.unread} novos` : "Avisos"}
-          className="relative grid h-11 w-11 place-items-center rounded-2xl bg-surface ring-1 ring-line">
+          className="relative grid lg:hidden h-11 w-11 place-items-center rounded-2xl bg-surface ring-1 ring-line">
           <Bell className="h-5 w-5" />
           {!!outlet?.unread && <span className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-navy">{outlet.unread}</span>}
         </Link>
@@ -148,7 +149,7 @@ export default function MyStamps() {
               <div className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
                 {ready.map(({ card, reward }, k) => (
                   <motion.div key={reward.id} initial={{ opacity: 0, x: 32 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 260, damping: 26, delay: Math.min(k, 5) * 0.07 }}
-                    className={`relative shrink-0 snap-start overflow-hidden rounded-3xl p-4 text-white ${ready.length === 1 ? "w-full" : "w-[250px]"}`} style={{ background: card.restaurant.brand_color }}>
+                    className={`relative shrink-0 snap-start overflow-hidden rounded-3xl p-4 text-white ${ready.length === 1 ? "w-full md:w-[380px]" : "w-[250px]"}`} style={{ background: card.restaurant.brand_color }}>
                     <motion.span className="absolute right-4 top-4" initial={{ scale: 1.8, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18, delay: 0.25 + k * 0.08 }}>
                       <Seal size={56} color="#FF7A00"><Gift className="h-6 w-6 text-navy" /></Seal>
                     </motion.span>
@@ -214,7 +215,7 @@ export default function MyStamps() {
             {list.length === 0 ? (
               <p className="rounded-2xl bg-surface p-4 text-sm text-muted ring-1 ring-line">Nenhum cartão com prêmio liberado ainda.</p>
             ) : (
-              list.map((s, i) => <StampCard key={s.restaurant.id} s={s} i={i} tier={tiers.data?.find((x) => x.restaurant_id === s.restaurant.id && x.enabled)} />)
+              <div className="grid gap-4 md:grid-cols-2">{list.map((s, i) => <StampCard key={s.restaurant.id} s={s} i={i} tier={tiers.data?.find((x) => x.restaurant_id === s.restaurant.id && x.enabled)} />)}</div>
             )}
           </Section>
         </div>
@@ -252,9 +253,11 @@ function StampCard({ s, i, tier }: { s: StoreCard; i: number; tier: MyTier | und
     <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} whileTap={{ scale: 0.985 }} transition={{ type: "spring", stiffness: 260, damping: 26, delay: Math.min(i, 6) * 0.06 }}>
       <Link to={`/app/loja/${s.restaurant.slug}`} className="block">
         <div className="ticket-wrap">
-          <div className="ticket bg-surface" style={{ ["--notch-y" as string]: "88px" }}>
-            <div className="flex h-[88px] items-center gap-3 px-5">
-              <StoreAvatar name={s.restaurant.name} color={s.restaurant.brand_color} size={52} />
+          <div className="ticket bg-surface" >
+            <div className="flex min-h-[88px] items-center gap-3 px-5 py-4">
+              {s.restaurant.logo_url ? (
+                <span className="h-[52px] w-[52px] shrink-0 overflow-hidden rounded-2xl ring-1 ring-line"><Photo src={s.restaurant.logo_url} alt="" color={s.restaurant.brand_color} /></span>
+              ) : <StoreAvatar name={s.restaurant.name} color={s.restaurant.brand_color} size={52} />}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-lg font-bold">{s.restaurant.name}</p>
                 {tier ? <TierBadge tier={tier.tier} className="mt-1" /> : null}

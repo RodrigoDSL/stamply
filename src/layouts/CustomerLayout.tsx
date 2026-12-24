@@ -1,12 +1,13 @@
 import { Suspense, useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion, MotionConfig } from "framer-motion";
-import { Badge, Compass, History, ScanLine, UserRound } from "lucide-react";
+import { Badge, Bell, Compass, History, ScanLine, UserRound } from "lucide-react";
 import { cn } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/auth/AuthProvider";
 import { Spinner } from "@/components/ui";
 import { Seal } from "@/components/Seal";
+import { Logo } from "@/components/Logo";
 import { toast } from "sonner";
 import { applyTheme } from "@/lib/theme";
 import { ensurePushKey } from "@/lib/push";
@@ -26,6 +27,9 @@ export function CustomerLayout() {
   const { user } = useAuth();
   const [unread, setUnread] = useState(0);
   const fullBleed = pathname.startsWith("/app/escanear");
+  // vitrine e cartões aproveitam a tela larga; formulários e leitura ficam em coluna
+  const wide = pathname === "/app" || pathname === "/app/" || pathname.startsWith("/app/selos");
+  const store = pathname.startsWith("/app/loja");
 
   // tema só na área do cliente; "Seguir o celular" acompanha a troca do aparelho
   useEffect(() => {
@@ -64,13 +68,28 @@ export function CustomerLayout() {
     <MotionConfig reducedMotion="user">
     <div className="app-cliente min-h-[100svh] bg-canvas text-fg">
       <CustomerIntro />
-      <main className={cn("mx-auto w-full max-w-xl", fullBleed ? "" : "pb-28")}>
+      <header className="sticky top-0 z-40 hidden border-b border-line bg-surface/95 backdrop-blur lg:block">
+        <nav className="mx-auto flex h-[68px] max-w-6xl items-center gap-1 px-5" aria-label="Menu do topo">
+          <Link to="/app" aria-label="Stamply, início" className="mr-6"><Logo /></Link>
+          {items.filter((it) => !it.center).map((it) => (
+            <NavLink key={it.to} to={it.to} end={it.end} className={({ isActive }) => cn("relative flex h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors", isActive ? "text-accent" : "text-muted hover:text-fg")}>
+              {({ isActive }) => (<>{isActive && <motion.span layoutId="cnav-top" transition={{ type: "spring", stiffness: 480, damping: 34 }} className="absolute inset-0 rounded-full bg-brand-500/15" />}<span className="relative">{it.label}</span></>)}
+            </NavLink>
+          ))}
+          <Link to="/app/avisos" aria-label={`Avisos${unread ? `, ${unread} novos` : ""}`} className="relative ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-subtle">
+            <Bell className="h-5 w-5" />
+            {unread > 0 && <span className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-navy">{unread > 9 ? "9+" : unread}</span>}
+          </Link>
+          <Link to="/app/escanear" className="ml-2 flex h-11 items-center gap-2 rounded-full bg-brand-500 px-5 text-sm font-bold text-navy hover:bg-brand-400"><ScanLine className="h-5 w-5" /> Escanear</Link>
+        </nav>
+      </header>
+      <main className={cn("mx-auto w-full max-w-xl", wide && "md:max-w-3xl lg:max-w-6xl", store && "md:max-w-3xl", fullBleed ? "" : "pb-28 lg:pb-12")}>
         <Suspense fallback={<div className="grid h-[60svh] place-items-center"><Spinner /></div>}>
           <Outlet context={{ unread, setUnread }} />
         </Suspense>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(31,42,68,.25)] backdrop-blur safe-b" aria-label="Menu principal">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 shadow-[0_-8px_24px_-16px_rgba(31,42,68,.25)] backdrop-blur safe-b lg:hidden" aria-label="Menu principal">
         <ul className="mx-auto grid max-w-xl grid-cols-5 items-end px-2 pt-2">
           {items.map((it) => (
             <li key={it.to} className="flex justify-center">

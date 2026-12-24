@@ -1,4 +1,6 @@
-import { supabase } from "./supabase";
+import { rpc, supabase } from "./supabase";
+import type { StoreChallenge } from "./challenges";
+import { campaignProblem, type StampCampaign } from "./stampCampaigns";
 import { programForRestaurant } from "./brand.ts";
 import type { Balance, MenuItem, Movement, Program, Redemption, Restaurant, Reward } from "./types";
 
@@ -83,4 +85,25 @@ export async function loadHistory(userId: string) {
   ]);
   if (m.error) throw m.error;
   return { moves: (m.data ?? []) as unknown as Movement[], open: (r.data ?? []) as Redemption[] };
+}
+
+/**
+ * Vitrine da tela Descobrir: cardápios, promoções que valem hoje e desafios das lojas onde o cliente já tem cartão.
+ * É complemento: se algo falhar, a lista de lojas continua funcionando.
+ */
+export async function loadShowcase(stores: StoreCard[]) {
+  const mine = stores.filter((s) => s.balance).slice(0, 5).map((s) => s.restaurant.id);
+  const tz = new Map(stores.map((s) => [s.restaurant.id, s.restaurant.timezone || "America/Sao_Paulo"]));
+  const [menu, camps, chal] = await Promise.all([
+    supabase.from("menu_items").select("*").eq("active", true).order("created_at", { ascending: false }).limit(500),
+    supabase.from("stamp_campaigns").select("*").eq("is_active", true).order("created_at", { ascending: false }).limit(50),
+    Promise.all(mine.map((id) => rpc<StoreChallenge[]>("store_challenges", { p_restaurant_id: id })
+      .then((xs) => (xs ?? []).map((c) => ({ ...c, restaurant_id: id }))).catch(() => [])))
+  ]);
+  return {
+    menu: ((menu.data ?? []) as MenuItem[]).filter((m) => tz.has(m.restaurant_id)).map((m) => ({ ...m, price: Number(m.price) })),
+    // Infinity: valor mínimo de compra não impede de divulgar a promoção
+    campaigns: ((camps.data ?? []) as StampCampaign[]).filter((c) => tz.has(c.restaurant_id) && !campaignProblem(c, Infinity, new Date(), tz.get(c.restaurant_id))),
+    challenges: chal.flat()
+  };
 }
