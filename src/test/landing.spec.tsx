@@ -15,6 +15,7 @@ vi.mock("@/lib/supabase", () => ({
 }));
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => ({ user: null, role: null, loading: false }) }));
 import Landing from "@/pages/Landing";
+import PartnerLanding from "@/pages/PartnerLanding";
 
 const store = (n: number, category: string) => ({ id: `${n}`, name: `Loja ${n}`, slug: `l${n}`, category, city: "Fortaleza", brand_color: "#123456", cover_url: null });
 const show = () => render(<MemoryRouter><Landing /></MemoryRouter>);
@@ -51,10 +52,21 @@ it("poucas lojas: convite no lugar da vitrine; com 3, mostra e filtra", async ()
   await waitFor(() => expect(screen.queryByText("Loja 1")).toBeNull());
 });
 
-it("dúvidas separadas para cliente e loja", async () => {
-  show();
-  expect(screen.queryByText("Como funciona o teste grátis?")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Tenho uma loja" }));
-  expect(screen.getByText("Como funciona o teste grátis?")).toBeTruthy();
+it("o site do cliente não mostra nada da loja, só o link do rodapé", async () => {
+  const { container } = show();
   await screen.findByText("As primeiras lojas estão entrando agora");
+  expect(container.textContent).not.toMatch(/teste grátis|14 dias|planos|painel|Modo Caixa|NPS|webhook|restaurante\b/i);
+  expect(container.querySelectorAll('a[href^="/restaurant"]')).toHaveLength(0);
+  const toPartner = container.querySelectorAll('a[href^="/parceiros"]');
+  expect(toPartner).toHaveLength(1);
+  expect(toPartner[0].closest("footer")).toBeTruthy();
+});
+
+it("o site do parceiro tem planos, dúvidas da loja e leva ao cadastro da loja", async () => {
+  const { container } = render(<MemoryRouter><PartnerLanding /></MemoryRouter>);
+  expect(await screen.findByText(/149,00/)).toBeTruthy();
+  expect(screen.getByText("Como funciona o teste grátis?")).toBeTruthy();
+  expect(screen.queryByText("Preciso baixar um aplicativo?")).toBeNull();
+  expect(screen.getByRole("link", { name: "Testar 14 dias grátis" }).getAttribute("href")).toBe("/restaurant/cadastro");
+  expect(container.querySelectorAll('a[href="/cadastro"], a[href="/login"]')).toHaveLength(0);
 });

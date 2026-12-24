@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ChevronDown, Mail, MessageCircle, Search } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { SUPPORT_EMAIL, supportWhatsApp } from "@/lib/config";
 import { cn } from "@/lib/format";
+import { SITES, type Audience } from "@/lib/site";
 
 type Faq = { q: string; a: string };
 
-export const FAQ: Record<"cliente" | "loja", Faq[]> = {
-  cliente: [
+export const FAQ: Record<Audience, Faq[]> = {
+  customer: [
     { q: "Como ganho selos?", a: "Depois de pagar, peça o QR da venda no caixa e leia pelo botão Escanear do app. Os selos aparecem na hora em Meus selos." },
     { q: "O QR deu \"expirado\" ou \"já usado\". E agora?", a: "Cada QR de venda vale alguns minutos e só uma vez. Peça para o caixa gerar outro: os selos não se perdem." },
     { q: "Como troco por um prêmio?", a: "Na página da loja, toque no prêmio liberado e gere o QR do resgate. Mostre no caixa em até 15 minutos." },
@@ -18,7 +19,7 @@ export const FAQ: Record<"cliente" | "loja", Faq[]> = {
     { q: "Alguém copiou o QR do meu cartão. E agora?", a: "Na página da loja, toque em \"Mostrar meu cartão\" e em \"Trocar código\". O antigo para de valer na hora e seus selos continuam os mesmos." },
     { q: "Como apago minha conta ou baixo meus dados?", a: "No Perfil, em \"Privacidade e meus dados\". A exclusão é definitiva." }
   ],
-  loja: [
+  partner: [
     { q: "Como dou selos para um cliente?", a: "Em QR de venda (ou no Modo Caixa), escolha quantos selos e mostre o QR para o cliente ler. A tela avisa quando ele leu." },
     { q: "Como confirmo um prêmio?", a: "Em Validar resgate, leia o QR do cliente com a câmera ou digite o código. O desconto dos selos acontece uma única vez." },
     { q: "Qual tela uso no tablet do balcão?", a: "O Modo Caixa: botões grandes para dar selos e validar, relógio e selos do dia. No teclado, S abre Dar selos e V abre Validar." },
@@ -29,36 +30,30 @@ export const FAQ: Record<"cliente" | "loja", Faq[]> = {
   ]
 };
 
-export default function Help() {
+/** Central de ajuda de um público só: o cliente não vê as dúvidas da loja, e vice-versa. */
+export default function Help({ audience }: { audience: Audience }) {
+  const { home } = SITES[audience];
   const nav = useNavigate();
-  const [params] = useSearchParams();
-  const [tab, setTab] = useState<"cliente" | "loja">(params.get("para") === "loja" ? "loja" : "cliente");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return FAQ[tab].filter((f) => !t || `${f.q} ${f.a}`.toLowerCase().includes(t));
-  }, [tab, q]);
-  const wa = supportWhatsApp(tab === "loja" ? "Olá! Preciso de ajuda com o painel da minha loja no Stamply." : "Olá! Preciso de ajuda com o app Stamply.");
+    return FAQ[audience].filter((f) => !t || `${f.q} ${f.a}`.toLowerCase().includes(t));
+  }, [audience, q]);
+  const wa = supportWhatsApp(audience === "partner" ? "Olá! Preciso de ajuda com o painel da minha loja no Stamply." : "Olá! Preciso de ajuda com o app Stamply.");
 
   return (
     <div className="min-h-[100svh] bg-canvas">
       <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur safe-t">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 px-4">
-          <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="grid h-10 w-10 place-items-center rounded-xl hover:bg-subtle" aria-label="Voltar">
+          <button onClick={() => (history.length > 1 ? nav(-1) : nav(home))} className="grid h-10 w-10 place-items-center rounded-xl hover:bg-subtle" aria-label="Voltar">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <Link to="/"><Logo className="text-lg" /></Link>
+          <Link to={home}><Logo className="text-lg" /></Link>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-5 py-8">
-        <h1 className="text-3xl font-bold">Central de ajuda</h1>
-        <div className="mt-5 inline-flex rounded-2xl bg-subtle p-1" role="tablist">
-          {([["cliente", "Sou cliente"], ["loja", "Tenho uma loja"]] as const).map(([v, l]) => (
-            <button key={v} role="tab" aria-selected={tab === v} onClick={() => { setTab(v); setOpen(null); }}
-              className={cn("min-h-[40px] rounded-xl px-4 text-sm font-semibold", tab === v ? "bg-surface shadow-sm" : "text-muted")}>{l}</button>
-          ))}
-        </div>
+        <h1 className="text-3xl font-bold">{audience === "partner" ? "Ajuda para parceiros" : "Central de ajuda"}</h1>
         <label className="relative mt-4 block">
           <span className="sr-only">Buscar na ajuda</span>
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
