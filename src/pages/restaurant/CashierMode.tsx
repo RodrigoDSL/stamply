@@ -66,6 +66,7 @@ export default function CashierMode() {
         <div>
           <p className="text-sm font-semibold text-muted">{restaurant?.name}</p>
           <h1>Modo Caixa</h1>
+          <p className="mt-1 max-w-md text-sm text-muted">Deixe esta tela aberta no balcão. Quem está no caixa dá selos e entrega prêmios sem passar pelo resto do painel.</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">

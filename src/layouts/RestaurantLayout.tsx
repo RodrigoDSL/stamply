@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart3, ChevronsLeft, ChevronsRight, Gift, LogOut, Megaphone, Menu, ReceiptText, ScanLine, Settings, Users, UtensilsCrossed, X, Zap,
@@ -14,9 +14,10 @@ import {
   PlugZap
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
-import { cn } from "@/lib/format";
+import { cn, initials } from "@/lib/format";
 import { canOpen } from "@/lib/access";
-import { Spinner, StoreAvatar } from "@/components/ui";
+import { Spinner } from "@/components/ui";
+import { Photo } from "@/components/Photo";
 import { BillingBanner } from "@/components/BillingBanner";
 import { UnitSwitcher } from "@/components/UnitSwitcher";
 import { usePartnerArea } from "@/lib/area";
@@ -55,6 +56,51 @@ function PartnerBrand({ compact }: { compact?: boolean }) {
         </span>
       )}
     </span>
+  );
+}
+
+/** Logo da loja (ou as iniciais); leva ao perfil quem pode editá-lo. */
+function StoreMark({ children, className }: { children?: ReactNode; className?: string }) {
+  const { restaurant, role } = useAuth();
+  const name = restaurant?.name ?? "Stamply";
+  const body = (
+    <>
+      <span className="h-9 w-9 shrink-0 overflow-hidden rounded-lg" aria-hidden>
+        <Photo src={restaurant?.logo_url} alt="" color={restaurant?.brand_color} fallback={<span className="font-display text-xs font-bold">{initials(name)}</span>} />
+      </span>
+      {children}
+    </>
+  );
+  const box = cn("flex min-w-0 items-center gap-3 rounded-lg", className);
+  return canOpen(role, "/restaurant/configuracoes")
+    ? <Link to="/restaurant/configuracoes" title="Perfil da loja" aria-label={`Perfil da loja ${name}`} className={cn(box, "hover:bg-white/5")}>{body}</Link>
+    : <div className={box}>{body}</div>;
+}
+
+const TABS = [
+  { to: "/restaurant", label: "Resumo", icon: BarChart3, end: true },
+  { to: "/restaurant/clientes", label: "Clientes", icon: Users },
+  { to: "/restaurant/qr-venda", label: "Dar selos", icon: Zap, main: true },
+  { to: "/restaurant/validar", label: "Resgatar", icon: ScanLine }
+];
+
+/** Barra de baixo do celular: o que a loja usa o dia todo, a um toque. */
+function BottomTabs({ onMore }: { onMore: () => void }) {
+  const { role } = useAuth();
+  const base = "flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold";
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface/95 px-1 pt-1 backdrop-blur safe-b print:hidden lg:hidden" aria-label="Atalhos do painel">
+      {TABS.filter((t) => canOpen(role, t.to)).map((t) => (
+        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cn(base, isActive ? "text-accent" : "text-muted")}>
+          <span className={cn("grid place-items-center", t.main ? "h-9 w-12 rounded-xl bg-brand-500 text-navy" : "h-7 w-7")}><t.icon className="h-5 w-5" /></span>
+          {t.label}
+        </NavLink>
+      ))}
+      <button type="button" onClick={onMore} className={cn(base, "text-muted")}>
+        <span className="grid h-7 w-7 place-items-center"><Menu className="h-5 w-5" /></span>
+        Mais
+      </button>
+    </nav>
   );
 }
 
@@ -148,13 +194,14 @@ export function RestaurantLayout() {
         <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Menu do parceiro"><NavItems collapsed={collapsed} /></nav>
         <div className="border-t border-white/10 p-3">
           <div className={cn("flex items-center gap-3 rounded-lg p-2", collapsed && "justify-center")}>
-            <StoreAvatar name={restaurant?.name ?? "S"} color={restaurant?.brand_color} size={36} className="rounded-lg" />
-            {!collapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-white">{restaurant?.name}</p>
-                <p className="truncate text-xs text-ink-400">{restaurant?.category}</p>
-              </div>
-            )}
+            <StoreMark className={collapsed ? undefined : "flex-1"}>
+              {!collapsed && (
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-white">{restaurant?.name}</span>
+                  <span className="block truncate text-xs text-ink-400">{restaurant?.category}</span>
+                </span>
+              )}
+            </StoreMark>
             {!collapsed && (
               <button onClick={out} className="grid h-9 w-9 place-items-center rounded-lg text-ink-400 hover:bg-white/5 hover:text-white" aria-label="Sair">
                 <LogOut className="h-[18px] w-[18px]" />
@@ -170,10 +217,9 @@ export function RestaurantLayout() {
           <Menu className="h-6 w-6" />
         </button>
         <span className="font-display font-bold">{current?.label ?? "Stamply"}</span>
-        <NavLink to="/restaurant/qr-venda" className="grid h-10 w-10 place-items-center rounded-lg bg-brand-500 text-navy" aria-label="Gerar QR de venda">
-          <Zap className="h-5 w-5" />
-        </NavLink>
+        <StoreMark className="p-1" />
       </header>
+      <BottomTabs onMore={() => setOpen(true)} />
 
       <AnimatePresence>
         {open && (
@@ -192,8 +238,7 @@ export function RestaurantLayout() {
                 <LifeBuoy className="h-[18px] w-[18px]" /> Ajuda e suporte
               </NavLink>
               <div className="flex items-center gap-3 border-t border-white/10 p-4 safe-b">
-                <StoreAvatar name={restaurant?.name ?? "S"} color={restaurant?.brand_color} size={36} className="rounded-lg" />
-                <p className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{restaurant?.name}</p>
+                <StoreMark className="flex-1"><span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{restaurant?.name}</span></StoreMark>
                 <button onClick={out} className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm font-semibold text-ink-300 hover:bg-white/10"><LogOut className="h-4 w-4" /> Sair</button>
               </div>
             </motion.aside>
@@ -223,7 +268,7 @@ export function RestaurantLayout() {
             </NavLink>
           </div>
         </header>
-        <main className="px-4 py-6 sm:px-8 lg:py-8">
+        <main className="px-4 pb-28 pt-6 sm:px-8 lg:py-8">
           <div className="mx-auto max-w-6xl">
             <UnitSwitcher className="mb-4 block lg:hidden" />
             {role !== "staff" && pathname !== "/restaurant/plano" && <BillingBanner />}
