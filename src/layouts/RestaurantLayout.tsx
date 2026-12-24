@@ -12,7 +12,8 @@ import {
   ShieldCheck,
   Smile,
   PlugZap,
-  IdCard
+  IdCard,
+  Bell
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { cn, initials } from "@/lib/format";
@@ -23,6 +24,7 @@ import { BillingBanner } from "@/components/BillingBanner";
 import { UnitSwitcher } from "@/components/UnitSwitcher";
 import { usePartnerArea } from "@/lib/area";
 import { PinGate } from "@/components/PinGate";
+import { NoticesBell } from "@/components/StoreNotices";
 
 type Item = { to: string; label: string; icon: typeof BarChart3; end?: boolean; group: string };
 const items: Item[] = [
@@ -31,6 +33,7 @@ const items: Item[] = [
   { to: "/restaurant/qr-venda", label: "QR de venda", icon: Zap, group: "Operação" },
   { to: "/restaurant/validar", label: "Validar resgate", icon: ScanLine, group: "Operação" },
   { to: "/restaurant/resgates", label: "Resgates", icon: ReceiptText, group: "Operação" },
+  { to: "/restaurant/avisos", label: "Avisos", icon: Bell, group: "Operação" },
   { to: "/restaurant/clientes", label: "Clientes", icon: Users, group: "Fidelidade" },
   { to: "/restaurant/recompensas", label: "Recompensas", icon: Gift, group: "Fidelidade" },
   { to: "/restaurant/risco", label: "Clientes em risco", icon: HeartPulse, group: "Fidelidade" },
@@ -220,7 +223,7 @@ export function RestaurantLayout() {
           <Menu className="h-6 w-6" />
         </button>
         <span className="font-display font-bold">{current?.label ?? "Stamply"}</span>
-        <StoreMark className="p-1" />
+        <div className="flex items-center"><NoticesBell dark /><StoreMark className="p-1" /></div>
       </header>
       <BottomTabs onMore={() => setOpen(true)} />
 
@@ -258,6 +261,7 @@ export function RestaurantLayout() {
             <span className="font-semibold text-fg">{current?.label ?? "Início"}</span>
           </div>
           <div className="flex items-center gap-2">
+            <NoticesBell />
             <NavLink to="/parceiros/ajuda" className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-subtle hover:text-fg">
               <LifeBuoy className="h-4 w-4" /> Ajuda
             </NavLink>
