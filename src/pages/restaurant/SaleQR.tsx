@@ -11,6 +11,7 @@ import { errorText, techError } from "@/lib/errors";
 import { parseMoney } from "@/lib/money";
 import { useLoad } from "@/lib/useLoad";
 import { loadNames } from "@/lib/restaurantData";
+import type { CounterPerson } from "@/lib/counter";
 import { brl, cn, plural, when } from "@/lib/format";
 import type { SaleQr } from "@/lib/types";
 import { Badge, Button, Field, Page, PageHeader } from "@/components/ui";
@@ -52,7 +53,11 @@ export default function SaleQR() {
     const { data, error } = await supabase.from("sale_qr_codes").select("*").eq("restaurant_id", restaurant!.id).order("created_at", { ascending: false }).limit(20);
     if (error) throw error;
     const rows = (data ?? []) as SaleQr[];
-    return { rows, names: await loadNames(rows.flatMap((r) => [r.used_by ?? "", r.created_by ?? ""])) };
+    const [names, people] = await Promise.all([
+      loadNames(rows.flatMap((r) => [r.used_by ?? "", r.created_by ?? ""])),
+      rows.some((r) => r.counter_person_id) ? rpc<CounterPerson[]>("counter_people_list").catch(() => []) : Promise.resolve([] as CounterPerson[])
+    ]);
+    return { rows, names, people: Object.fromEntries(people.map((p) => [p.id, p.name])) as Record<string, string> };
   }, [restaurant?.id]);
 
   // o QR exibido muda de estado ao vivo quando o cliente lê
@@ -135,7 +140,7 @@ export default function SaleQR() {
           <p className="mt-3 font-semibold">{qr.status === "cancelled" ? "QR cancelado" : "QR expirado sem uso"}</p>
         </motion.div>
       ) : (
-        <motion.div key="live" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center">
+        <motion.div key="live" data-counter-busy initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center">
           <div className="rounded-3xl bg-white p-3 ring-4 ring-brand-100">
             <QRCodeSVG value={saleQrUrl(qr.token)} size={full ? 320 : 232} level="M" fgColor="#1F2A44" marginSize={1} />
           </div>
@@ -290,7 +295,7 @@ export default function SaleQR() {
                     <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{r.amount ? brl(r.amount) : "—"}</td>
                     <td className="px-3 py-3"><Badge tone={STATUS[st].tone}>{STATUS[st].t}</Badge></td>
                     <td className="px-3 py-3">{r.used_by ? recent.data?.names[r.used_by] ?? "Cliente" : "—"}</td>
-                    {isOwner && <td className="px-3 py-3">{!r.created_by || r.created_by === restaurant?.owner_id ? "Você" : recent.data?.names[r.created_by] ?? "Funcionário"}</td>}
+                    {isOwner && <td className="px-3 py-3">{r.counter_person_id ? recent.data?.people[r.counter_person_id] ?? "Pessoa removida" : !r.created_by || r.created_by === restaurant?.owner_id ? "Você" : recent.data?.names[r.created_by] ?? "Funcionário"}</td>}
                     <td className="px-3 py-3 text-right">{st === "active" && <button className="font-semibold text-red-600" onClick={() => cancel(r.id)}>Cancelar</button>}</td>
                   </tr>
                 );

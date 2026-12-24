@@ -28,7 +28,7 @@ export default function Security() {
     setBusy(id);
     try {
       await rpc("resolve_fraud_alert", { p_id: id, p_resolution: resolution });
-      toast.success(resolution === "ok" ? "Marcado como normal." : "Marcado como fraude. Reveja o acesso de quem está envolvido em Configurações.");
+      toast.success(resolution === "ok" ? "Marcado como normal." : "Marcado como fraude. Reveja o acesso de quem está envolvido em Equipe.");
       reload();
     } catch (e) { toast.error(techError(e)); } finally { setBusy(null); }
   };

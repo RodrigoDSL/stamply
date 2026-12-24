@@ -18,7 +18,6 @@ import { InstallApp } from "@/components/InstallApp";
 import { isStandalone } from "@/lib/push";
 import { StoreProfileCard } from "@/components/StoreProfileCard";
 import { Button, Field, Page, PageHeader, Sheet, StoreAvatar, Switch } from "@/components/ui";
-import { StaffSection } from "@/components/StaffSection";
 import { UnitsSection } from "@/components/UnitsSection";
 
 const BUCKET = "restaurant-media";
@@ -377,7 +376,15 @@ export default function Settings() {
           )}
 
           {isOwner && <UnitsSection />}
-          {isOwner && <StaffSection />}
+          {isOwner && (
+            <section className="card flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
+              <div>
+                <h2 className="text-lg font-bold">Equipe</h2>
+                <p className="mt-1 text-sm text-ink-500">Funcionários, PIN do balcão e atividade de cada pessoa.</p>
+              </div>
+              <Button type="button" variant="soft" onClick={() => nav("/restaurant/equipe")}>Abrir Equipe</Button>
+            </section>
+          )}
 
           <section className="card space-y-3 p-5 sm:p-6">
             <h2 className="text-lg font-bold">Conta</h2>

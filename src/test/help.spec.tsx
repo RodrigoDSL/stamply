@@ -11,7 +11,7 @@ describe("Central de ajuda", () => {
     fireEvent.change(screen.getByLabelText("Buscar na ajuda"), { target: { value: "funcionários" } });
     const q = screen.getByRole("button", { name: "Como coloco funcionários?" });
     fireEvent.click(q);
-    expect(screen.getByText(/Configurações → Equipe/)).toBeTruthy();
+    expect(screen.getByText(/No menu, em Equipe/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Buscar na ajuda"), { target: { value: "xyzxyz" } });
     expect(screen.getByText(/Nada encontrado/)).toBeTruthy();
   });

@@ -37,6 +37,12 @@ const REDEEM: Record<string, ErrorView> = {
 };
 
 const GENERIC: Record<string, string> = {
+  not_owner: "Só o dono da loja pode mudar a equipe.",
+  invalid_name: "Escreva o nome, com até 40 letras.",
+  invalid_pin: "O PIN precisa ter 4 números.",
+  weak_pin: "Este PIN é fácil de adivinhar. Evite números repetidos ou em sequência.",
+  name_taken: "Já existe alguém com este nome no balcão.",
+  people_limit: "O balcão aceita até 30 pessoas.",
   invalid_stamps: "Escolha entre 1 e 50 selos.",
   invalid_ttl: "A validade deve ficar entre 1 e 30 minutos.",
   subscription_blocked: "Painel bloqueado: regularize o plano em Plano para voltar a gerar QR.",
@@ -69,6 +75,7 @@ export const errorText = (code: string) => GENERIC[code] ?? "Algo deu errado. Te
 export function techError(e: unknown): string {
   const m = (e as { message?: string })?.message ?? "";
   if (/subscription_blocked/.test(m)) return "Painel bloqueado: regularize o plano em Plano para voltar a usar este recurso.";
+  if (/counter_session_ended/.test(m)) return "Sua identificação no caixa terminou. Digite o PIN de novo.";
   if (/staff_limit/.test(m)) return "O plano Essencial permite até 2 funcionários. Mude para o Pro em Plano.";
   if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
   if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";

@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { fetchAll } from "@/lib/fetchAll";
 import { dayIn, storeMidnight } from "@/lib/storeTime";
 import { Page } from "@/components/ui";
+import { PinSetup } from "@/components/PinGate";
 
 /** Modo Caixa: tela simples para o tablet do balcão, com os dois gestos do dia a dia em botões grandes. */
 export default function CashierMode() {
@@ -95,6 +96,8 @@ export default function CashierMode() {
           </div>
         </Link>
       </div>
+
+      <PinSetup />
 
       <div className="card mt-5 flex items-center justify-between p-6">
         <p className="text-lg font-semibold">Selos dados hoje</p>

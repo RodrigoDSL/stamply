@@ -154,6 +154,7 @@ export interface SaleQr {
   id: string;
   /** Quem gerou o QR: o dono ou um funcionário do caixa. */
   created_by?: string | null;
+  counter_person_id?: string | null;
   restaurant_id: string;
   token: string;
   short_code: string;
