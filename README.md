@@ -122,12 +122,14 @@ A mesma rodada roda o **anti-fraude** (`run_fraud_scan`, sobre o dia anterior) e
 - **API de parceiros** (plano Pro): `supabase functions deploy partner-api`. Rotas `GET /v1/me`, `GET /v1/customers`, `POST /v1/sale-qr`, com `Authorization: Bearer stp_live_...` (chave criada em **Integrações**). Limite: 120 chamadas por minuto por chave.
 - **Webhooks**: `supabase functions deploy webhooks-dispatch` e agende a cada minuto (mesmo segredo do cron):
   ```sql
+  -- só chama a função quando há algo na fila
   select cron.schedule('stamply-webhooks', '* * * * *', $$
     select net.http_post(
       url := 'https://SEU-PROJETO.supabase.co/functions/v1/webhooks-dispatch',
       headers := jsonb_build_object('Content-Type', 'application/json',
         'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
       body := '{}'::jsonb)
+    where exists (select 1 from public.webhook_deliveries where status = 'pending' and next_attempt_at <= now())
   $$);
   ```
   Cada envio leva `Stamply-Signature: t=<segundos>,v1=<hex>`, o HMAC-SHA256 de `"<t>.<corpo>"` com o segredo `whsec_...` do endpoint. Falhas voltam em 1 min, 5 min, 30 min, 2 h e 12 h; 20 falhas seguidas desligam o endpoint.

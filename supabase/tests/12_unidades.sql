@@ -43,7 +43,9 @@ select pg_temp.ok('passa a valer a filial', public.my_restaurant_id() = :'r2');
 select public.create_sale_qr(2)->>'id' as q2 \gset
 select pg_temp.ok('QR sai pela unidade atual com o programa da marca',
   (select restaurant_id = :'r2' and program_id = (select id from loyalty_programs where brand_id = :'b1' and is_default) from sale_qr_codes where id = :'q2'));
+reset role; -- subscription_state é interna
 select pg_temp.ok('assinatura da principal vale para a filial', public.subscription_state(:'r2') = public.subscription_state(:'r1'));
+set role authenticated;
 
 select set_config('request.jwt.claim.sub', :'OO', false);
 select pg_temp.ok('não troca para unidade de outro dono', public.switch_unit(:'r2')->>'error' = 'not_found');

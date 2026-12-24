@@ -27,7 +27,7 @@ export function QRScanner({ onResult, active = true, className }: { onResult: (t
 
     s.start(
       { facingMode: "environment" },
-      { fps: 12, qrbox: (w, h) => { const m = Math.floor(Math.min(w, h) * 0.72); return { width: m, height: m }; }, aspectRatio: 1 },
+      { fps: 12, qrbox: (w, h) => { const m = Math.max(50, Math.floor(Math.min(w, h) * 0.72)); return { width: m, height: m }; }, aspectRatio: 1 },
       (text) => {
         if (done.current) return;
         done.current = true;
@@ -36,8 +36,13 @@ export function QRScanner({ onResult, active = true, className }: { onResult: (t
       },
       () => undefined
     )
-      .then(() => !cancelled && setReady(true))
+      .then(() => {
+        if (!cancelled) return setReady(true);
+        // saiu da tela enquanto a câmera abria: desliga a câmera
+        return s.stop();
+      })
       .catch((e: unknown) => {
+        if (cancelled) return;
         const m = String((e as Error)?.message ?? e);
         setError(
           /NotAllowed|Permission/i.test(m)
