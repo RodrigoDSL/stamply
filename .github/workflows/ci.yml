@@ -72,6 +72,9 @@ jobs:
         run: |
           echo "CRON_SECRET=segredo-de-teste-do-ci" > functions.env
           echo "RESEND_WEBHOOK_SECRET=whsec_c2VncmVkby1kby13ZWJob29rLWNp" >> functions.env
+          # par de chaves de push só desta rodada de testes
+          node --experimental-strip-types --input-type=module -e 'import { generateVapidKeys } from "./supabase/functions/_shared/webpush.ts"; const k = await generateVapidKeys(); console.log("VAPID_PUBLIC_KEY=" + k.publicKey + "\nVAPID_PRIVATE_KEY=" + k.privateKey + "\nVAPID_SUBJECT=mailto:teste@teste.invalid")' > vapid.env
+          cat vapid.env >> functions.env
           supabase functions serve --env-file functions.env > functions.log 2>&1 &
           for i in $(seq 1 60); do
             curl -sf -o /dev/null http://127.0.0.1:54321/functions/v1/send-push -X OPTIONS && break
@@ -83,6 +86,7 @@ jobs:
           export API_URL ANON_KEY SERVICE_ROLE_KEY
           export CRON_SECRET=segredo-de-teste-do-ci
           export RESEND_WEBHOOK_SECRET=whsec_c2VncmVkby1kby13ZWJob29rLWNp
+          export $(grep VAPID_PUBLIC_KEY vapid.env)
           npm run test:integration
       - name: Log das funções (se falhar)
         if: failure()

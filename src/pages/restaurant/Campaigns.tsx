@@ -397,8 +397,14 @@ function SendFlow({ c, onDone }: { c: Campaign; onDone: () => void }) {
   const sendPush = async () => {
     setBusy(true);
     try {
-      const n = await dispatch();
-      toast.success(`Aviso enviado para ${plural(n, "cliente", "clientes")} no app.`);
+      const { data: r, error } = await supabase.functions.invoke("send-campaign", { body: { campaign_id: c.id } });
+      if (error) throw await functionError(error);
+      // plano sem push no celular (ou função ainda na versão antiga): sai só dentro do app
+      const inAppOnly = !r?.ok && (r?.code === "in_app_only" || r?.message === "Esta campanha não é de e-mail.");
+      if (!r?.ok && !inAppOnly) throw new Error(r?.message ?? "Falha no envio.");
+      const n = inAppOnly ? await dispatch() : (r.in_app as number);
+      const phone = r?.pushed ? ` ${plural(r.pushed, "recebeu", "receberam")} também no celular.` : "";
+      toast.success(`Aviso enviado para ${plural(n, "cliente", "clientes")} no app.${phone}`);
       onDone();
     } catch (e) {
       toast.error(techError(e));

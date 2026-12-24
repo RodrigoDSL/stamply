@@ -1,11 +1,28 @@
 /**
  * Push no celular (Web Push) do lado do app.
- * Só a chave PÚBLICA VAPID fica aqui (VITE_VAPID_PUBLIC_KEY). A privada vive nos secrets do Supabase.
+ * Só a chave PÚBLICA VAPID chega aqui: do VITE_VAPID_PUBLIC_KEY ou, sem ele, da função send-push.
+ * A privada vive nos secrets do Supabase.
  */
 import { supabase } from "@/lib/supabase";
 import { pushAvailability, type PushAvailability } from "@/lib/prompts";
 
-const VAPID_PUBLIC = ((import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? "").trim();
+const KEY_CACHE = "stamply.pushKey";
+const fromEnv = ((import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? "").trim();
+const vapidPublic = () => fromEnv || (localStorage.getItem(KEY_CACHE) ?? "");
+let asked: Promise<void> | null = null;
+
+/** Busca a chave pública uma vez por abertura do app (só com login). Falha = sem convite, nunca um erro na tela. */
+export function ensurePushKey(): Promise<void> {
+  if (fromEnv) return Promise.resolve();
+  asked ??= supabase.functions.invoke("send-push", { body: { action: "key" } })
+    .then(({ data }) => {
+      const k = (data as { public_key?: unknown } | null)?.public_key;
+      if (typeof k === "string" && /^B[\w-]{86}$/.test(k)) localStorage.setItem(KEY_CACHE, k);
+      else asked = null;
+    })
+    .catch(() => { asked = null; });
+  return asked;
+}
 
 export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 export const isStandalone = () =>
@@ -21,7 +38,7 @@ export function currentPushAvailability(): PushAvailability {
     permission: hasNotification ? Notification.permission : "default",
     ios: isIOS(),
     standalone: isStandalone(),
-    vapidKey: VAPID_PUBLIC
+    vapidKey: vapidPublic()
   });
 }
 
@@ -47,7 +64,7 @@ export async function subscribeToPush(customerId: string): Promise<"subscribed" 
   const reg = await navigator.serviceWorker.ready;
   const sub =
     (await reg.pushManager.getSubscription()) ??
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC) }));
+    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapidPublic()) }));
   const j = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
   if (!j.endpoint || !j.keys?.p256dh || !j.keys?.auth) return "unsupported";
 

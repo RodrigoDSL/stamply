@@ -1,7 +1,7 @@
 // Rodar: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clean, safePath } from "./pushRules.ts";
+import { campaignPushTargets, clean, publicPushKey, safePath } from "./pushRules.ts";
 import { isExistingAccountError, staffRole } from "./staffRules.ts";
 
 test("clean: só string, sem espaços nas pontas, com limite", () => {
@@ -37,4 +37,21 @@ test("convite: papel caixa por padrão, gerente aceito, resto recusado", () => {
   assert.equal(staffRole("owner"), null);
   assert.equal(staffRole("restaurant"), null);
   assert.equal(staffRole(1), null);
+});
+
+test("chave pública de push: só passa no formato certo", () => {
+  const k = "B" + "a".repeat(86);
+  assert.equal(publicPushKey(` ${k} `), k);
+  assert.equal(publicPushKey(undefined), null);
+  assert.equal(publicPushKey("abc"), null);
+});
+
+test("campanha no celular: só quem aceitou e ainda não teve aviso da loja hoje", () => {
+  const now = new Date("2026-12-24T18:00:00Z"), tz = "America/Sao_Paulo";
+  const audience = [
+    { customer_id: "a", marketing_opt_in: true }, { customer_id: "b", marketing_opt_in: false },
+    { customer_id: "c", marketing_opt_in: true }, { customer_id: "d", marketing_opt_in: true }
+  ];
+  const recent = [{ customer_id: "c", created_at: "2026-12-24T12:00:00Z" }, { customer_id: "d", created_at: "2026-12-23T12:00:00Z" }];
+  assert.deepEqual(campaignPushTargets(audience, recent, now, tz), ["a", "d"]);
 });

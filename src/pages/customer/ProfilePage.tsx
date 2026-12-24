@@ -147,7 +147,7 @@ export default function ProfilePage() {
         <Field label="E-mail" htmlFor="pe" hint="Para trocar o e-mail, fale com o suporte.">
           <input id="pe" className="input opacity-70" value={user?.email ?? ""} readOnly />
         </Field>
-        <Switch id="opt" checked={optIn} onChange={setOptIn} label="Receber ofertas das lojas por WhatsApp e e-mail" />
+        <Switch id="opt" checked={optIn} onChange={setOptIn} label="Receber ofertas das lojas por aviso no celular, WhatsApp e e-mail" />
         <Button type="submit" loading={saving} className="w-full">Salvar</Button>
       </form>
 

@@ -99,6 +99,13 @@ test("send-push: cliente com opt-in recebe 1 aviso por dia; o 2º é barrado", a
   assert.deepEqual(data.map((n) => n.title), ["Oi"]);
 });
 
+test("send-push: a chave pública de push vem da função, só para quem está logado", async () => {
+  assert.equal((await call("send-push", { action: "key" })).status, 401);
+  const r = await call("send-push", { action: "key" }, cliOptIn.token);
+  assert.equal(r.body.ok, true);
+  assert.equal(r.body.public_key, process.env.VAPID_PUBLIC_KEY ?? null);
+});
+
 // ---------- invite-staff ----------
 
 test("invite-staff: cliente não convida", async () => {
@@ -163,6 +170,23 @@ test("send-campaign: outra loja não acha a campanha (RLS)", async () => {
   const { data: c } = await admin.from("campaigns").select("id").eq("restaurant_id", restId).limit(1).single();
   const r = await call("send-campaign", { campaign_id: c.id }, outroDono.token);
   assert.equal(r.status, 404);
+});
+
+test("send-campaign: campanha push sai no app uma vez só, mesmo com aparelho que falha", async () => {
+  const { error: sErr } = await admin.from("push_subscriptions").insert({ customer_id: cliOptIn.id, endpoint: `https://127.0.0.1:9/${run}`, p256dh: "x", auth: "x" });
+  if (sErr) throw sErr;
+  const { data: c, error } = await dono.client.from("campaigns")
+    .insert({ restaurant_id: restId, title: "Promo push", message: "Venha hoje", channel: "push", audience: "all" }).select("id").single();
+  if (error) throw error;
+  const a = await call("send-campaign", { campaign_id: c.id }, dono.token);
+  assert.equal(a.body.ok, true, JSON.stringify(a.body));
+  assert.ok(a.body.in_app >= 1);
+  assert.equal(a.body.pushed, 0);
+  const b = await call("send-campaign", { campaign_id: c.id }, dono.token);
+  assert.equal(b.body.ok, false);
+  const { count } = await admin.from("notifications").select("id", { count: "exact", head: true }).eq("campaign_id", c.id);
+  assert.equal(count, a.body.in_app);
+  await admin.from("push_subscriptions").delete().eq("customer_id", cliOptIn.id);
 });
 
 // ---------- daily-jobs (rodada diária) ----------
