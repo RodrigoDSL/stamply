@@ -49,6 +49,8 @@ export interface Restaurant {
   reactivation_title?: string;
   reactivation_message?: string;
   reactivation_email?: boolean;
+  /** lembretes automáticos; ausente enquanto o banco não tem a novidade */
+  reminders_enabled?: boolean;
   birthday_enabled?: boolean;
   birthday_stamps?: number;
   /** Indique um amigo. */

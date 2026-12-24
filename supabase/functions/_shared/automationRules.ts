@@ -1,7 +1,7 @@
 /** Regras puras da rodada diária (testadas com node --test). Só sintaxe TypeScript apagável. */
 
 export type AutomationItem = {
-  kind: "birthday" | "reactivation";
+  kind: "birthday" | "reactivation" | "reminder";
   customer_id: string;
   restaurant_id: string;
   title: string;

@@ -1,4 +1,4 @@
-// Rodada diária das automações: aniversário (selos bônus) e reativação de clientes inativos.
+// Rodada diária das automações: aniversário (selos bônus), reativação e lembretes (falta 1 selo, desafio acabando).
 // Chamada pelo pg_cron (ver README). Exige o cabeçalho x-cron-secret = CRON_SECRET.
 // O banco (run_daily_automations) aplica as regras e grava os avisos no app; aqui só
 // mandamos push e e-mail para quem aceitou receber (marketing_opt_in).
@@ -26,7 +26,10 @@ Deno.serve(async (req) => {
     const args = body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? { p_today: body.date } : {};
     const { data, error } = await admin.rpc("run_daily_automations", args);
     if (error) throw error;
-    const items = (data ?? []) as AutomationItem[];
+    // lembretes ("falta 1 selo", desafio acabando): depois das outras, para não falar duas vezes no mesmo dia
+    const { data: reminders, error: rErr } = await admin.rpc("run_smart_reminders", args);
+    if (rErr) console.error("daily-jobs run_smart_reminders", rErr);
+    const items = [...((data ?? []) as AutomationItem[]), ...((reminders ?? []) as AutomationItem[])];
     const todo = plan(items);
 
     // push
@@ -136,6 +139,7 @@ Deno.serve(async (req) => {
       stamps_expired: (expiry as { expired?: number } | null)?.expired ?? 0,
       birthdays: items.filter((i) => i.kind === "birthday").length,
       reactivations: items.filter((i) => i.kind === "reactivation").length,
+      reminders: items.filter((i) => i.kind === "reminder").length,
       pushed, emailed
     };
     await finish(true, summary);

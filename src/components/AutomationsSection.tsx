@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Cake, Medal, RotateCcw, UserPlus } from "lucide-react";
+import { BellRing, Cake, Medal, RotateCcw, UserPlus } from "lucide-react";
 import { tierProblem, type TierSettings } from "@/lib/tiers";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
@@ -38,6 +38,9 @@ export function AutomationsSection() {
   const { restaurant, refresh } = useAuth();
   const [s, setS] = useState<Settings>(DEFAULTS);
   const [busy, setBusy] = useState(false);
+  // só aparece (e só é salvo) quando o banco já tem a coluna: assim as outras automações nunca deixam de salvar
+  const hasReminders = typeof restaurant?.reminders_enabled === "boolean";
+  const [reminders, setReminders] = useState(false);
   const referred = useLoad(
     () => rpc<number>("referral_stats", { p_from: new Date(Date.now() - 30 * 86_400_000).toISOString(), p_to: new Date().toISOString() }).catch(() => null),
     [restaurant?.id]
@@ -45,6 +48,7 @@ export function AutomationsSection() {
 
   useEffect(() => {
     if (!restaurant) return;
+    setReminders(restaurant.reminders_enabled ?? false);
     setS({
       reactivation_enabled: restaurant.reactivation_enabled ?? DEFAULTS.reactivation_enabled,
       reactivation_days: restaurant.reactivation_days ?? DEFAULTS.reactivation_days,
@@ -74,7 +78,7 @@ export function AutomationsSection() {
     if (problem) return toast.error(problem);
     setBusy(true);
     const { error } = await supabase.from("restaurants").update({
-      ...s, reactivation_title: s.reactivation_title.trim(), reactivation_message: s.reactivation_message.trim()
+      ...s, ...(hasReminders ? { reminders_enabled: reminders } : {}), reactivation_title: s.reactivation_title.trim(), reactivation_message: s.reactivation_message.trim()
     }).eq("id", restaurant!.id);
     setBusy(false);
     if (error) return toast.error(techError(error));
@@ -103,6 +107,26 @@ export function AutomationsSection() {
         </Field>
         <Switch id="re-mail" checked={s.reactivation_email} onChange={(v) => set("reactivation_email", v)} label="Mandar também por e-mail" />
       </fieldset>
+
+      {hasReminders && (
+        <fieldset className="space-y-3 rounded-2xl border border-ink-100 p-4">
+          <legend className="flex items-center gap-2 px-1 font-semibold"><BellRing className="h-4 w-4 text-brand-500" /> Lembretes na hora certa</legend>
+          <Switch id="rm-on" checked={reminders} onChange={setReminders} label="Lembrar quem está perto de ganhar" />
+          <p className="text-sm text-ink-500">O Stamply escolhe quem recebe. Cada cliente recebe no máximo 1 lembrete por dia e 1 da sua loja por semana. O cliente vê assim:</p>
+          <ul className="space-y-2">
+            {[
+              { t: "falta 1 selo", b: "Com mais 1 selo você ganha: Café grátis.", w: "Para quem está a 1 selo do prêmio e não vem há 3 dias ou mais." },
+              { t: "o desafio acaba amanhã", b: "Falta 1 visita para ganhar +5 selos em \"Semana do café\".", w: "Para quem já começou um desafio que termina em até 2 dias e ainda dá tempo." }
+            ].map((x) => (
+              <li key={x.t} className="rounded-xl bg-ink-50 p-3 text-sm">
+                <p className="font-semibold">{restaurant?.name}: {x.t}</p>
+                <p>{x.b}</p>
+                <p className="mt-1 text-ink-500">{x.w}</p>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
 
       <fieldset className="space-y-3 rounded-2xl border border-ink-100 p-4">
         <legend className="flex items-center gap-2 px-1 font-semibold"><Cake className="h-4 w-4 text-brand-500" /> Presente de aniversário</legend>

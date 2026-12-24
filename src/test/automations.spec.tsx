@@ -36,4 +36,25 @@ describe("Automações do restaurante", () => {
     expect(m.update).not.toHaveBeenCalled();
     expect(m.toast.error).toHaveBeenCalledWith(expect.stringMatching(/título/));
   });
+
+  it("sem a coluna no banco, os lembretes não aparecem nem são enviados", async () => {
+    render(<AutomationsSection />);
+    expect(screen.queryByLabelText("Lembrar quem está perto de ganhar")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Salvar automações" }));
+    await waitFor(() => expect(m.update).toHaveBeenCalled());
+    expect(m.update.mock.calls[0][0]).not.toHaveProperty("reminders_enabled");
+  });
+
+  it("com a coluna, vêm desligados e o dono liga", async () => {
+    const before = m.auth.restaurant;
+    m.auth.restaurant = { ...before, reminders_enabled: false } as typeof before;
+    render(<AutomationsSection />);
+    const sw = screen.getByRole("switch", { name: "Lembrar quem está perto de ganhar" });
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    await userEvent.click(sw);
+    await userEvent.click(screen.getByRole("button", { name: "Salvar automações" }));
+    await waitFor(() => expect(m.update).toHaveBeenCalled());
+    expect(m.update.mock.calls[0][0]).toMatchObject({ reminders_enabled: true });
+    m.auth.restaurant = before;
+  });
 });
