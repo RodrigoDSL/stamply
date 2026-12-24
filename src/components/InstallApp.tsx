@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Download, PlusSquare, Share, Smartphone } from "lucide-react";
 import { Button } from "./ui";
 import { isIOS, isStandalone } from "@/lib/push";
 import { shouldShowInstallInvite } from "@/lib/prompts";
+import { audienceOf } from "@/lib/site";
 import { pushPromptWanted } from "./PushPrompt";
 
 interface BIPEvent extends Event {
@@ -11,21 +12,26 @@ interface BIPEvent extends Event {
 }
 
 let deferred: BIPEvent | null = null;
-window.addEventListener("beforeinstallprompt", (e) => {
+// o convite vale só para o app (cliente ou loja) em que o navegador o ofereceu
+let offeredIn: string | null = null;
+const here = () => audienceOf(location.pathname);
+const keep = (e: Event) => {
   e.preventDefault();
   deferred = e as BIPEvent;
-});
+  offeredIn = here();
+};
+const offered = () => deferred !== null && offeredIn === here();
+window.addEventListener("beforeinstallprompt", keep);
 
 const DISMISS_KEY = "stamply.installInvite.dismissedAt";
 
 /** Mantém o estado "o navegador ofereceu instalação" e "já instalado" em dia. */
 function useInstallState() {
-  const [can, setCan] = useState(Boolean(deferred));
+  const [can, setCan] = useState(offered);
   const [installed, setInstalled] = useState(isStandalone());
   useEffect(() => {
     const on = (e: Event) => {
-      e.preventDefault();
-      deferred = e as BIPEvent;
+      keep(e);
       setCan(true);
     };
     const done = () => setInstalled(true);
@@ -37,7 +43,7 @@ function useInstallState() {
     };
   }, []);
   const prompt = async () => {
-    if (!deferred) return false;
+    if (!deferred || !offered()) return false;
     await deferred.prompt();
     const r = await deferred.userChoice;
     deferred = null;
@@ -72,7 +78,7 @@ export function InstallInvite() {
       hasStamp: localStorage.getItem("stamply.hasStamp") === "1",
       dismissedAt: localStorage.getItem(DISMISS_KEY),
       now: new Date(),
-      canPrompt: Boolean(deferred),
+      canPrompt: offered(),
       ios,
       pushWanted: pushPromptWanted()
     })
@@ -114,7 +120,7 @@ export function InstallInvite() {
 }
 
 /** Botão "Instalar app" (Perfil): usa o prompt nativo (Android/desktop) ou explica o passo no iPhone. */
-export function InstallApp() {
+export function InstallApp({ otherwise = null }: { otherwise?: ReactNode }) {
   const { can, installed, prompt } = useInstallState();
   const [iosHelp, setIosHelp] = useState(false);
 
@@ -130,7 +136,7 @@ export function InstallApp() {
       </div>
     );
 
-  if (!can) return null;
+  if (!can) return <>{otherwise}</>;
   return (
     <Button variant="soft" className="w-full" icon={<Download className="h-5 w-5" />} onClick={prompt}>
       Instalar o app

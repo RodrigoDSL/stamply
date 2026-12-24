@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { useAuth } from "./auth/AuthProvider";
 import { RequireRole } from "./auth/guards";
+import { isAdmin } from "./lib/access";
 import { FullScreenLoader } from "./components/ui";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { CustomerLayout } from "./layouts/CustomerLayout";
@@ -18,6 +20,7 @@ const Status = lazyPage(() => import("./pages/Status"));
 const Legal = lazyPage(() => import("./pages/Legal"));
 const Help = lazyPage(() => import("./pages/Help"));
 const AdminPanel = lazyPage(() => import("./pages/admin/AdminPanel"));
+const StorePreview = lazyPage(() => import("./pages/restaurant/StorePreview"));
 const CashierMode = lazyPage(() => import("./pages/restaurant/CashierMode"));
 
 const Discover = lazyPage(() => import("./pages/customer/Discover"));
@@ -55,6 +58,10 @@ function ScanLink() {
 
 function LegacyStore() {
   const { slug } = useParams();
+  const { role, restaurant, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  // o dono abrindo o link da própria loja vê a página como cliente, em vez de voltar ao painel
+  if (isAdmin(role) && restaurant?.slug === slug) return <Navigate to="/restaurant/ver-loja" replace />;
   return <Navigate to={`/app/loja/${slug}`} replace />;
 }
 
@@ -115,6 +122,7 @@ export default function App() {
 
         <Route element={<RequireRole role="restaurant" />}>
           <Route path="/restaurant/boas-vindas" element={<Welcome />} />
+          <Route path="/restaurant/ver-loja" element={<StorePreview />} />
           <Route element={<RestaurantLayout />}>
             <Route path="/restaurant" element={<Dashboard />} />
             <Route path="/restaurant/qr-venda" element={<SaleQR />} />

@@ -26,7 +26,7 @@ export function ensurePushKey(): Promise<void> {
 
 export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 export const isStandalone = () =>
-  window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+  window.matchMedia?.("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 
 /** Situação do push neste aparelho (sem pedir nada ao cliente). */
 export function currentPushAvailability(): PushAvailability {

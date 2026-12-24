@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { useFavorites } from "@/lib/favorites";
 import { directionsUrl, storeShareUrl } from "@/lib/storeLinks";
+import { previewBalance, type PreviewStage } from "@/lib/storePreview";
 import { loadStore, loadStoreMenu } from "@/lib/customerData";
 import { cardGoal } from "@/lib/cardGoal";
 import { rpc } from "@/lib/supabase";
@@ -43,10 +44,15 @@ async function share(name: string, slug: string) {
   } catch { /* a pessoa fechou o compartilhamento */ }
 }
 
-export default function StorePage() {
-  const { slug = "" } = useParams();
+/** Na visualização do dono, os botões do cliente só explicam: nada é gerado nem gravado. */
+const demo = () => toast("Isto é só uma visualização: nada foi gerado.");
+
+/** `preview`: o dono vendo a própria loja como cliente (StorePreview). */
+export default function StorePage({ preview }: { preview?: { slug: string; stage: PreviewStage } }) {
+  const params0 = useParams();
+  const slug = preview?.slug ?? params0.slug ?? "";
   const { user } = useAuth();
-  const fav = useFavorites(user?.id);
+  const fav = useFavorites(preview ? undefined : user?.id);
   const nav = useNavigate();
   const { data, loading, reload } = useLoad(() => loadStore(user!.id, slug), [user?.id, slug]);
   const tiers = useLoad(() => rpc<MyTier[]>("my_tiers").catch(() => [] as MyTier[]), [user?.id]);
@@ -83,7 +89,7 @@ export default function StorePage() {
     : null;
   const storeId = data?.restaurant.id;
   useEffect(() => {
-    if (user && storeId && walletShown) void syncWalletIfChanged(user.id, storeId, walletShown);
+    if (!preview && user && storeId && walletShown) void syncWalletIfChanged(user.id, storeId, walletShown);
   }, [user?.id, storeId, walletShown]);
 
   if (loading && !data)
@@ -97,12 +103,12 @@ export default function StorePage() {
   if (!data)
     return (
       <div className="p-5">
-        <EmptyState icon={<TicketIcon />} title="Loja não encontrada" action={<Link className="font-semibold text-accent" to="/app">Voltar</Link>} />
+        <EmptyState icon={<TicketIcon />} title="Loja não encontrada" action={<Link className="font-semibold text-accent" to={preview ? "/restaurant/configuracoes" : "/app"}>Voltar</Link>} />
       </div>
     );
 
   const { restaurant: r, program, rewards, balance } = data;
-  const bal = balance?.balance ?? 0;
+  const bal = preview ? previewBalance(preview.stage, rewards) : balance?.balance ?? 0;
   // cartela = tamanho configurado pela loja; "Faltam X" = próximo prêmio (cardGoal)
   const { goal: need, next: nx, missing, allUnlocked } = cardGoal(rewards, bal, program?.stamps_required);
   // cartão: prêmio já liberado = 0; senão quanto falta para o próximo
@@ -117,6 +123,7 @@ export default function StorePage() {
 
   const redeem = async () => {
     if (!pick) return;
+    if (preview) { setPick(null); return demo(); }
     setBusy(true);
     try {
       const res = await rpc<{ ok: boolean; id?: string; error?: string }>("create_redemption", { p_reward_id: pick.id });
@@ -134,16 +141,16 @@ export default function StorePage() {
 
   return (
     <Page>
-      <div className="sticky top-0 z-20 flex h-14 lg:top-[68px] items-center bg-canvas/90 px-2 backdrop-blur safe-t">
-        <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 font-medium text-muted"><ArrowLeft className="h-5 w-5" /> Voltar</button>
+      <div className={`sticky top-0 z-20 flex h-14 items-center bg-canvas/90 px-2 backdrop-blur safe-t ${preview ? "" : "lg:top-[68px]"}`}>
+        <button onClick={() => (preview ? nav("/restaurant/configuracoes") : nav(-1))} className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 font-medium text-muted"><ArrowLeft className="h-5 w-5" /> {preview ? "Voltar ao painel" : "Voltar"}</button>
         <button onClick={() => share(r.name, r.slug)} aria-label="Compartilhar loja"
           className="ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-subtle">
           <Share2 className="h-5 w-5" />
         </button>
-        <button onClick={() => fav.toggle(r.id)} aria-pressed={fav.isFav(r.id)} aria-label={fav.isFav(r.id) ? "Remover dos favoritos" : "Salvar nos favoritos"}
+        {!preview && <button onClick={() => fav.toggle(r.id)} aria-pressed={fav.isFav(r.id)} aria-label={fav.isFav(r.id) ? "Remover dos favoritos" : "Salvar nos favoritos"}
           className="grid h-11 w-11 place-items-center rounded-full text-accent hover:bg-brand-500/10">
           <Heart className="h-6 w-6" fill={fav.isFav(r.id) ? "currentColor" : "none"} />
-        </button>
+        </button>}
       </div>
 
       <div className="space-y-6 px-5 pb-6">
@@ -170,7 +177,7 @@ export default function StorePage() {
               const t = tiers.data?.find((x) => x.restaurant_id === r.id && x.enabled);
               return t ? <div className="mt-3"><TierProgress t={t} /></div> : null;
             })()}
-            {user && program && <Button className="mt-4 w-full" icon={<QrCode className="h-5 w-5" />} onClick={() => setCardOpen(true)}>Mostrar meu cartão</Button>}
+            {user && program && <Button className="mt-4 w-full" icon={<QrCode className="h-5 w-5" />} onClick={() => (preview ? demo() : setCardOpen(true))}>Mostrar meu cartão</Button>}
           </div>
         </div>
 
@@ -260,7 +267,7 @@ export default function StorePage() {
         </div>
 
         {r.referral_enabled && (
-          <ReferFriend slug={r.slug} storeName={r.name} referrerStamps={r.referral_referrer_stamps ?? 2} friendStamps={r.referral_friend_stamps ?? 1} />
+          <ReferFriend slug={r.slug} storeName={r.name} referrerStamps={r.referral_referrer_stamps ?? 2} friendStamps={r.referral_friend_stamps ?? 1} onShare={preview && demo} />
         )}
 
 

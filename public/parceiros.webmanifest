@@ -1,0 +1,24 @@
+{
+  "id": "/restaurant",
+  "name": "Stamply Parceiros",
+  "short_name": "Stamply Loja",
+  "description": "Painel da loja: dar selos, validar prêmios e acompanhar clientes.",
+  "lang": "pt-BR",
+  "start_url": "/restaurant",
+  "scope": "/restaurant",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0D1322",
+  "theme_color": "#0D1322",
+  "categories": ["business", "food"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Dar selos", "url": "/restaurant/qr-venda", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Validar resgate", "url": "/restaurant/validar", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Modo Caixa", "url": "/restaurant/caixa", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -8,7 +8,7 @@ import { plural } from "@/lib/format";
 import { Button } from "@/components/ui";
 
 /** "Indicar um amigo": compartilha o link de cadastro com o código do cliente e a loja. */
-export function ReferFriend({ slug, storeName, referrerStamps, friendStamps }: { slug: string; storeName: string; referrerStamps: number; friendStamps: number }) {
+export function ReferFriend({ slug, storeName, referrerStamps, friendStamps, onShare }: { slug: string; storeName: string; referrerStamps: number; friendStamps: number; onShare?: () => void }) {
   const [busy, setBusy] = useState(false);
   const share = async () => {
     setBusy(true);
@@ -35,7 +35,7 @@ export function ReferFriend({ slug, storeName, referrerStamps, friendStamps }: {
         <h2 className="font-bold">Indique um amigo</h2>
         <p className="text-sm text-muted">Quando a pessoa fizer a primeira compra, você ganha {plural(referrerStamps, "selo", "selos")} e a pessoa ganha {plural(friendStamps, "selo", "selos")}.</p>
       </div>
-      <Button variant="soft" loading={busy} onClick={share}>Indicar um amigo</Button>
+      <Button variant="soft" loading={busy} onClick={onShare ?? share}>Indicar um amigo</Button>
     </section>
   );
 }
