@@ -7,6 +7,7 @@ const ERRORS: Record<string, string> = {
   invalid_title: "O título precisa ter de 2 a 80 caracteres.",
   invalid_visits: "Escolha de 2 a 30 visitas.",
   invalid_period: "O prazo precisa terminar no futuro e durar no máximo 90 dias.",
+  too_few_days: "Prazo curto demais: conta 1 visita por dia, então o prazo precisa ter pelo menos um dia por visita.",
   invalid_bonus: "O bônus vai de 1 a 20 selos.",
   too_many: "Já existem 3 desafios ativos. Encerre um para criar outro.",
   not_restaurant: "Só a loja pode criar desafios."

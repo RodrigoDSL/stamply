@@ -29,6 +29,8 @@ reset role;
 create or replace function pg_temp.sell(p_customer uuid, p_stamps int) returns jsonb language plpgsql as $$
 declare v_code text;
 begin
+  -- cada venda é uma visita de outro dia: as anteriores voltam 1 dia
+  update public.stamp_movements set created_at = created_at - interval '1 day' where customer_id = p_customer;
   perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000f0000e1', false);
   v_code := public.create_sale_qr(p_stamps)->>'short_code';
   perform set_config('request.jwt.claim.sub', p_customer::text, false);

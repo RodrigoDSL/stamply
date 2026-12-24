@@ -138,7 +138,7 @@ export function AutomationsSection() {
       <fieldset className="space-y-3 rounded-2xl border border-ink-100 p-4">
         <legend className="flex items-center gap-2 px-1 font-semibold"><Medal className="h-4 w-4 text-brand-500" /> Níveis de cliente</legend>
         <Switch id="tr-on" checked={s.tiers_enabled} onChange={(v) => set("tiers_enabled", v)} label="Ligar Bronze, Prata e Ouro" />
-        <p className="text-sm text-ink-500">O nível conta as visitas dos últimos 12 meses. Prata e Ouro ganham selos extras em cada compra.</p>
+        <p className="text-sm text-ink-500">O nível conta as visitas dos últimos 12 meses, 1 por dia. Prata e Ouro ganham selos extras em cada compra.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Visitas para Prata" htmlFor="tr-sv">
             <input id="tr-sv" type="number" min={1} max={199} className="input" value={s.tier_silver_visits} onChange={(e) => set("tier_silver_visits", Number(e.target.value))} />

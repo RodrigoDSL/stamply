@@ -33,6 +33,8 @@ reset role;
 create or replace function pg_temp.sell(p_customer uuid) returns jsonb language plpgsql as $$
 declare v_code text;
 begin
+  -- cada venda é uma visita de outro dia: as anteriores voltam 1 dia
+  update public.stamp_movements set created_at = created_at - interval '1 day' where customer_id = p_customer;
   perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000fd0e1', false);
   v_code := public.create_sale_qr(1)->>'short_code';
   perform set_config('request.jwt.claim.sub', p_customer::text, false);
@@ -41,13 +43,14 @@ end $$;
 
 -- visita antes do desafio não conta
 select (pg_temp.sell(:'C1')->>'ok')::boolean as s0 \gset
-update stamp_movements set created_at = now() - interval '1 day' where customer_id = :'C1';
+update stamp_movements set created_at = now() - interval '60 days' where customer_id = :'C1';
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'OR', false);
 select pg_temp.ok('valida visitas', public.create_challenge('Verão', 1, now(), now() + interval '10 days', 5)->>'error' = 'invalid_visits');
 select pg_temp.ok('valida prazo', public.create_challenge('Verão', 2, now(), now() - interval '1 day', 5)->>'error' = 'invalid_period');
 select pg_temp.ok('valida prazo máximo', public.create_challenge('Verão', 2, now(), now() + interval '91 days', 5)->>'error' = 'invalid_period');
+select pg_temp.ok('prazo menor que as visitas', public.create_challenge('Verão', 5, now(), now() + interval '2 days', 5)->>'error' = 'too_few_days');
 select pg_temp.ok('valida bônus', public.create_challenge('Verão', 2, now(), now() + interval '10 days', 0)->>'error' = 'invalid_bonus');
 select public.create_challenge('3 visitas no mês', 2, now() - interval '1 minute', now() + interval '10 days', 5)->>'id' as ch \gset
 select pg_temp.ok('cria desafio', :'ch' <> '');
@@ -60,6 +63,7 @@ select set_config('request.jwt.claim.sub', :'OO', false);
 select pg_temp.ok('outra loja não encerra', public.archive_challenge(:'ch')->>'error' = 'not_found');
 select pg_temp.ok('outra loja não vê', (select count(*) from challenges) = 0);
 reset role;
+update challenges set starts_at = now() - interval '30 days'; -- as visitas do teste caem em dias anteriores
 
 select (pg_temp.sell(:'C1')->>'ok')::boolean as s1 \gset
 set role authenticated;
