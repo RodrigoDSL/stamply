@@ -82,13 +82,11 @@
   .area-partner main h1 { font-size: 1.625rem; font-weight: 700; letter-spacing: -.01em; }
   .area-partner main table thead th { @apply bg-subtle text-[11px] font-bold uppercase tracking-wider text-muted; }
   .area-partner main table tbody tr { @apply transition-colors hover:bg-brand-50/40; }
-  /* Formulário do login do parceiro sobre o fundo escuro */
-  .partner-form .input { border-color: rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #fff; }
-  .partner-form .input:focus { background: rgba(255,255,255,.07); }
-  .partner-form .input::placeholder { color: #6A7792; }
-  .partner-form .text-ink-600, .partner-form .text-ink-500 { color: #97A2B8; }
-  .partner-form .text-brand-600 { color: #A5B4FC; }
-  .partner-form select.input option { color: #1F2A44; }
+  /* Entrar, criar conta e senha: campos brancos com contorno nítido */
+  .auth-form .input { @apply border-ink-300 bg-white; }
+  .auth-form .input:hover { @apply border-ink-400; }
+  .auth-form .input:focus { @apply border-brand-600; }
+  .auth-form button[type="submit"] { box-shadow: none; }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold; }
   .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 12px); }
   .safe-t { padding-top: max(env(safe-area-inset-top), 0px); }

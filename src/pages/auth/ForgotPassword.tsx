@@ -4,8 +4,8 @@ import { MailCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { APP_URL } from "@/lib/config";
 import { techError } from "@/lib/errors";
-import { Button, Field, Page } from "@/components/ui";
-import { Logo } from "@/components/Logo";
+import { Button, Field } from "@/components/ui";
+import { CustomerShell, PartnerShell } from "@/components/auth/AuthShells";
 
 export default function ForgotPassword() {
   const [params] = useSearchParams();
@@ -28,31 +28,25 @@ export default function ForgotPassword() {
     else setSent(true);
   };
 
+  const Shell = isRest ? PartnerShell : CustomerShell;
   return (
-    <div className="grid min-h-[100svh] place-items-center bg-ink-50 p-4">
-      <Page className="w-full max-w-md">
-        <Link to="/" className="mb-6 inline-block"><Logo /></Link>
-        <div className="card p-6 sm:p-8">
-          {sent ? (
-            <div className="text-center">
-              <MailCheck className="mx-auto h-12 w-12 text-brand-500" />
-              <h1 className="mt-3 text-2xl font-bold">Verifique seu e-mail</h1>
-              <p className="mt-2 text-ink-500">Se existir uma conta com <b>{email}</b>, você vai receber um link para criar uma nova senha.</p>
-            </div>
-          ) : (
-            <form onSubmit={submit} className="space-y-4">
-              <h1 className="text-2xl font-bold">Esqueci minha senha</h1>
-              <p className="text-ink-500">Informe o e-mail da sua conta {isRest ? "de restaurante" : "de cliente"} e enviaremos um link para redefinir.</p>
-              <Field label="E-mail" htmlFor="em">
-                <input id="em" type="email" required className="input" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </Field>
-              {err && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{err}</p>}
-              <Button type="submit" className="w-full" size="lg" loading={busy}>Enviar link</Button>
-            </form>
-          )}
-          <Link to={isRest ? "/restaurant/login" : "/login"} className="mt-6 block text-center text-sm font-semibold text-brand-600">Voltar ao login</Link>
-        </div>
-      </Page>
-    </div>
+    <Shell title={sent ? "Verifique seu e-mail" : "Esqueci minha senha"}
+      subtitle={sent ? undefined : `Informe o e-mail da sua conta ${isRest ? "de restaurante" : "de cliente"} e enviaremos um link para redefinir.`}
+      footer={<Link to={isRest ? "/restaurant/login" : "/login"} className="font-semibold text-brand-700 underline underline-offset-2">Voltar ao login</Link>}>
+      {sent ? (
+        <p className="flex items-start gap-3 text-ink-600">
+          <MailCheck className="h-7 w-7 shrink-0 text-brand-600" aria-hidden />
+          <span>Se existir uma conta com <b>{email}</b>, você vai receber um link para criar uma nova senha.</span>
+        </p>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <Field label="E-mail" htmlFor="em">
+            <input id="em" type="email" required className="input" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          {err && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{err}</p>}
+          <Button type="submit" className="w-full" size="lg" loading={busy}>Enviar link</Button>
+        </form>
+      )}
+    </Shell>
   );
 }
