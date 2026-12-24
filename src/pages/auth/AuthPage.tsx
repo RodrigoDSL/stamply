@@ -114,7 +114,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
                             <input id="nm" className="input" required maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
                           </Field>
                           {isRest && (
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid gap-4 sm:grid-cols-2 sm:gap-3">
                               <Field label="Categoria" htmlFor="cat">
                                 <select id="cat" className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
                                   {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
