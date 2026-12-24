@@ -14,6 +14,7 @@ import { resizeImage } from "@/lib/image";
 import { formatCep, geocodeAddress, lookupCep, onlyDigits } from "@/lib/geo";
 import { DAY_LONG, scheduleLabel, WEEK_DISPLAY, type OpeningSchedule, type Weekday } from "@/lib/openStatus";
 import { Photo } from "@/components/Photo";
+import { StoreProfileCard } from "@/components/StoreProfileCard";
 import { Button, Field, Page, PageHeader, Sheet, StoreAvatar, Switch } from "@/components/ui";
 import { StaffSection } from "@/components/StaffSection";
 import { UnitsSection } from "@/components/UnitsSection";
@@ -215,6 +216,7 @@ export default function Settings() {
   return (
     <Page>
       <PageHeader title="Configurações" subtitle="Dados da loja, aparência no app e conta." />
+      {restaurant && <StoreProfileCard store={restaurant} />}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <form onSubmit={save} className="card space-y-4 p-5 sm:p-6">
           <h2 className="text-lg font-bold">Dados da loja</h2>
@@ -249,7 +251,7 @@ export default function Settings() {
               </select>
             </Field>
           </div>
-          <fieldset className="min-w-0 space-y-2">
+          <fieldset id="shours" tabIndex={-1} className="min-w-0 space-y-2 outline-none">
             <legend className="label">Horário de funcionamento</legend>
             <p className="-mt-1 text-sm text-ink-400">Digite a hora de abrir e de fechar de cada dia. Dia sem hora fica fechado. Se fecha depois da meia-noite, use a hora do dia seguinte (ex.: 18:00 às 02:00).</p>
             <ul className="divide-y divide-dashed divide-ink-100 rounded-2xl ring-1 ring-ink-100">
@@ -303,7 +305,7 @@ export default function Settings() {
                 <Photo src={r.cover_url} alt={`Capa ${r.name}`} color={r.brand_color} className="h-full w-full object-cover" />
               </div>
               <div className="mt-2 flex gap-2">
-                <Button type="button" variant="soft" className="flex-1" loading={uploading === "cover"} disabled={uploading !== null}
+                <Button type="button" variant="soft" className="flex-1" id="scover" loading={uploading === "cover"} disabled={uploading !== null}
                   icon={<ImagePlus className="h-5 w-5" />} onClick={() => coverInput.current?.click()}>{r.cover_url ? "Trocar capa" : "Enviar capa"}</Button>
                 {r.cover_url && <Button type="button" variant="ghost" aria-label="Remover capa" disabled={uploading !== null} onClick={() => removeMedia("cover")}><Trash2 className="h-5 w-5" /></Button>}
               </div>
@@ -316,7 +318,7 @@ export default function Settings() {
               <div className="min-w-0 flex-1">
                 <p className="label">Logo (quadrada)</p>
                 <div className="flex gap-2">
-                  <Button type="button" variant="soft" className="flex-1" loading={uploading === "logo"} disabled={uploading !== null}
+                  <Button type="button" variant="soft" className="flex-1" id="slogo" loading={uploading === "logo"} disabled={uploading !== null}
                     icon={<ImagePlus className="h-5 w-5" />} onClick={() => logoInput.current?.click()}>{r.logo_url ? "Trocar logo" : "Enviar logo"}</Button>
                   {r.logo_url && <Button type="button" variant="ghost" aria-label="Remover logo" disabled={uploading !== null} onClick={() => removeMedia("logo")}><Trash2 className="h-5 w-5" /></Button>}
                 </div>

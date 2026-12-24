@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { readReferral } from "@/lib/referral";
 import { safeNext } from "@/lib/safeNext";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { fetchRole, useAuth } from "@/auth/AuthProvider";
 import { homeFor } from "@/auth/guards";
+import { doorOf, loginOf } from "@/lib/door";
 import { APP_URL, CATEGORIES } from "@/lib/config";
 import { techError } from "@/lib/errors";
 import { signupProblem } from "@/lib/signup";
@@ -25,9 +26,10 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
   // indicação: ?ref=CODIGO&loja=slug (só no cadastro de cliente)
   const referral = isRest ? null : readReferral(params.toString());
   const nav = useNavigate();
-  const { user, role, loading } = useAuth();
+  const { user, role, loading, signOut } = useAuth();
 
-  const [email, setEmail] = useState("");
+  // quem veio da outra porta já traz o e-mail digitado
+  const [email, setEmail] = useState<string>((useLocation().state as { email?: string } | null)?.email ?? "");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [name, setName] = useState("");
@@ -39,11 +41,17 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  // a senha estava certa, mas a conta é da outra área
+  const [wrongDoor, setWrongDoor] = useState(false);
 
   useEffect(() => setMode(initialMode), [initialMode]);
 
   if (loading) return <FullScreenLoader />;
-  if (user && role && !busy) return <Navigate to={role === kind && next ? next : homeFor(role)} replace />;
+  const mine = isRest ? "restaurant" : "customer";
+  const other = isRest ? "customer" : "restaurant";
+  // já existe uma conta aberta: a da área certa segue; a da outra área não passa por esta porta
+  const openOther = !busy && !!user && !!role && doorOf(role) !== mine;
+  if (user && role && !busy && !openOther) return <Navigate to={next ?? homeFor(role)} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -60,11 +68,16 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
           await supabase.auth.signOut();
           throw new Error("Invalid login credentials");
         }
-        // Cada conta vai sempre para a própria área, seja qual for a porta de entrada.
-        // Não mostramos o tipo da conta em mensagem: quem entrou pelo login "errado" só é levado ao lugar certo.
-        // O "next" só vale quando a conta é do tipo desta tela (evita abrir rota de outra área).
-        const fits = r === kind || (kind === "restaurant" && (r === "staff" || r === "manager"));
-        nav(fits && next ? next : homeFor(r), { replace: true });
+        // Cada porta só aceita a própria conta. O aviso só aparece depois da senha certa,
+        // então não revela a estranhos que tipo de conta existe em um e-mail.
+        if (doorOf(r) !== mine) {
+          // só neste aparelho: a pessoa pode estar com a conta aberta em outro
+          await supabase.auth.signOut({ scope: "local" });
+          setPassword("");
+          setWrongDoor(true);
+          return;
+        }
+        nav(next ?? homeFor(r), { replace: true });
         return;
       } else {
         const meta: Record<string, unknown> = isRest
@@ -93,7 +106,27 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
 
   const formBody = (
     <>
-                {sent ? (
+                {openOther || wrongDoor ? (
+                  <div role="alert" className="py-2">
+                    <p className="font-display text-xl font-bold">{isRest ? "Esta conta é de cliente" : "Esta conta é de loja"}</p>
+                    <p className="mt-2 text-ink-600">
+                      {openOther
+                        ? isRest ? "Há uma conta de cliente aberta neste navegador. Para entrar com a loja, saia dela primeiro." : "Há uma conta de loja aberta neste navegador. Para entrar como cliente, saia dela primeiro."
+                        : isRest ? "O painel é só para donos e equipe da loja. Entre pelo app do cliente para ver seus selos." : "O app do cliente é só para quem junta selos. Entre pela página de parceiros para abrir o painel."}
+                    </p>
+                    {openOther ? (
+                      <div className="mt-6 space-y-3">
+                        <Button className="w-full" size="lg" onClick={() => signOut()}>{isRest ? "Sair e entrar com a loja" : "Sair e entrar como cliente"}</Button>
+                        <Button className="w-full" variant="ghost" onClick={() => nav(homeFor(role), { replace: true })}>{isRest ? "Voltar para o app do cliente" : "Voltar para o painel da loja"}</Button>
+                      </div>
+                    ) : (
+                      <div className="mt-6 space-y-3">
+                        <Button className="w-full" size="lg" onClick={() => nav(loginOf(other), { state: { email: email.trim() } })}>{isRest ? "Ir para o login do cliente" : "Ir para o login da loja"}</Button>
+                        <Button className="w-full" variant="ghost" onClick={() => { setWrongDoor(false); setEmail(""); }}>Usar outro e-mail</Button>
+                      </div>
+                    )}
+                  </div>
+                ) : sent ? (
                   <div className="py-4 text-center">
                     <p className="font-display text-xl font-bold">Confira seu e-mail</p>
                     <p className="mt-2 text-ink-500">Enviamos um link para <b>{email}</b>. Confirme e depois entre aqui.</p>

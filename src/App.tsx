@@ -85,10 +85,10 @@ export default function App() {
         <Route path="/parceiros" element={<PartnerLanding />} />
         <Route path="/parceiros/ajuda" element={<Help audience="partner" />} />
         <Route path="/parceiros/*" element={<Navigate to="/parceiros" replace />} />
-        <Route path="/login" element={<AuthPage kind="customer" />} />
-        <Route path="/cadastro" element={<AuthPage kind="customer" initialMode="signup" />} />
-        <Route path="/restaurant/login" element={<AuthPage kind="restaurant" />} />
-        <Route path="/restaurant/cadastro" element={<AuthPage kind="restaurant" initialMode="signup" />} />
+        <Route path="/login" element={<AuthPage key="cliente" kind="customer" />} />
+        <Route path="/cadastro" element={<AuthPage key="cliente" kind="customer" initialMode="signup" />} />
+        <Route path="/restaurant/login" element={<AuthPage key="loja" kind="restaurant" />} />
+        <Route path="/restaurant/cadastro" element={<AuthPage key="loja" kind="restaurant" initialMode="signup" />} />
         <Route path="/esqueci-senha" element={<ForgotPassword />} />
         <Route path="/redefinir-senha" element={<ResetPassword />} />
         <Route path="/scan" element={<ScanLink />} />

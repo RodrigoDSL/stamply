@@ -146,7 +146,7 @@ function Poster({ name, reward, link, color, big }: { name: string; reward: Rewa
         <p className={`font-bold ${big ? "text-2xl" : "text-xl"}`}>Aponte a câmera e entre no programa</p>
         <p className="mt-1 text-ink-500">Depois, peça seu selo no caixa a cada compra.</p>
       </div>
-      <Logo className="h-6" />
+      <Logo className="mt-2" />
     </div>
   );
 }
