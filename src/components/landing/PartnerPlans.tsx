@@ -29,20 +29,20 @@ export function PartnerPlans() {
         {(plans.length ? plans : PLACEHOLDER).map((p) => {
           const pro = p.id === "pro";
           return (
-            <div key={p.id} className={cn("flex flex-col rounded-3xl p-8", pro ? "bg-partner text-white" : "border-2 border-ink-100")}>
+            <div key={p.id} className={cn("flex flex-col rounded-3xl p-8", pro ? "bg-navy text-white" : "border-2 border-ink-100")}>
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className={cn("text-2xl font-bold", pro && "text-white")}>{p.name}</h3>
-                {pro && <span className="rounded-full bg-sun px-3 py-1 text-sm font-bold text-navy">Mais completo</span>}
+                {pro && <span className="rounded-full bg-brand-500 px-3 py-1 text-sm font-bold text-navy">Mais completo</span>}
               </div>
               <p className="mt-4 font-display text-5xl font-extrabold tracking-[-.02em]">
                 {p.price_cents ? formatPrice(p.price_cents) : "…"}<span className={cn("text-lg font-semibold", pro ? "text-white/80" : "text-ink-500")}>/mês</span>
               </p>
               <ul className="mb-8 mt-6 space-y-3">
                 {PLAN_FEATURES[p.id].map((f) => (
-                  <li key={f} className="flex gap-3"><Check className={cn("h-5 w-5 shrink-0", pro ? "text-sun" : "text-partner")} aria-hidden />{f}</li>
+                  <li key={f} className="flex gap-3"><Check className={cn("h-5 w-5 shrink-0", pro ? "text-brand-400" : "text-brand-700")} aria-hidden />{f}</li>
                 ))}
               </ul>
-              <Link to={SITES.partner.signup} className={cn("mt-auto flex min-h-[52px] items-center justify-center rounded-xl font-semibold", pro ? "bg-sun text-navy hover:bg-sun/90" : "border-2 border-navy hover:bg-ink-50")}>
+              <Link to={SITES.partner.signup} className={cn("mt-auto flex min-h-[52px] items-center justify-center rounded-xl font-semibold", pro ? "bg-brand-500 text-navy hover:bg-brand-400" : "border-2 border-navy hover:bg-ink-50")}>
                 Começar o teste grátis
               </Link>
             </div>

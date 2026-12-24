@@ -3,9 +3,9 @@ import { Bell, HeartPulse, ShieldCheck } from "lucide-react";
 const STATS = [["Selos hoje", "128", "+12%"], ["Clientes ativos", "1.240", "+4%"], ["NPS", "62", "Muito bom"]];
 const DAYS = [30, 45, 38, 60, 52, 75, 68, 90, 72, 84, 96, 80, 88, 70];
 const ALERTS = [
-  { icon: HeartPulse, text: "18 clientes em risco", tone: "bg-amber-50 text-amber-900" },
-  { icon: ShieldCheck, text: "1 alerta de segurança", tone: "bg-red-50 text-red-800" },
-  { icon: Bell, text: "Campanha enviada a 312", tone: "bg-emerald-50 text-emerald-800" }
+  { icon: HeartPulse, text: "18 clientes em risco" },
+  { icon: ShieldCheck, text: "1 alerta de segurança" },
+  { icon: Bell, text: "Campanha enviada a 312" }
 ];
 
 /** Amostra do painel do parceiro, com dados de exemplo. Só ilustração. */
@@ -19,7 +19,7 @@ export function PanelPreview() {
             <div key={label} className="rounded-xl bg-ink-50 p-3">
               <p className="text-xs text-ink-500">{label}</p>
               <p className="mt-1 font-display text-2xl font-bold tabular-nums">{value}</p>
-              <p className="text-xs font-semibold text-emerald-700">{note}</p>
+              <p className="text-xs font-semibold text-brand-700">{note}</p>
             </div>
           ))}
         </div>
@@ -27,11 +27,11 @@ export function PanelPreview() {
           <div className="rounded-xl bg-ink-50 p-3">
             <p className="mb-2 text-xs text-ink-500">Selos por dia</p>
             <div className="flex h-24 items-end gap-1">
-              {DAYS.map((h, n) => <span key={n} className={h === 96 ? "flex-1 rounded-t bg-[#FF7A00]" : "flex-1 rounded-t bg-partner"} style={{ height: `${h}%` }} />)}
+              {DAYS.map((h, n) => <span key={n} className={h === 96 ? "flex-1 rounded-t bg-navy" : "flex-1 rounded-t bg-brand-500"} style={{ height: `${h}%` }} />)}
             </div>
           </div>
           <div className="space-y-2">
-            {ALERTS.map((a) => <p key={a.text} className={`flex items-center gap-2 rounded-xl p-3 text-sm font-medium ${a.tone}`}><a.icon className="h-4 w-4 shrink-0" />{a.text}</p>)}
+            {ALERTS.map((a) => <p key={a.text} className="flex items-center gap-2 rounded-xl bg-brand-50 p-3 text-sm font-medium"><a.icon className="h-4 w-4 shrink-0 text-brand-700" />{a.text}</p>)}
           </div>
         </div>
       </div>
