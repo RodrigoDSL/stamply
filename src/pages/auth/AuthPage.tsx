@@ -54,18 +54,16 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
         const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         const r = await fetchRole(data.user.id);
-        // cada login só aceita o seu tipo de conta (funcionário entra pelo login de restaurantes)
-        const fits = r === kind || (kind === "restaurant" && (r === "staff" || r === "manager"));
-        if (!fits) {
+        if (!r) {
           await supabase.auth.signOut();
-          setErr(
-            r === "restaurant" || r === "staff" || r === "manager"
-              ? "Esta é uma conta de restaurante. Use o login de restaurantes."
-              : "Esta é uma conta de cliente. Use o login de clientes."
-          );
-          return;
+          throw new Error("Invalid login credentials");
         }
-        nav(next && r === kind ? next : homeFor(r), { replace: true });
+        // Cada conta vai sempre para a própria área, seja qual for a porta de entrada.
+        // Não mostramos o tipo da conta em mensagem: quem entrou pelo login "errado" só é levado ao lugar certo.
+        // O "next" só vale quando a conta é do tipo desta tela (evita abrir rota de outra área).
+        const fits = r === kind || (kind === "restaurant" && (r === "staff" || r === "manager"));
+        nav(fits && next ? next : homeFor(r), { replace: true });
+        return;
       } else {
         if (password.length < 8) throw new Error("Password should be at least 8 characters");
         const meta: Record<string, unknown> = isRest
