@@ -30,7 +30,9 @@ Stack: React 18 + TypeScript + Vite + Tailwind + Framer Motion, com Supabase (Po
 
 **Conquistas** (Perfil do cliente): 8 conquistas calculadas pelo histórico (primeiro selo, 5 lojas, cliente fiel, 50 selos...).
 
-**Ajuda e suporte**: Central de ajuda em `/ajuda` (perguntas de clientes e de lojas, com busca), link no Perfil, no rodapé e no topo do Portal do Parceiro. Com `VITE_SUPPORT_WHATSAPP` (ex.: 5511999990000) aparece o botão de WhatsApp; sem ele, só o e-mail. Uma faixa vermelha avisa quando o aparelho fica sem internet.
+**Dois sites públicos** (`src/lib/site.ts`): `/` fala só com o cliente e `/parceiros` só com a loja (recursos, planos, dúvidas). Eles se ligam apenas pelo rodapé.
+
+**Ajuda e suporte**: Central de ajuda do cliente em `/ajuda` e da loja em `/parceiros/ajuda` (com busca), link no Perfil, no rodapé e no topo do Portal do Parceiro. Com `VITE_SUPPORT_WHATSAPP` (ex.: 5511999990000) aparece o botão de WhatsApp; sem ele, só o e-mail. Uma faixa vermelha avisa quando o aparelho fica sem internet.
 
 **Contas**
 - Login e cadastro separados: `/login` (cliente) e `/restaurant/login` (restaurante), com "Esqueci minha senha" e redefinição.

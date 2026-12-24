@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthProvider";
 import { FullScreenLoader } from "@/components/ui";
@@ -29,4 +30,12 @@ export function RequireRole({ role }: { role: Role }) {
 /** Leva quem já está logado direto para a sua área. */
 export function homeFor(role: Role | null) {
   return homeForRole(role);
+}
+
+/** Páginas públicas dos dois sites: quem já entrou vai direto para a própria área. */
+export function SignedOutOnly({ children }: { children: ReactNode }) {
+  const { user, role, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (user && role) return <Navigate to={homeFor(role)} replace />;
+  return <>{children}</>;
 }

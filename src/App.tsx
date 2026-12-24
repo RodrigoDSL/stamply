@@ -7,11 +7,13 @@ import { CustomerLayout } from "./layouts/CustomerLayout";
 import { RestaurantLayout } from "./layouts/RestaurantLayout";
 import { lazyPage } from "./lib/lazyPage";
 import { supabaseConfigured } from "./lib/supabase";
+import { useSiteMeta } from "./lib/useSiteMeta";
 import Landing from "./pages/Landing";
 import AuthPage from "./pages/auth/AuthPage";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 import RedeemInfo from "./pages/RedeemInfo";
+const PartnerLanding = lazyPage(() => import("./pages/PartnerLanding"));
 const Status = lazyPage(() => import("./pages/Status"));
 const Legal = lazyPage(() => import("./pages/Legal"));
 const Help = lazyPage(() => import("./pages/Help"));
@@ -56,7 +58,14 @@ function LegacyStore() {
   return <Navigate to={`/app/loja/${slug}`} replace />;
 }
 
+/** /ajuda é do cliente; os links antigos com ?para=loja seguem para a ajuda do parceiro. */
+function CustomerHelp() {
+  const { search } = useLocation();
+  return new URLSearchParams(search).get("para") === "loja" ? <Navigate to="/parceiros/ajuda" replace /> : <Help audience="customer" />;
+}
+
 export default function App() {
+  useSiteMeta(useLocation().pathname);
   if (!supabaseConfigured) {
     return (
       <div className="grid min-h-[100svh] place-items-center p-6 text-center">
@@ -73,6 +82,9 @@ export default function App() {
       <OfflineBanner />
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/parceiros" element={<PartnerLanding />} />
+        <Route path="/parceiros/ajuda" element={<Help audience="partner" />} />
+        <Route path="/parceiros/*" element={<Navigate to="/parceiros" replace />} />
         <Route path="/login" element={<AuthPage kind="customer" />} />
         <Route path="/cadastro" element={<AuthPage kind="customer" initialMode="signup" />} />
         <Route path="/restaurant/login" element={<AuthPage kind="restaurant" />} />
@@ -82,7 +94,7 @@ export default function App() {
         <Route path="/scan" element={<ScanLink />} />
         <Route path="/r/:token" element={<RedeemInfo />} />
         <Route path="/status" element={<Status />} />
-        <Route path="/ajuda" element={<Help />} />
+        <Route path="/ajuda" element={<CustomerHelp />} />
         <Route path="/admin" element={<AdminPanel />} />
         <Route path="/termos" element={<Legal kind="termos" />} />
         <Route path="/privacidade" element={<Legal kind="privacidade" />} />

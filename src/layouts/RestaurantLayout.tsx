@@ -188,7 +188,7 @@ export function RestaurantLayout() {
                 <button onClick={() => setOpen(false)} className="grid h-11 w-11 place-items-center rounded-lg text-ink-300 hover:bg-white/10" aria-label="Fechar menu"><X className="h-5 w-5" /></button>
               </div>
               <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Menu do parceiro"><NavItems animated={false} onNavigate={() => setOpen(false)} /></nav>
-              <NavLink to="/ajuda?para=loja" className="mx-3 mb-2 flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-ink-300 hover:bg-white/5 hover:text-white">
+              <NavLink to="/parceiros/ajuda" className="mx-3 mb-2 flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-ink-300 hover:bg-white/5 hover:text-white">
                 <LifeBuoy className="h-[18px] w-[18px]" /> Ajuda e suporte
               </NavLink>
               <div className="flex items-center gap-3 border-t border-white/10 p-4 safe-b">
@@ -210,7 +210,7 @@ export function RestaurantLayout() {
             <span className="font-semibold text-fg">{current?.label ?? "Início"}</span>
           </div>
           <div className="flex items-center gap-2">
-            <NavLink to="/ajuda?para=loja" className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-subtle hover:text-fg">
+            <NavLink to="/parceiros/ajuda" className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-subtle hover:text-fg">
               <LifeBuoy className="h-4 w-4" /> Ajuda
             </NavLink>
             {canOpen(role, "/restaurant/validar") && (

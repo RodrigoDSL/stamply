@@ -186,8 +186,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
   }
   return (
     <CustomerShell title={login ? "Entre para ver seus selos" : "Crie sua conta grátis"}
-      subtitle={login ? undefined : "Um cartão para cada loja, sem papel."}
-      footer={<>Tem um restaurante? <Link to="/restaurant/login" className="font-semibold text-brand-700 underline underline-offset-2">Acesse o Portal do Parceiro</Link></>}>
+      subtitle={login ? undefined : "Um cartão para cada loja, sem papel."}>
       {formBody}
     </CustomerShell>
   );

@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { categoryLabel, SYSTEM_CATEGORIES, systemCategory, type CategoryId } from "@/lib/categories";
+import { SITES } from "@/lib/site";
 import { cn } from "@/lib/format";
 import { Photo } from "@/components/Photo";
 
 type Store = { id: string; name: string; slug: string; category: string; city: string | null; brand_color: string; cover_url: string | null };
 
-/** Com menos lojas que isto a vitrine passaria impressão de vazio: mostramos o convite para lojistas. */
+/** Com menos lojas que isto a vitrine passaria impressão de vazio: mostramos o convite para criar a conta. */
 export const MIN_STORES = 3;
 
 export function PartnerStores() {
@@ -34,7 +35,7 @@ export function PartnerStores() {
             <h2 id="lj-t" className="font-display text-3xl font-extrabold tracking-[-.02em]">As primeiras lojas estão entrando agora</h2>
             <p className="mt-2 max-w-[58ch] text-lg text-ink-500">Cafés, padarias, pizzarias, açaís e restaurantes. Tem um lugar que você ama? Mostre o Stamply para o dono.</p>
           </div>
-          <Link to="/restaurant/cadastro" className="inline-flex min-h-[52px] items-center justify-center rounded-2xl border-2 border-navy px-6 font-semibold hover:bg-ink-50">Cadastrar minha loja</Link>
+          <Link to={SITES.customer.signup} className="inline-flex min-h-[52px] items-center justify-center rounded-2xl border-2 border-navy px-6 font-semibold hover:bg-ink-50">Quero juntar selos</Link>
         </div>
       </section>
     );
