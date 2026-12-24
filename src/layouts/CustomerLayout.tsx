@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { Spinner } from "@/components/ui";
 import { toast } from "sonner";
 import { applyTheme } from "@/lib/theme";
+import { ensurePushKey } from "@/lib/push";
 import { CustomerIntro } from "@/components/CustomerIntro";
 
 const items = [
@@ -37,6 +38,7 @@ export function CustomerLayout() {
   // selos chegando de qualquer loja aparecem como aviso, mesmo fora da tela de escanear
   useEffect(() => {
     if (!user) return;
+    ensurePushKey(); // já deixa pronto o convite de avisos
     supabase
       .from("notifications")
       .select("id", { count: "exact", head: true })

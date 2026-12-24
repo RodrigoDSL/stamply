@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
 import { toast } from "sonner";
-import { currentPushAvailability, subscribeToPush } from "@/lib/push";
+import { currentPushAvailability, ensurePushKey, subscribeToPush } from "@/lib/push";
 import { dismissedRecently } from "@/lib/prompts";
 import { techError } from "@/lib/errors";
 import { Button } from "./ui";
@@ -14,7 +14,7 @@ export function pushPromptWanted(now = new Date()): boolean {
 }
 
 /**
- * Convite contextual para ativar avisos (mostrado depois de ganhar selos, nunca no login).
+ * Convite contextual para ativar avisos (depois de ganhar selos e na tela Avisos, nunca no login).
  * - já permitido: só garante a assinatura, sem mostrar nada;
  * - negado, sem suporte ou iPhone fora do app: não mostra nada (nunca pergunta em loop).
  */
@@ -23,7 +23,13 @@ export function PushPrompt({ customerId, onDone }: { customerId: string; onDone?
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (currentPushAvailability() === "granted") subscribeToPush(customerId).catch(() => undefined);
+    let alive = true;
+    ensurePushKey().then(() => {
+      if (!alive) return;
+      setVisible(pushPromptWanted());
+      if (currentPushAvailability() === "granted") subscribeToPush(customerId).catch(() => undefined);
+    });
+    return () => { alive = false; };
   }, [customerId]);
 
   if (!visible) return null;
@@ -53,7 +59,7 @@ export function PushPrompt({ customerId, onDone }: { customerId: string; onDone?
         <BellRing className="mt-0.5 h-6 w-6 shrink-0 text-brand-500" />
         <div>
           <p className="font-semibold">Quer saber quando tiver prêmio?</p>
-          <p className="text-sm text-muted">Avisamos no celular quando você puder resgatar. No máximo um aviso por loja por dia.</p>
+          <p className="text-sm text-muted">Avisamos no celular sobre seus prêmios e, se você aceitou, as ofertas das lojas. No máximo um aviso por loja por dia.</p>
         </div>
       </div>
       <div className="mt-3 flex gap-2">

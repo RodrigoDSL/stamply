@@ -8,6 +8,7 @@ import { useLoad } from "@/lib/useLoad";
 import { when } from "@/lib/format";
 import type { Notification } from "@/lib/types";
 import { EmptyState, Page, Skeleton } from "@/components/ui";
+import { PushPrompt } from "@/components/PushPrompt";
 import type { CustomerOutlet } from "@/layouts/CustomerLayout";
 
 export default function Notifications() {
@@ -31,6 +32,8 @@ export default function Notifications() {
     <Page className="px-5 pt-3 safe-t">
       <button onClick={() => nav(-1)} className="flex min-h-[44px] items-center gap-2 rounded-xl px-1 font-medium text-muted"><ArrowLeft className="h-5 w-5" /> Voltar</button>
       <h1 className="mt-2 text-[28px] font-bold">Avisos</h1>
+      {/* quem ganha selo pelo cartão no caixa não passa pela tela de escanear: o convite também fica aqui */}
+      {user && <PushPrompt customerId={user.id} />}
       <div className="mt-5 space-y-3">
         {loading && !data ? (
           [0, 1].map((i) => <Skeleton key={i} className="h-24" />)

@@ -3,6 +3,8 @@ import { reportError } from "../_shared/monitor.ts";
 //
 // POST { customer_id, restaurant_id, title?, body?, url? }  →  { sent, removed, skipped? }
 //
+// POST { action: "key" }  →  { public_key }: chave pública de push, para qualquer conta logada.
+//
 // Quem pode chamar:
 //  - o próprio cliente, só para avisar a si mesmo de prêmio liberado: o servidor confere
 //    o saldo e monta título, texto e link (o que vier do app é ignorado);
@@ -13,9 +15,9 @@ import { reportError } from "../_shared/monitor.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { deliverAll, sendPush, type VapidKeys } from "../_shared/webpush.ts";
-import { alreadySentToday, canRestaurantMessage, clean, safePath } from "../_shared/pushRules.ts";
+import { alreadySentToday, canRestaurantMessage, clean, publicPushKey, safePath } from "../_shared/pushRules.ts";
 
-type Body = { customer_id?: string; restaurant_id?: string; title?: string; body?: string; url?: string };
+type Body = { action?: string; customer_id?: string; restaurant_id?: string; title?: string; body?: string; url?: string };
 
 
 Deno.serve(async (req) => {
@@ -33,6 +35,8 @@ Deno.serve(async (req) => {
     if (!caller) return json({ ok: false, message: "Faça login." }, 401);
 
     const b = (await req.json()) as Body;
+    // o app pede a chave pública aqui: assim ela sempre combina com a privada dos secrets
+    if (b.action === "key") return json({ ok: true, public_key: publicPushKey(Deno.env.get("VAPID_PUBLIC_KEY")) });
     const customerId = clean(b.customer_id, 64);
     const restaurantId = clean(b.restaurant_id, 64);
     if (!customerId || !restaurantId) return json({ ok: false, message: "Informe customer_id e restaurant_id." }, 400);

@@ -152,7 +152,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
                       {mode === "signup" && !isRest && (
                         <label className="flex cursor-pointer items-start gap-3 text-sm text-ink-600">
                           <input type="checkbox" className="mt-0.5 h-5 w-5 accent-brand-500" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} />
-                          Aceito receber ofertas das lojas onde junto selos por WhatsApp e e-mail.
+                          Aceito receber ofertas das lojas onde junto selos por aviso no celular, WhatsApp e e-mail.
                         </label>
                       )}
                       {err && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{err}</p>}
