@@ -76,7 +76,7 @@ export function CustomerLayout() {
                 className={({ isActive }) =>
                   cn(
                     "relative flex min-h-[52px] w-full flex-col items-center justify-end gap-1 text-[11px] font-semibold",
-                    isActive ? "text-brand-600 dark:text-brand-400" : "text-muted"
+                    isActive ? "text-accent" : "text-muted"
                   )
                 }
               >
@@ -85,11 +85,11 @@ export function CustomerLayout() {
                     <>
                       <motion.span
                         whileTap={{ scale: 0.92 }}
-                        className="-mt-8 grid h-[62px] w-[62px] place-items-center rounded-full bg-gradient-to-br from-brand-500 to-rose-500 text-white shadow-glow ring-[5px] ring-surface"
+                        className="-mt-8 grid h-[62px] w-[62px] place-items-center rounded-full bg-brand-500 text-navy shadow-glow ring-[5px] ring-surface"
                       >
                         <it.icon className="h-7 w-7" />
                       </motion.span>
-                      <span className={isActive ? "text-brand-600 dark:text-brand-400" : "text-muted"}>{it.label}</span>
+                      <span className={isActive ? "text-accent" : "text-muted"}>{it.label}</span>
                     </>
                   ) : (
                     <>

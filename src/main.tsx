@@ -6,6 +6,7 @@ import App from "./App";
 import { AuthProvider } from "./auth/AuthProvider";
 import "./index.css";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { UpdateNotice } from "./components/UpdateNotice";
 import { installErrorReporting } from "./lib/monitor";
 import { rpc } from "./lib/supabase";
 
@@ -20,6 +21,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <AuthProvider>
         <App />
+        <UpdateNotice />
         <Toaster position="top-center" richColors closeButton toastOptions={{ style: { borderRadius: 16, fontFamily: "Inter" } }} />
       </AuthProvider>
     </BrowserRouter>

@@ -139,21 +139,21 @@ export default function Discover() {
 
   return (
     <Page className="bg-dots">
-      {/* Cabeçalho em degradê quente (app de consumo) com malha de pontos; texto branco */}
-      <header className="relative overflow-hidden rounded-b-[2rem] bg-gradient-to-br from-brand-600 to-rose-600 px-5 pb-6 pt-6 text-white safe-t">
+      {/* Cabeçalho laranja da marca com malha de pontos; texto azul-marinho */}
+      <header className="relative overflow-hidden rounded-b-[2rem] bg-brand-500 px-5 pb-6 pt-6 text-navy safe-t">
         <div className="bg-dots-head pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative">
         <div className="flex items-center justify-between">
-          <span role="img" aria-label="Stamply"><Logo light /></span>
-          <Link to="/app/avisos" className="relative grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/15" aria-label={`Avisos${unread ? `, ${unread} novos` : ""}`}>
+          <span role="img" aria-label="Stamply"><Logo className="text-navy" /></span>
+          <Link to="/app/avisos" className="relative grid h-11 w-11 place-items-center rounded-2xl bg-navy text-white" aria-label={`Avisos${unread ? `, ${unread} novos` : ""}`}>
             <Bell className="h-5 w-5" />
             {unread > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-navy">{unread > 9 ? "9+" : unread}</span>
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-[11px] font-bold text-navy ring-2 ring-brand-500">{unread > 9 ? "9+" : unread}</span>
             )}
           </Link>
         </div>
-        <h1 className="mt-4 text-[26px] font-bold leading-tight text-white">{first ? `Olá, ${first}!` : "Descobrir"}</h1>
-        <p className="text-sm text-white/80">Junte selos e troque por prêmios nos lugares perto de você.</p>
+        <h1 className="mt-4 text-[26px] font-bold leading-tight text-navy">{first ? `Olá, ${first}!` : "Descobrir"}</h1>
+        <p className="text-sm text-navy">Junte selos e troque por prêmios nos lugares perto de você.</p>
         </div>
       </header>
 
@@ -237,8 +237,8 @@ export default function Discover() {
         </button>
         {fav.ids.size > 0 && (
           <button type="button" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)}
-            className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", onlyFav ? "bg-rose-500 text-white ring-rose-500" : "bg-surface text-fg ring-line")}>
-            <Heart className={cn("h-4 w-4", onlyFav ? "fill-white" : "fill-rose-500 text-rose-500")} aria-hidden /> Favoritas
+            className={cn("inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 transition", onlyFav ? "bg-brand-500 text-navy ring-brand-500" : "bg-surface text-fg ring-line")}>
+            <Heart className={cn("h-4 w-4", onlyFav ? "fill-navy" : "fill-brand-500 text-brand-500")} aria-hidden /> Favoritas
           </button>
         )}
       </div>

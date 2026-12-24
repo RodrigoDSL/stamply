@@ -126,12 +126,12 @@ export default function ProfilePage() {
   return (
     <Page className="px-5 pt-8 safe-t">
       <div className="ticket-wrap">
-        <div className="ticket flex items-center gap-4 bg-gradient-to-br from-brand-600 to-rose-600 p-5 text-white" style={{ ["--notch" as string]: "11px" }}>
-          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-brand-500 font-display text-2xl font-bold">{initials(profile?.full_name ?? "")}</div>
+        <div className="ticket flex items-center gap-4 bg-navy p-5 text-white" style={{ ["--notch" as string]: "11px" }}>
+          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-brand-500 font-display text-2xl font-bold text-navy">{initials(profile?.full_name ?? "")}</div>
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-bold text-white">{profile?.full_name || "Meu perfil"}</h1>
             <p className="truncate text-sm text-white/70">{user?.email}</p>
-            <p className="text-xs text-white/50">Cliente desde {shortDate(profile?.created_at)}</p>
+            <p className="text-xs text-white/70">Cliente desde {shortDate(profile?.created_at)}</p>
           </div>
         </div>
       </div>
