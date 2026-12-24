@@ -42,3 +42,16 @@ export function syncWallet(restaurantId: string): void {
     .then(() => supabase.functions.invoke("wallet-google", { body: { action: "sync", restaurant_id: restaurantId } }))
     .catch(() => undefined);
 }
+
+/**
+ * A loja mudou a cartela ou os prêmios: atualiza o cartão salvo quando o cliente abre a loja no app.
+ * `shown` é o que o cartão mostra; só chama o Google quando isso muda, e tenta de novo na próxima se falhar.
+ */
+export async function syncWalletIfChanged(userId: string, restaurantId: string, shown: string): Promise<void> {
+  if (!googleWalletOn()) return;
+  const key = `stamply.wallet.${userId}.${restaurantId}`;
+  try {
+    if (localStorage.getItem(key) === shown) return;
+    if (await refreshWallet(restaurantId)) localStorage.setItem(key, shown);
+  } catch { /* sem armazenamento: a carteira segue atualizando em selo e resgate */ }
+}

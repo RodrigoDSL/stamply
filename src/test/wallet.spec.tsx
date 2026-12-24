@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ supabase: { functions: { invoke: m.invoke } } }));
 
 import { GoogleWalletButton } from "@/components/GoogleWalletButton";
-import { refreshWallet, syncWallet, syncWalletCard } from "@/lib/wallet";
+import { refreshWallet, syncWallet, syncWalletCard, syncWalletIfChanged } from "@/lib/wallet";
 
 beforeEach(() => { m.invoke.mockReset(); vi.stubEnv("VITE_GOOGLE_WALLET", "1"); });
 
@@ -57,5 +57,19 @@ describe("Google Wallet", () => {
     expect(await refreshWallet("r1")).toBe(true);
     m.invoke.mockRejectedValueOnce(new Error("rede"));
     expect(await refreshWallet("r1")).toBe(false);
+  });
+
+  it("loja mudou a cartela: atualiza uma vez por mudança e repete se falhar", async () => {
+    localStorage.clear();
+    m.invoke.mockResolvedValueOnce({ data: { ok: true, failed: 1 }, error: null });
+    await syncWalletIfChanged("u1", "r1", "1/3");
+    m.invoke.mockResolvedValue({ data: { ok: true, failed: 0 }, error: null });
+    await syncWalletIfChanged("u1", "r1", "1/3");
+    expect(m.invoke).toHaveBeenCalledTimes(2);
+    await syncWalletIfChanged("u1", "r1", "1/3");
+    expect(m.invoke).toHaveBeenCalledTimes(2);
+    await syncWalletIfChanged("u1", "r1", "1/10");
+    expect(m.invoke).toHaveBeenCalledTimes(3);
+    expect(m.invoke).toHaveBeenLastCalledWith("wallet-google", { body: { action: "sync", restaurant_id: "r1" } });
   });
 });
