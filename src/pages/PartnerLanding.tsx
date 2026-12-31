@@ -3,17 +3,20 @@ import {
   BarChart3, Cake, Check, Crown, HeartPulse, Megaphone, MonitorSmartphone, PlugZap, QrCode, ShieldCheck, Smile, UserPlus, Users, Wallet, X
 } from "lucide-react";
 import { SignedOutOnly } from "@/auth/guards";
-import { PanelPreview } from "@/components/landing/PanelPreview";
+import { HeroScene, ProductScenes } from "@/components/landing/ProductScenes";
+import { PaybackCalc } from "@/components/landing/PaybackCalc";
+import { WhatsAppLink } from "@/components/landing/WhatsAppLink";
 import { PartnerPlans } from "@/components/landing/PartnerPlans";
 import { FaqSection } from "@/components/site/FaqSection";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader, type NavItem } from "@/components/site/SiteHeader";
 import { Awning } from "@/components/site/Storefront";
 import { SITES } from "@/lib/site";
+import { usePlans } from "@/lib/usePlans";
 
 const site = SITES.partner;
 
-const NAV: NavItem[] = [["#recursos", "Recursos"], ["#comecar", "Como começar"], ["#planos", "Planos"], ["#duvidas", "Dúvidas"]];
+const NAV: NavItem[] = [["#por-dentro", "Por dentro"], ["#recursos", "Recursos"], ["#conta", "Quanto custa"], ["#planos", "Planos"], ["#duvidas", "Dúvidas"]];
 
 const PAPER = [
   ["O cliente esqueceu o cartão", "Perde o carimbo e a vontade de juntar", "A cartela está no celular dele"],
@@ -69,19 +72,22 @@ const FAQ: [string, string][] = [
   ["Como funciona o teste grátis?", "São 14 dias com todos os recursos do plano Pro, sem cartão. No fim, escolha um plano para continuar. Os selos dos clientes não se perdem."],
   ["Preciso de algum equipamento?", "Não. Serve o celular, o computador ou o tablet que você já tem no balcão."],
   ["Meus funcionários veem os números da loja?", "Não. O funcionário só usa as telas do caixa. O gerente vê o painel."],
+  ["O restaurante tem um login só?", "Não. O dono, o gerente e cada atendente entram com o próprio e-mail e senha. No tablet do balcão, a equipe pode usar só o nome e um PIN de 4 números."],
   ["Tenho mais de uma loja. Serve?", "Sim, no plano Pro. As unidades da mesma marca dividem a cartela, e cada uma tem o seu relatório."],
   ["Os dados dos clientes estão protegidos?", "Seguimos a LGPD: o cliente só recebe ofertas se aceitar, pode baixar os próprios dados e excluir a conta."]
 ];
 
-/** Site para quem tem loja (/parceiros). O site do cliente não mostra nada daqui. */
+/** Página inicial (/): vende o Stamply para o restaurante. O consumidor tem o site dele em /clientes. */
 export default function PartnerLanding() {
+  const plans = usePlans();
   return (
     <SignedOutOnly>
       <div className="min-h-[100svh] bg-white text-navy">
         <div className="bg-ink-950">
           <div className="mx-auto max-w-6xl px-5 safe-t">
-            <SiteHeader home={site.home} tag="Parceiros" nav={NAV} onDark actions={
+            <SiteHeader home={site.home} nav={NAV} menuOnly={[[SITES.customer.home, "Sou cliente"]]} onDark actions={
               <>
+                <Link to={SITES.customer.home} className="hidden min-h-[44px] items-center rounded-xl px-3 text-sm font-semibold text-white/85 hover:bg-white/10 md:flex">Sou cliente</Link>
                 <Link to={site.login} className="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-semibold hover:bg-white/10">Entrar</Link>
                 <Link to={site.signup} className="hidden min-h-[44px] items-center rounded-xl bg-brand-500 px-4 text-sm font-semibold text-navy hover:bg-brand-400 sm:flex">Cadastrar loja</Link>
               </>
@@ -92,16 +98,21 @@ export default function PartnerLanding() {
         <main>
           <div className="overflow-hidden bg-navy">
             <Awning />
-            <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-12 lg:grid-cols-[1fr_1.05fr] lg:pb-24 lg:pt-16">
+            <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-12 lg:grid-cols-[1fr_1.2fr] lg:pb-24 lg:pt-16">
               <div>
-                <h1 className="font-display text-[42px] font-extrabold leading-[1] tracking-[-.03em] text-white sm:text-[58px] lg:text-[64px]">Saiba quem volta e quem sumiu.</h1>
-                <p className="mt-6 max-w-[42ch] text-lg text-white/90 sm:text-xl">O programa de fidelidade, o caixa e os números da sua loja no mesmo lugar.</p>
-                <Link to={site.signup} className="mt-9 inline-flex min-h-[56px] items-center rounded-xl bg-brand-500 px-7 text-lg font-semibold text-navy hover:bg-brand-400">Testar 14 dias grátis</Link>
+                <h1 className="font-display text-[42px] font-extrabold leading-[1] tracking-[-.03em] text-white sm:text-[58px] lg:text-[64px]">Faça o cliente voltar ao seu restaurante.</h1>
+                <p className="mt-6 max-w-[42ch] text-lg text-white/90 sm:text-xl">Troque o cartão de papel por selos no celular. O cliente junta e ganha prêmio, e você vê quem volta e quem sumiu.</p>
+                <div className="mt-9 flex flex-wrap gap-3">
+                  <Link to={site.signup} className="inline-flex min-h-[56px] items-center justify-center rounded-xl bg-brand-500 px-7 text-lg font-semibold text-navy hover:bg-brand-400">Testar 14 dias grátis</Link>
+                  <WhatsAppLink className="border-2 border-white/40 text-white hover:bg-white/10" />
+                </div>
                 <p className="mt-3 text-white/80">Sem cartão de crédito e sem equipamento novo.</p>
               </div>
-              <PanelPreview />
+              <HeroScene />
             </div>
           </div>
+
+          <ProductScenes />
 
           <section aria-labelledby="pp-t" className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
             <h2 id="pp-t" className="max-w-[20ch] font-display text-4xl font-extrabold leading-tight tracking-[-.02em] sm:text-5xl">O que muda sem o cartão de papel</h2>
@@ -146,9 +157,9 @@ export default function PartnerLanding() {
             </div>
           </section>
 
-          <section id="comecar" aria-labelledby="cm-t" className="scroll-mt-6 bg-brand-500">
+          <section id="comecar" aria-labelledby="cm-t" className="scroll-mt-6 bg-navy text-white">
             <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-              <h2 id="cm-t" className="font-display text-4xl font-extrabold tracking-[-.02em] sm:text-5xl">No ar em uns 10 minutos</h2>
+              <h2 id="cm-t" className="font-display text-4xl font-extrabold tracking-[-.02em] text-white sm:text-5xl">No ar em uns 10 minutos</h2>
               <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
                 {START.map(([t, d], i) => (
                   <li key={t}><p className="font-display text-2xl font-bold">{i + 1}. {t}</p><p className="mt-1.5">{d}</p></li>
@@ -157,13 +168,17 @@ export default function PartnerLanding() {
             </div>
           </section>
 
-          <PartnerPlans />
+          <PaybackCalc plans={plans} />
+          <PartnerPlans plans={plans} />
           <FaqSection items={FAQ} helpPath={site.help} />
 
           <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
             <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-navy p-8 sm:p-12">
               <h2 className="max-w-[18ch] font-display text-3xl font-extrabold leading-tight text-white sm:text-4xl">Coloque a sua loja no bolso dos clientes</h2>
-              <Link to={site.signup} className="inline-flex min-h-[56px] items-center rounded-xl bg-brand-500 px-7 text-lg font-semibold text-navy hover:bg-brand-400">Cadastrar loja</Link>
+              <div className="flex flex-wrap gap-3">
+                <Link to={site.signup} className="inline-flex min-h-[56px] items-center justify-center rounded-xl bg-brand-500 px-7 text-lg font-semibold text-navy hover:bg-brand-400">Cadastrar meu restaurante</Link>
+                <WhatsAppLink className="border-2 border-white/40 text-white hover:bg-white/10">Tirar dúvidas no WhatsApp</WhatsAppLink>
+              </div>
             </div>
           </section>
         </main>

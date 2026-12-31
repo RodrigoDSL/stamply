@@ -36,7 +36,7 @@ describe("Privacidade e meus dados", () => {
     fireEvent.change(screen.getByLabelText("Para confirmar, digite EXCLUIR"), { target: { value: "excluir" } });
     fireEvent.click(go);
     await waitFor(() => expect(m.rpc).toHaveBeenCalledWith("delete_my_account"));
-    await waitFor(() => expect(m.navigate).toHaveBeenCalledWith("/", { replace: true }));
+    await waitFor(() => expect(m.navigate).toHaveBeenCalledWith("/clientes", { replace: true }));
     expect(m.signOut).toHaveBeenCalled();
   });
 

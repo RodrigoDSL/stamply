@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { Coffee, IceCreamBowl, Pizza, type LucideIcon } from "lucide-react";
+import { Coffee, Crown, IceCreamBowl, MonitorSmartphone, Pizza, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/format";
 import { SITES } from "@/lib/site";
 import { Logo } from "@/components/Logo";
@@ -83,20 +83,58 @@ export function CustomerShell({ title, subtitle, children, footer }: ShellProps)
 
 /* ---------- Parceiro: a fachada da loja ---------- */
 
-export function PartnerShell({ title, subtitle, children, footer, storeName }: ShellProps & { storeName?: string }) {
+const ACCESS: { icon: LucideIcon; who: string; how: string }[] = [
+  { icon: Crown, who: "Dono", how: "Entra com o próprio e-mail e vê tudo, do caixa ao plano." },
+  { icon: Users, who: "Gerente e atendente", how: "Cada um usa o próprio e-mail. Quem define o cargo é o dono." },
+  { icon: MonitorSmartphone, who: "Tablet do balcão", how: "Com a conta já aberta, a equipe escolhe o nome e digita o PIN." }
+];
+
+/** Quem entra e como: a loja não divide uma senha só. */
+function AccessList({ className }: { className?: string }) {
+  return (
+    <section aria-labelledby="acesso-t" className={className}>
+      <h2 id="acesso-t" className="font-display text-xl font-bold text-white lg:text-2xl">Cada pessoa com o seu acesso</h2>
+      <ul className="mt-5 grid gap-5 lg:grid-cols-3">
+        {ACCESS.map((a) => (
+          <li key={a.who} className="flex gap-3 lg:block">
+            <a.icon className="h-6 w-6 shrink-0 text-brand-400" aria-hidden />
+            <div className="lg:mt-3"><p className="font-semibold text-white">{a.who}</p><p className="mt-0.5 text-sm text-white/75">{a.how}</p></div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Login: a tela do caixa na parede da loja. */
+function LoginScene() {
+  return (
+    <div>
+      <p className="font-display text-[42px] font-extrabold leading-[1] tracking-[-.03em] text-white">Hoje tem cliente voltando.</p>
+      <div className="mt-6 rounded-3xl bg-brand-500 p-5 pb-0">
+        <img src="/site/caixa.webp" width={1280} height={775} alt="" className="block aspect-[1280/560] w-full rounded-t-xl border-[6px] border-b-0 border-ink-950 object-cover object-top" />
+      </div>
+    </div>
+  );
+}
+
+/** Cadastro mostra a vitrine com o nome digitado; login mostra quem entra e como. */
+export function PartnerShell({ title, subtitle, children, footer, storeName, login = false }: ShellProps & { storeName?: string; login?: boolean }) {
   return (
     <div className="flex min-h-[100svh] flex-col bg-navy text-navy">
       {/* letreiro */}
       <header className="bg-ink-950">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-          <Link to={SITES.partner.home} aria-label="Stamply Parceiros, início"><Logo light /></Link>
+          <Link to={SITES.partner.home} aria-label="Stamply, início"><Logo light /></Link>
           <span className="text-sm font-semibold text-white/85">Portal do Parceiro</span>
         </div>
       </header>
       <Awning />
 
       <div className="mx-auto grid w-full max-w-6xl flex-1 content-start items-start gap-8 px-4 pb-8 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12 lg:pt-10">
-        <div className="sticky top-10 hidden lg:block"><ShopWindow lettering={storeName?.trim() || "Hoje tem cliente voltando."} /></div>
+        <div className="hidden lg:block">
+          {login ? <><LoginScene /><AccessList className="mt-7" /></> : <ShopWindow lettering={storeName?.trim() || "Hoje tem cliente voltando."} />}
+        </div>
 
         {/* entrada */}
         <main className="auth-form mx-auto w-full max-w-[440px] rounded-2xl bg-white p-6 shadow-[0_18px_40px_-24px_rgba(13,19,34,.7)] sm:p-9">
@@ -105,6 +143,7 @@ export function PartnerShell({ title, subtitle, children, footer, storeName }: S
           <div className="mt-6">{children}</div>
           {footer && <p className="mt-7 border-t border-ink-100 pt-5 text-center text-sm text-ink-500">{footer}</p>}
         </main>
+        {login && <AccessList className="mx-auto w-full max-w-[440px] px-2 lg:hidden" />}
       </div>
     </div>
   );

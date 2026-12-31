@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { audienceOf, SITES } from "./site.ts";
 
 test("cada caminho pertence a um público só", () => {
-  for (const p of ["/parceiros", "/parceiros/ajuda", "/restaurant", "/restaurant/login"]) assert.equal(audienceOf(p), "partner", p);
-  for (const p of ["/", "/login", "/app/selos", "/ajuda", "/parceirosx", "/restaurantes", "/loja/parceiros"]) assert.equal(audienceOf(p), "customer", p);
+  for (const p of ["/", "/parceiros", "/parceiros/ajuda", "/restaurant", "/restaurant/login"]) assert.equal(audienceOf(p), "partner", p);
+  for (const p of ["/clientes", "/login", "/app/selos", "/ajuda", "/parceirosx", "/restaurantes", "/loja/parceiros"]) assert.equal(audienceOf(p), "customer", p);
 });
 
 test("os endereços de cada site ficam no próprio público", () => {

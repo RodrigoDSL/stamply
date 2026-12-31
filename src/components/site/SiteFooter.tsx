@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Logo } from "@/components/Logo";
 import { SITES, type Audience } from "@/lib/site";
 
-/** Rodapé dos sites públicos. É o único lugar em que um site aponta para o outro. */
+/** Rodapé dos sites públicos, com o caminho para o outro site. */
 export function SiteFooter({ audience }: { audience: Audience }) {
   const partner = audience === "partner";
   const other = SITES[partner ? "customer" : "partner"];

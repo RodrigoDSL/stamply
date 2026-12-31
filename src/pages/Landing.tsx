@@ -75,7 +75,7 @@ function StepArt({ n }: { n: number }) {
   );
 }
 
-/** Site do cliente (/). Tudo sobre a loja mora em /parceiros; aqui só há o link do rodapé. */
+/** Site do cliente (/clientes). Tudo sobre a loja mora em /; aqui só há o link do rodapé. */
 export default function Landing() {
   return (
     <SignedOutOnly>

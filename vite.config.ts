@@ -16,7 +16,9 @@ export default defineConfig({
         short_name: "Stamply",
         description: "Selos digitais e recompensas nos seus restaurantes e cafés favoritos.",
         lang: "pt-BR",
-        start_url: "/",
+        // id fixo: quem já instalou continua com o mesmo app
+        id: "/",
+        start_url: "/app",
         scope: "/",
         display: "standalone",
         orientation: "portrait",
