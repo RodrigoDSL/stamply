@@ -30,7 +30,7 @@ Stack: React 18 + TypeScript + Vite + Tailwind + Framer Motion, com Supabase (Po
 
 **Conquistas** (Perfil do cliente): 8 conquistas calculadas pelo histórico (primeiro selo, 5 lojas, cliente fiel, 50 selos...).
 
-**Dois sites públicos** (`src/lib/site.ts`): `/` fala só com o cliente e `/parceiros` só com a loja (recursos, planos, dúvidas). Eles se ligam apenas pelo rodapé.
+**Dois sites públicos** (`src/lib/site.ts`): `/` vende para a loja (telas, recursos, conta da mensalidade, planos) e `/clientes` fala com o consumidor. `/parceiros` leva a `/`. O botão de WhatsApp da página inicial usa `VITE_SUPPORT_WHATSAPP`. As telas mostradas são do app de verdade com dados de exemplo; refaça com `node scripts/fotos-do-site.mjs`. A imagem do link (`og:image` em `index.html`) leva o endereço completo: troque ao mudar de domínio.
 
 **Ajuda e suporte**: Central de ajuda do cliente em `/ajuda` e da loja em `/parceiros/ajuda` (com busca), link no Perfil, no rodapé e no topo do Portal do Parceiro. Com `VITE_SUPPORT_WHATSAPP` (ex.: 5511999990000) aparece o botão de WhatsApp; sem ele, só o e-mail. Uma faixa vermelha avisa quando o aparelho fica sem internet.
 

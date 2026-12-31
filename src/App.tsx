@@ -8,14 +8,15 @@ import { OfflineBanner } from "./components/OfflineBanner";
 import { CustomerLayout } from "./layouts/CustomerLayout";
 import { RestaurantLayout } from "./layouts/RestaurantLayout";
 import { lazyPage } from "./lib/lazyPage";
+import { isStandalone } from "./lib/push";
 import { supabaseConfigured } from "./lib/supabase";
 import { useSiteMeta } from "./lib/useSiteMeta";
-import Landing from "./pages/Landing";
+import PartnerLanding from "./pages/PartnerLanding";
 import AuthPage from "./pages/auth/AuthPage";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 import RedeemInfo from "./pages/RedeemInfo";
-const PartnerLanding = lazyPage(() => import("./pages/PartnerLanding"));
+const Landing = lazyPage(() => import("./pages/Landing"));
 const Status = lazyPage(() => import("./pages/Status"));
 const Legal = lazyPage(() => import("./pages/Legal"));
 const Help = lazyPage(() => import("./pages/Help"));
@@ -74,6 +75,19 @@ function CustomerHelp() {
   return new URLSearchParams(search).get("para") === "loja" ? <Navigate to="/parceiros/ajuda" replace /> : <Help audience="customer" />;
 }
 
+/** Inicial: site para a loja. O app do cliente instalado antes da troca ainda abre em "/", e segue para o site dele. */
+function Home() {
+  // "default" = primeira tela ao abrir o app, e não um toque no logo
+  const opening = useLocation().key === "default";
+  return opening && isStandalone() ? <Navigate to="/clientes" replace /> : <PartnerLanding />;
+}
+
+/** Endereço antigo do site da loja, que pode estar salvo ou impresso: mantém a seção (#planos). */
+function OldPartnerHome() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: "/", search, hash }} replace />;
+}
+
 export default function App() {
   useSiteMeta(useLocation().pathname);
   if (!supabaseConfigured) {
@@ -91,10 +105,11 @@ export default function App() {
     <Suspense fallback={<FullScreenLoader />}>
       <OfflineBanner />
       <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/parceiros" element={<PartnerLanding />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/clientes" element={<Landing />} />
+        <Route path="/parceiros" element={<OldPartnerHome />} />
         <Route path="/parceiros/ajuda" element={<Help audience="partner" />} />
-        <Route path="/parceiros/*" element={<Navigate to="/parceiros" replace />} />
+        <Route path="/parceiros/*" element={<Navigate to="/" replace />} />
         <Route path="/login" element={<AuthPage key="cliente" kind="customer" />} />
         <Route path="/cadastro" element={<AuthPage key="cliente" kind="customer" initialMode="signup" />} />
         <Route path="/restaurant/login" element={<AuthPage key="loja" kind="restaurant" />} />

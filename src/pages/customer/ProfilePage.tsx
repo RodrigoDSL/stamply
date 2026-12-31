@@ -113,7 +113,7 @@ export default function ProfilePage() {
       if (!r.ok) throw new Error(r.error === "not_customer" ? "Contas de loja são encerradas pelo suporte." : "Não foi possível excluir a conta.");
       try { await signOut(); } catch { /* a conta já foi apagada; sair localmente basta */ }
       toast.success("Sua conta foi excluída.");
-      nav("/", { replace: true });
+      nav("/clientes", { replace: true });
     } catch (e) {
       toast.error(techError(e));
       setDelBusy(false);

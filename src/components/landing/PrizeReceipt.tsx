@@ -1,23 +1,8 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { CARD_SIZE, prizesPerYear } from "@/lib/prizeMath";
+import { Slider } from "./Slider";
 
 const money = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-
-function Slider({ label, value, min, max, step = 1, show, onChange }: {
-  label: string; value: number; min: number; max: number; step?: number; show: string; onChange: (n: number) => void;
-}) {
-  const id = useId();
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-4">
-        <label htmlFor={id} className="text-lg font-semibold">{label}</label>
-        <output htmlFor={id} className="shrink-0 font-display text-3xl font-extrabold">{show}</output>
-      </div>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} aria-valuetext={show}
-        onChange={(e) => onChange(Number(e.target.value))} className="mt-2 h-11 w-full cursor-pointer accent-brand-500" />
-    </div>
-  );
-}
 
 /** "Quanto as suas visitas já valem": o resultado sai num cupom de caixa. */
 export function PrizeReceipt() {

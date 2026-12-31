@@ -211,7 +211,7 @@ export default function AuthPage({ kind, initialMode = "login" }: { kind: Role; 
   const login = mode === "login";
   if (isRest) {
     return (
-      <PartnerShell storeName={login ? undefined : restName}
+      <PartnerShell login={login} storeName={restName}
         title={login ? "Entre no painel da loja" : "Cadastre sua loja"}
         subtitle={login ? "Para donos, gerentes e equipe do caixa." : "14 dias grátis para testar."}
         footer={<>É cliente? <Link to="/login" className="font-semibold text-brand-700 underline underline-offset-2">Entre no app do cliente</Link></>}>

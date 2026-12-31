@@ -20,6 +20,13 @@ describe("Telas de entrada", () => {
     expect(screen.getByText("Padaria Bela Vista")).toBeTruthy();
   });
 
+  it("o login da loja explica quem entra e como; o cadastro não", () => {
+    show(<AuthPage kind="restaurant" />);
+    for (const who of ["Dono", "Gerente e atendente", "Tablet do balcão"]) expect(screen.getAllByText(who).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("tab", { name: "Criar conta" }));
+    expect(screen.queryByText("Tablet do balcão")).toBeNull();
+  });
+
   it("o login do cliente não fala da loja, e esqueci a senha volta para o login certo", () => {
     const { container, unmount } = show(<AuthPage kind="customer" />);
     expect(container.querySelectorAll('a[href^="/restaurant"], a[href^="/parceiros"]')).toHaveLength(0);

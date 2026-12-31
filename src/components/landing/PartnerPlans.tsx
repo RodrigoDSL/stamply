@@ -1,26 +1,14 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
-import { supabase } from "@/lib/supabase";
 import { formatPrice, PLAN_FEATURES } from "@/lib/billing";
+import type { PublicPlan } from "@/lib/usePlans";
 import { SITES } from "@/lib/site";
 import { cn } from "@/lib/format";
 
-type Plan = { id: "essencial" | "pro"; name: string; price_cents: number };
-
 // enquanto o preço não chega do banco, os cartões já ocupam o lugar
-const PLACEHOLDER: Plan[] = [{ id: "essencial", name: "Essencial", price_cents: 0 }, { id: "pro", name: "Pro", price_cents: 0 }];
+const PLACEHOLDER: PublicPlan[] = [{ id: "essencial", name: "Essencial", price_cents: 0 }, { id: "pro", name: "Pro", price_cents: 0 }];
 
-export function PartnerPlans() {
-  const [plans, setPlans] = useState<Plan[]>([]);
-
-  useEffect(() => {
-    let alive = true;
-    supabase.from("plans").select("id, name, price_cents").order("price_cents")
-      .then(({ data }) => { if (alive) setPlans((data ?? []) as Plan[]); }, () => undefined);
-    return () => { alive = false; };
-  }, []);
-
+export function PartnerPlans({ plans }: { plans: PublicPlan[] }) {
   return (
     <section id="planos" aria-labelledby="pl-t" className="mx-auto max-w-6xl scroll-mt-6 px-5 py-20 sm:py-24">
       <h2 id="pl-t" className="font-display text-4xl font-extrabold tracking-[-.02em] sm:text-5xl">Planos</h2>
